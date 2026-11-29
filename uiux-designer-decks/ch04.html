@@ -1,0 +1,3006 @@
+<!DOCTYPE html>
+<!-- 來源：CH04-R0～L5 定稿（R0 v1、L1 v2、L2 v2、L3 v1、L4 v2、L5 v2）。段落編號依 共學專案/工具/定稿檢查.py --編號。封面章名取自 _src/目錄.tpl。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第四章｜改一次來源，讓多個按鈕一起更新｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排 */
+  figure.shot.wide img{max-height:42vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:27vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:56vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第四章｜改一次來源，讓多個按鈕一起更新<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH04-R0 開場＋L1～L5 定稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH04-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH04-R0#b01 CH04-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第四章｜改一次來源，讓多個按鈕一起更新</h1>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。前三章管的是一個東西長什麼樣、放在哪裡、內容變了怎麼排；這一章處理同一種東西出現在很多地方時，怎麼讓它們一直長得一樣。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；章名取自第四章目錄頁。</p>
+    <p><b>接下一張</b>：從開場讀起。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH04-R0#b02 CH04-R0#b03">
+  <div class="frame center-v">
+    <div class="kicker">第四章</div>
+    <h1 class="h-hero">開場：改一次，全部跟著變</h1>
+    <p class="lead">前三章管的是一個東西長什麼樣、放在哪裡、內容變了怎麼排。這一章處理另一件事：同一種東西出現在很多地方時，怎麼讓它們一直長得一樣，要改的時候改一次就好。</p>
+    <p class="meta-row">開場只要讀，最後打開範例看一看，不用改你的檔案。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回顧第三章的成果：按鈕、登入卡片和清單卡都會自己排好，間距也存成了幾個固定的數字。點出第四章的方向：改一次就好。我們還在第一個階段「畫面基礎」，這是它的最後一章。強調開場只讀不動手。</p>
+    <p><b>對應講義</b>：開場的標題與導言。</p>
+    <p><b>接下一張</b>：學員的檔案裡，已經有東西不一樣了。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b04 CH04-R0#b05 CH04-R0#b06 CH04-R0#b07 CH04-R0#b08">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">你的檔案裡，已經有東西不一樣了</h2>
+    <div class="body split img-r">
+      <div>
+        <ul class="pts">
+          <li>第一章做規則表時，為了示範主色在滑過、按下時的顏色，你把登入按鈕複製了幾份，貼到規則表「主色的四種用法」下面，再各自換上新顏色。</li>
+          <li>第三章你把登入按鈕變成了 Auto layout：字不管多長都待在正中間。</li>
+          <li>可是規則表裡那幾顆複製出來的按鈕，沒有跟著變。</li>
+        </ul>
+        <p class="see">看起來還是一樣，換一段長一點的字就看出來了。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/R0-2-按鈕各自一份.png" alt="上面是登入卡片裡的按鈕，字改長後還在正中間；下面是規則表裡複製的按鈕，字改長後往右偏"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表那幾顆按鈕是學員自己複製的。那時候它們和登入按鈕一模一樣，只差顏色；第三章改了登入按鈕，它們沒有跟著變。對著圖看：上面字改長後還在正中間，下面往右偏。</p>
+    <p><b>對應講義</b>：故事／你的檔案裡，已經有東西不一樣了，前兩段與按鈕對照圖。</p>
+    <p><b>接下一張</b>：還有一個地方也不一樣：圓角。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b09 CH04-R0#b10">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">還有一個地方也不一樣：圓角</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>第一章做登入卡片時沒有設圓角，所以它是直角。</li>
+        <li>第二章做清單卡和詳情卡時，圓角填了 8。</li>
+      </ul>
+      <figure class="shot wide"><img src="assets/ch04/R0-3-圓角不一致.png" alt="左邊登入卡片四個角是直角，右邊清單卡四個角是圓的"></figure>
+      <p class="see">兩次都是當下各自決定的，沒有人說過卡片的圓角應該是多少。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：左邊登入卡片是直角，右邊清單卡是圓的。不是誰做錯，是從來沒定過。</p>
+    <p><b>對應講義</b>：故事一節的圓角段落與圓角對照圖。</p>
+    <p><b>接下一張</b>：這兩件事，原因不太一樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b11">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這兩件事，原因不太一樣</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">按鈕的問題</div>
+          <p class="body-zh">同一顆按鈕複製出來，每一顆就是各自的一份，改了其中一顆，其他的不會知道。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">圓角的問題</div>
+          <p class="body-zh">卡片該用多少圓角，從來沒有定過規則，每次做的時候各填各的。</p>
+        </div>
+      </div>
+      <ul class="pts">
+        <li>現在只有幾顆按鈕、三張卡片，還能一個一個找出來改。</li>
+        <li>App 再做下去，詳情頁要一顆「標記完成」，確認視窗要「確認」和「取消」，按鈕會越來越多。</li>
+      </ul>
+      <p class="warn">到時候決定按鈕換個顏色、圓角改一點，就得一顆一顆找；漏掉一顆，畫面上就有一顆長得不一樣。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：把兩個問題分開：按鈕是複製出來各自一份，圓角是從來沒定過規則。這一章兩種都要解決。</p>
+    <p><b>對應講義</b>：故事一節最後一段。</p>
+    <p><b>接下一張</b>：學員一定遇過的對照：簡報的母片。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b12 CH04-R0#b13">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">你一定遇過：簡報的母片</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">一頁一頁貼</div>
+          <p class="body-zh">每一頁右下角都要放公司的標誌和頁碼。之後標誌換了新版，就得回去一頁一頁換。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">用了投影片母片</div>
+          <p class="body-zh">標誌放在母片上，改一次，每一頁一起換。</p>
+        </div>
+      </div>
+      <ul class="pts">
+        <li>Google 文件的「標題 1」也是一樣：整份文件的大標題都套它，改一次它的字級，所有大標題一起變大。</li>
+      </ul>
+      <p class="see">母片也不是把每一頁變成一模一樣：每一頁自己打的標題和內容，不會被母片蓋掉；母片管的，只是每一頁都一樣的那部分。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用母片說明「改一次，每一頁一起換」，並先埋下覆寫的伏筆：母片只管每一頁都一樣的那部分。</p>
+    <p><b>對應講義</b>：你一定遇過：簡報的母片。</p>
+    <p><b>接下一張</b>：第一章其實已經用過這個想法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b14">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">第一章其實已經用過這個想法</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">變數和樣式</div>
+          <p class="body-zh">顏色存成變數、文字存成樣式，改一個地方，用到它的地方全部跟著變。可是它們管的是一個顏色、一種字。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">一顆按鈕</div>
+          <p class="body-zh">有顏色、字、圓角、內距、Auto layout 好幾樣設定。</p>
+        </div>
+      </div>
+      <p class="see">這一章要讓整顆按鈕、整張卡片，都變成「改一次，全部跟著變」。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：連回第一章的變數和樣式：同樣的想法，這次套在整顆按鈕、整張卡片上。</p>
+    <p><b>對應講義</b>：母片一節的最後一段。</p>
+    <p><b>接下一張</b>：UX 常識：一樣的東西，就要長一樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b15">
+  <div class="frame">
+    <div class="kicker">開場｜UX 常識</div>
+    <h2 class="h-xl">一樣的東西，就要長一樣</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>使用者經驗研究機構 Nielsen Norman Group 整理的十條介面設計原則裡，有一條叫「一致性與標準」：同一種東西在不同頁面要長得一樣、做的事也一樣。</li>
+        <li>使用者在登入頁學會「綠色、圓角的是可以按的主要按鈕」，到了詳情頁就不用再猜一次。</li>
+      </ul>
+      <p class="warn">按鈕各自做、各自改，久了就會一顆深一點、一顆圓一點，看的人要多花力氣判斷哪一顆能按。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「改一次」不只是省事，也是給使用者的一致性：學過一次就不用再猜。</p>
+    <p><b>對應講義</b>：UX 常識：一樣的東西，就要長一樣。</p>
+    <p><b>接下一張</b>：這一章在學什麼：元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b16 CH04-R0#b17 CH04-R0#b18">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">元件：一個來源，很多使用處</h2>
+    <div class="body">
+      <p class="body-zh">Figma 把「改一次，全部跟著變」的東西叫做<b>元件</b>，英文是 Component。元件有兩種角色：</p>
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">主元件（Main component）</div>
+          <p class="body-zh">來源只有一個，放在一個固定的地方。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">使用處（Instance）</div>
+          <p class="body-zh">畫面上用到它的每一顆。</p>
+        </div>
+      </div>
+      <p class="see">改主元件，所有使用處一起變。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩個名詞：主元件和使用處，英文分別是 Main component 和 Instance。改主元件，所有使用處一起變。</p>
+    <p><b>對應講義</b>：這一章在學什麼／元件：一個來源，很多使用處，第一段。</p>
+    <p><b>接下一張</b>：使用處也不是完全不能動：覆寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b19">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">覆寫：使用處也不是完全不能動</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>按鈕上的字，登入卡片寫「登入」，詳情卡寫「標記完成」，每一顆可以各自不同，Figma 把這叫做<b>覆寫</b>（Override）。</li>
+        <li>覆寫過的地方，主元件改了也不會把它蓋掉；沒有覆寫的地方，照樣跟著主元件變。</li>
+        <li>覆寫錯了，可以按 Reset 回到主元件的樣子。</li>
+      </ul>
+      <p class="see">這就像母片和每一頁自己的內容。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第三個名詞：覆寫。連回母片：每一頁自己的標題不會被母片蓋掉。</p>
+    <p><b>對應講義</b>：元件一節第二段。</p>
+    <p><b>接下一張</b>：用範例的兩顆按鈕親眼看一次。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b20 CH04-R0#b21">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">只改主元件的圓角，兩顆一起變圓</h2>
+    <div class="body">
+      <p class="body-zh">範例裡的兩顆按鈕，一顆在登入卡片，一顆在詳情卡，都是同一個主元件的使用處。只把主元件的圓角從 8 改成 24：</p>
+      <figure class="shot wide"><img src="assets/ch04/R0-7-改主元件兩處一起變.png" alt="上排是改之前，兩顆按鈕圓角 8；下排只改了主元件的圓角，登入卡片和詳情卡的兩顆按鈕一起變圓，詳情卡那顆的字仍是標記完成"></figure>
+      <p class="see">兩顆一起變圓；詳情卡那顆的字還是「標記完成」，沒有被主元件的「登入」蓋掉。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：一張圖同時看到兩件事：沒覆寫的圓角跟著主元件變，覆寫過的字留著。</p>
+    <p><b>對應講義</b>：元件一節第三段與兩處一起變的圖。</p>
+    <p><b>接下一張</b>：主元件放在哪裡：Components 區。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b22 CH04-R0#b23">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">所有主元件集中放在一區：Components</h2>
+    <div class="body split img-r">
+      <div>
+        <ul class="pts big">
+          <li>上面是按鈕的主元件。</li>
+          <li>下面是清單卡的主元件。</li>
+        </ul>
+        <p class="see">名字前面紫色的圖示，表示它們是主元件。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/R0-4-Components區.png" alt="Components 區裡有兩個主元件：Button / Primary 按鈕，和 Card / Task 清單卡，名字前面都是紫色的四個菱形圖示"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例把主元件集中放在 Components 區；兩個主元件分別是按鈕和清單卡。</p>
+    <p><b>對應講義</b>：元件一節第四段與 Components 區的圖。</p>
+    <p><b>接下一張</b>：在 Layers 裡怎麼分主元件和使用處。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b24 CH04-R0#b25">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">在 Layers 裡，兩種圖示不一樣</h2>
+    <div class="body split img-r">
+      <div>
+        <div class="card-box">
+          <div class="h-md">主元件</div>
+          <p class="body-zh">四個菱形組成的紫色圖示。</p>
+        </div>
+        <div class="card-box" style="margin-top:1.6vh">
+          <div class="h-md">使用處</div>
+          <p class="body-zh">一個空心的紫色菱形。</p>
+        </div>
+        <p class="see">Components 底下的兩個是主元件，登入卡片裡的 Button / Primary 是使用處。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/R0-5-主元件與使用處圖示.png" alt="Layers 裡 Components 底下的 Card / Task 和 Button / Primary 是四個菱形的圖示，Login / Card 底下的 Button / Primary 是空心菱形的圖示"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖示分角色：四菱形是主元件，空心菱形是使用處。之後每一節都會用這個方法確認自己選到哪一個。</p>
+    <p><b>對應講義</b>：元件一節最後一段與圖示對照圖。</p>
+    <p><b>接下一張</b>：圓角和陰影也要有規則。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b26 CH04-R0#b27 CH04-R0#b28">
+  <div class="frame">
+    <div class="kicker">開場｜圓角和陰影也要有規則</div>
+    <h2 class="h-xl">按鈕靠元件，圓角要先定規則</h2>
+    <div class="body">
+      <p class="body-zh">按鈕的問題靠元件解決；圓角的問題，要先說好同一種東西該長什麼樣，也就是定規則。這一章會定下兩條規則：<b>圓角</b>和<b>陰影</b>。</p>
+      <figure class="shot wide"><img src="assets/ch04/R0-6-DEMO圓角陰影.png" alt="成品展示規則表的 04 圓角：Radius/4 勾選框、Radius/8 按鈕與輸入框、Radius/16 卡片與對話框、Radius/Full 標籤與頭像；05 陰影層次：層次 1 卡片、層次 2 浮動按鈕與底部列、層次 3 對話框"><figcaption>第一章開場看過的成品展示裡，規則表的這兩區</figcaption></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩個問題兩種解法：按鈕用元件，圓角用規則。先讓學員看成品規則表裡的圓角和陰影兩區。</p>
+    <p><b>對應講義</b>：圓角和陰影也要有規則，第一段與成品規則表的圖。</p>
+    <p><b>接下一張</b>：圓角的四種。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b29">
+  <div class="frame">
+    <div class="kicker">開場｜圓角和陰影也要有規則</div>
+    <h2 class="h-xl">圓角分四種</h2>
+    <div class="body split">
+      <table class="tb">
+        <tr><th>用在</th><th>圓角</th></tr>
+        <tr><td>勾選框</td><td>4</td></tr>
+        <tr><td>按鈕和輸入框</td><td>8</td></tr>
+        <tr><td>卡片和對話框</td><td>16</td></tr>
+        <tr><td>標籤和頭像</td><td>全圓</td></tr>
+      </table>
+      <div>
+        <ul class="pts">
+          <li>東西越大，圓角跟著大一點，看起來才一樣圓潤；小小的勾選框如果也用 16，就幾乎變成一顆圓點。</li>
+          <li>標籤和頭像是例外：它們本來就做成膠囊和圓形，讓人一眼分出它們不是按鈕，所以直接全圓。</li>
+        </ul>
+        <p class="see">你的登入卡片、清單卡和詳情卡，這一章都會改成 16。這四個數字和間距一樣，存成變數。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四種圓角的數字和理由：東西越大圓角越大；標籤和頭像是例外。</p>
+    <p><b>對應講義</b>：圓角和陰影一節的圓角段落。</p>
+    <p><b>接下一張</b>：陰影的三層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b30">
+  <div class="frame">
+    <div class="kicker">開場｜圓角和陰影也要有規則</div>
+    <h2 class="h-xl">陰影分三層：離桌面越遠，影子越大</h2>
+    <div class="body">
+      <p class="callout">把一張紙平放在桌上，幾乎看不到影子；把它拿起來，離桌面越遠，影子越大、越模糊。</p>
+      <div class="grid-3c">
+        <div class="card-box"><div class="h-md">最下層</div><p class="body-zh">卡片，影子很淡。</p></div>
+        <div class="card-box"><div class="h-md">第二層</div><p class="body-zh">浮在內容上的按鈕。</p></div>
+        <div class="card-box"><div class="h-md">最上層</div><p class="body-zh">蓋住整個畫面的對話框，影子最大。</p></div>
+      </div>
+      <p class="see">影子越大，看的人越覺得它在上面，越先注意它。這一章只有清單卡用到第一層，另外兩層先寫進規則表。陰影存成<b>效果樣式</b>，用法和第一章的文字樣式一樣。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用紙和桌面的比喻說明三層陰影；這一章只用到第一層，另外兩層之後做浮動按鈕和對話框時再用。</p>
+    <p><b>對應講義</b>：圓角和陰影一節的陰影段落。</p>
+    <p><b>接下一張</b>：讀完開場和學完這一章，各會什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b31">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">讀完開場、學完這一章，你會</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">讀完開場</div>
+        <p class="body-zh">說得出為什麼各自複製的按鈕和卡片，久了會長得不一樣，以及元件用什麼方式解決。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完這一章</div>
+        <ul class="pts">
+          <li>把按鈕和卡片做成元件，分得出主元件和使用處</li>
+          <li>改主元件讓所有使用處一起變，只在使用處改該改的地方</li>
+          <li>不小心改錯了，看得出壞在哪、知道怎麼修回來</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場的目標是說得出原因；整章的目標是做得出元件、分得出角色、修得回來。</p>
+    <p><b>對應講義</b>：圓角和陰影一節之後的學習目標段落。</p>
+    <p><b>接下一張</b>：第四章五節的路線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b32 CH04-R0#b33 CH04-R0#b34 CH04-R0#b35 CH04-R0#b36 CH04-R0#b37">
+  <div class="frame">
+    <div class="kicker">開場｜第四章怎麼走</div>
+    <h2 class="h-xl">五節的路線</h2>
+    <div class="body">
+      <p class="cap">一節只做一件事，全部在同一份檔案、同一個「主線」裡接著做。這一章會新增圓角變數和陰影樣式，不會新增顏色和文字樣式。</p>
+      <ol class="flow">
+        <li>按鈕的主元件：放進新的 Components 區，登入卡片裡換成使用處</li>
+        <li>改一次，全部跟著變：第二個使用處、圓角變數，卡片圓角統一成 16</li>
+        <li>覆寫：只改某一顆的按鈕字和寬度，改錯了再 Reset</li>
+        <li>清單卡做成元件，套上第一層陰影</li>
+        <li>故意犯幾個常見的錯，看它們壞成什麼樣、怎麼修回來</li>
+      </ol>
+      <p class="see">名字也從 Button / Draft 改成 Button / Primary：Draft 是第一章先取的草稿名，變成正式的來源，要換一個說得出用途的名字。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五節各做一件事。第 2 節規則表新增一區「元件、圓角與陰影」；第 4 節陰影的三層寫進規則表。第 5 節的錯裡有一種就是開場說的規則表那幾顆按鈕：它們是第一章用來示範顏色的樣本，第五章做按鈕的各種狀態時再處理。</p>
+    <p><b>對應講義</b>：第四章怎麼走／五節的路線。</p>
+    <p><b>接下一張</b>：打開第四章範例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b38 CH04-R0#b39 CH04-R0#b40 CH04-R0#b41 CH04-R0#b42 CH04-R0#b43">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">打開第四章範例，先找三個地方</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="body-zh">範例是第四章全部做完的樣子，只看不改。</p>
+        <ol class="pts" style="margin-top:1.4vh">
+          <li>登入畫面下面，新的一區 Components，裡面是兩個主元件</li>
+          <li>右邊桌面畫面的詳情卡，說明下面多了一顆「標記完成」按鈕，它和登入按鈕來自同一個主元件</li>
+          <li>規則表的最下面，新的一區「元件、圓角與陰影」</li>
+        </ol>
+        <p style="margin-top:2.4vh"><a class="btn" href="https://www.figma.com/design/IlY0cHdv1QGcxWbJqMJR5K/" target="_blank" rel="noopener">打開第四章範例</a></p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/R0-1-範例全貌.png" alt="第四章範例全貌"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：打開範例，照圖上的三個編號找 Components 區、詳情卡的新按鈕、規則表的新一區。</p>
+    <p><b>對應講義</b>：看範例／打開第四章範例。</p>
+    <p><b>接下一張</b>：再到 Layers 看圖示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b44 CH04-R0#b45 CH04-R0#b46 CH04-R0#b47">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">再到 Layers 看圖示</h2>
+    <div class="body split">
+      <div>
+        <p class="body-zh">打開時 Layers 只看得到「主線」一行，照下面展開：</p>
+        <ol class="pts" style="margin-top:1.2vh">
+          <li>點「主線」左邊的小箭頭。</li>
+          <li>點 Components 左邊的小箭頭。</li>
+          <li>點 Screen / Login 左邊的小箭頭。</li>
+          <li>點 Login / Card 左邊的小箭頭。</li>
+        </ol>
+      </div>
+      <div>
+        <p class="see">做完會看到：Components 底下的 Card / Task 和 Button / Primary，前面是四個菱形的紫色圖示；Login / Card 底下的 Button / Primary，前面是空心的菱形。</p>
+        <p class="warn">找不到東西時，點右上角的百分比數字，選 <b>Zoom to fit</b>，整個主線會縮回畫面中央。</p>
+        <p class="cap" style="margin-top:1.4vh">範例和你現在的檔案不一樣的地方，Components 區、卡片的圓角、清單卡的影子、規則表的新一區，都是接下來要做的，現在不一樣是正常的。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：在範例的 Layers 親眼分出主元件和使用處。提醒畫布比截圖小，看不清楚就放大；和自己檔案不一樣是正常的。</p>
+    <p><b>對應講義</b>：看範例一節後半。</p>
+    <p><b>接下一張</b>：讀完之後的三題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-R0#b48 CH04-R0#b49 CH04-R0#b50 CH04-R0#b51 CH04-R0#b52">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>規則表裡複製的按鈕，為什麼沒有跟著第三章的登入按鈕一起變？</li>
+        <li>主元件、使用處、覆寫各是什麼？用簡報的母片說說看。</li>
+        <li>為什麼卡片的圓角用 16，按鈕用 8？為什麼對話框的影子比卡片大？</li>
+      </ol>
+    </div>
+    <p class="next">第 1 節回到你自己的檔案，把登入按鈕變成主元件，放進新的 Components 區，再把登入卡片裡的按鈕換成它的使用處。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答得出來就往下做，哪一題卡住，回到那一段再讀一次。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 1 節，把登入按鈕變成主元件。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH04-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH04-L1#b01 CH04-L1#b02 CH04-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第四章｜第 1 節</div>
+    <h1 class="h-hero">按鈕變成主元件</h1>
+    <p class="lead">把登入按鈕變成主元件，搬進一個專門放主元件的地方 Components，再把登入卡片裡的按鈕換成它的使用處。</p>
+    <p class="meta-row">做完之後畫面看起來和現在一樣，可是登入按鈕已經不是各自的一份，而是從主元件來的。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，要「改一次，全部跟著變」，得先有一個來源：主元件。這一節做的事畫面上看不出差別，差別在 Layers 的圖示。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學習目標，以及主元件為什麼要有自己的位置。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b04 CH04-L1#b05 CH04-L1#b06">
+  <div class="frame">
+    <div class="kicker">第 1 節｜主元件要有自己的位置</div>
+    <h2 class="h-xl">主元件留在登入卡片裡，會怎樣？</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts big">
+          <li>按下「建立元件」時，Figma 會把選到的那顆按鈕直接變成主元件，它還留在登入卡片裡。</li>
+          <li>這樣也能用，可是來源和使用處混在一起。</li>
+        </ul>
+        <p class="warn">哪天登入卡片整張刪掉重做，主元件就跟著不見；之後主元件一多，也不知道要去哪裡找。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 1 節，你會：</div>
+        <ul class="pts">
+          <li>把一個做好的東西變成主元件，放到固定的地方</li>
+          <li>在畫面上用它的使用處</li>
+          <li>看 Layers 的圖示，分得出哪一個是來源、哪一個是使用處</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標，再說主元件不能留在卡片裡的兩個理由：卡片刪掉會一起不見、主元件多了不好找。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會；主元件要有自己的位置，第一段。</p>
+    <p><b>接下一張</b>：母片和元件庫是怎麼安排的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b07">
+  <div class="frame">
+    <div class="kicker">第 1 節｜主元件要有自己的位置</div>
+    <h2 class="h-xl">來源收在另一個地方，要改就去那裡改</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">簡報的母片</div>
+          <p class="body-zh">母片不放在任何一張投影片上，而是收在另一個「母片」畫面裡，要改就去那裡改。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">設計團隊的元件庫</div>
+          <p class="body-zh">主元件集中放在一頁或一區，做畫面的人只從那裡拿使用處，要改外觀就回元件庫改。</p>
+        </div>
+      </div>
+      <p class="see">所以在畫布上開一塊區域，專門放主元件，取名 <b>Components</b>（元件）。它和畫布上的「主線」是同一種東西，Figma 叫 Section，是畫布上一塊有名字的範圍。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：母片和元件庫都把來源和使用分開放。Components 就是我們自己的元件庫，用的是和主線一樣的 Section。</p>
+    <p><b>對應講義</b>：主元件要有自己的位置，第二段。</p>
+    <p><b>接下一張</b>：主元件搬走之後，卡片裡要放回什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b08 CH04-L1#b09 CH04-L1#b10">
+  <div class="frame">
+    <div class="kicker">第 1 節｜從主元件拿出使用處</div>
+    <h2 class="h-xl">從 Assets 拖出來的，就是使用處</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>主元件搬進 Components 之後，登入卡片裡就沒有按鈕了。要放回來的，是主元件的使用處。</li>
+        <li>使用處從左側的 <b>Assets</b>（素材）拿：這份檔案裡建過的元件都列在「Created in this file」裡面。</li>
+        <li>卡片是第三章做的由上往下的隊伍，使用處會排到隊伍最後面，也就是提示的下面，剛好是原本按鈕的位置。</li>
+      </ul>
+      <p class="warn">只有一件事要補：拖出來的使用處，寬度是固定的 322，不是第三章設好的 Fill。要改回 Fill，按鈕才會和說明、提示一樣跟著卡片變寬。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：使用處從 Assets 拿；登入卡片的 Auto layout 會把它排到最後，位置剛好。唯一要補的是寬度改回 Fill。</p>
+    <p><b>對應講義</b>：從主元件拿出使用處，前兩段。</p>
+    <p><b>接下一張</b>：名字也要改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b11">
+  <div class="frame">
+    <div class="kicker">第 1 節｜從主元件拿出使用處</div>
+    <h2 class="h-xl">Button / Draft 改名 Button / Primary</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">Draft</div>
+          <p class="body-zh">「草稿」的意思。第一章做按鈕時取的，那時候還不確定它會變成什麼。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">Primary</div>
+          <p class="body-zh">「主要」的意思。現在它要當所有主要按鈕的來源，名字要說得出用途。</p>
+        </div>
+      </div>
+      <p class="see">規則表裡以前寫的 Button / Draft 不用改，那是當時的紀錄。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改名的理由：變成正式來源，名字要說得出用途。規則表的舊紀錄不動。</p>
+    <p><b>對應講義</b>：從主元件拿出使用處，最後一段。</p>
+    <p><b>接下一張</b>：動手前先知道的事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b12 CH04-L1#b13 CH04-L1#b14">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl">動手前先知道四件事</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>事項</th><th>重點</th></tr>
+        <tr><td><b>建立元件的按鈕</b></td><td>選了一個框之後，右側最上面那一排小圖示裡，四個菱形組成的那一個就是 Create component（建立元件）。快捷鍵是 Cmd+Option+K（Windows 是 Ctrl+Alt+K）。</td></tr>
+        <tr><td><b>主元件和使用處的圖示</b></td><td>主元件在 Layers 裡是四個菱形組成的紫色圖示，使用處是一個空心的紫色菱形。做每一步時，看圖示就知道自己選到的是哪一個。</td></tr>
+        <tr><td><b>搬進 Components 時位置會跑掉</b></td><td>Figma 會保留它原本在畫布上的位置，所以它還疊在登入卡片上，Y 會變成一個負數。這不是做錯，填好 X、Y 就會移進 Components 區。</td></tr>
+        <tr><td><b>Assets 裡的名字</b></td><td>Assets 只顯示斜線後面的 Primary，因為 Figma 把斜線前面的 Button 當成分類。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四件事：建立元件的位置與快捷鍵、兩種圖示、搬進 Components 時 Y 變負數不是做錯、Assets 只顯示 Primary。</p>
+    <p><b>對應講義</b>：動手／動手前先知道四件事。</p>
+    <p><b>接下一張</b>：第 1 步，新增 Components 區。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b15">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>新增 Components 區</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts">
+          <li>點下方工具列 Frame 工具（#）右邊的小箭頭。</li>
+          <li>在選單點 <b>Section</b>。</li>
+          <li>在登入畫面下面的空白處，拉出一塊區域。</li>
+          <li>在 Layers 雙擊新出現的 Section 1，改名成 <b>Components</b>，按 Enter。</li>
+          <li>在右側填 <b>X 0、Y 960</b>，<b>W 464、H 320</b>。</li>
+        </ol>
+        <div class="copy" style="margin-top:1.4vh">Components</div>
+      </div>
+      <div>
+        <figure class="shot"><img src="assets/ch04/L1-1-Section工具.png" alt="Frame 工具的選單：Frame、Section、Slice，Section 被框起來"></figure>
+        <p class="see">做完會看到：登入畫面下面多了一塊白色區域，左上角寫著 Components；Layers 裡它縮排在「主線」底下，和 Screen / Login 一樣深。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Section 藏在 Frame 工具的選單裡。拉出來後改名、填位置與尺寸；確認它縮排在主線底下，沒有的話看常見問題。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：把按鈕變成主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b16">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>把按鈕變成主元件</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 依序展開 Screen / Login、Login / Card，點 <b>Button / Draft</b>。</li>
+          <li>點右側最上面那一排的 <b>Create component</b> 圖示（四個菱形）。</li>
+        </ol>
+        <p class="see">做完會看到：Layers 裡 Button / Draft 前面的圖示變成紫色的四個菱形，名字也變成紫色；畫布上按鈕的外框變紫色。按鈕還在登入卡片裡，看起來沒變。</p>
+      </div>
+      <div class="stack2">
+        <img src="assets/ch04/L1-2-建立元件按鈕.png" alt="① Layers 裡選取 Button / Draft；② 右側最上面一排的 Create component 圖示，滑鼠停在上面顯示 Create component ⌥⌘K">
+        <img src="assets/ch04/L1-3-變成主元件.png" alt="按下後，Layers 裡 Button / Draft 前面變成紫色四菱形圖示，名字也變紫色；右側最上面寫著 Button / Draft，多了 Properties">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖是按之前：選 Button / Draft，找到四菱形圖示；下圖是按之後：圖示和名字變紫色，右側多了 Properties。按鈕還在卡片裡。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：改名成 Button / Primary。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b17">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>改名成 Button / Primary</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts big">
+          <li>在 Layers 雙擊 Button / Draft 的名字。</li>
+          <li>打下面的名字，按 Enter。</li>
+        </ol>
+        <div>
+          <div class="copy">Button / Primary</div>
+          <p class="see">做完會看到：Layers 裡的名字變成 Button / Primary，還是紫色。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改名只在 Layers 雙擊；名字還是紫色，表示它仍是主元件。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：把主元件搬進 Components。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b18">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>把主元件搬進 Components</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 按住 Button / Primary 那一行，拖到 Components 那一行上面，放開。</li>
+          <li>看右側的 X、Y：X 不是 40 就填 <b>40</b>；Y 填 <b>56</b>，按 Enter。</li>
+        </ol>
+        <p class="see">做完會看到：剛拖進去時，Button / Primary 縮排到 Components 底下，畫布上它還疊在登入卡片的位置，右側 Y 是 -746。填好 Y 56 之後，它移到 Components 區裡。登入卡片少了按鈕，變矮了。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/L1-4-拖進Components.png" alt="① Layers 裡 Button / Primary 縮排到 Components 底下；② 右側 Y 是 -746，按鈕還疊在登入卡片的位置"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：拖進去後 Y 是負數、還疊在卡片上，這是動手前說過的「位置會跑掉」，填好 X、Y 就好。卡片變矮是因為按鈕被搬走了。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：從 Assets 拿出使用處，放回登入卡片。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b19">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>從 Assets 拿出使用處，放進登入卡片</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts">
+          <li>點最左邊那一排的 <b>Assets</b>。</li>
+          <li>點「Created in this file」。</li>
+          <li>按住清單裡的 Primary，拖到畫布上的登入卡片裡，在提示的下面放開。</li>
+          <li>點最左邊那一排的 <b>File</b>，回到 Layers。</li>
+        </ol>
+        <p class="see">做完會看到：登入卡片裡又有按鈕了，在提示下面，卡片回到 158 高。Layers 裡 Login / Card 底下多了 Button / Primary，前面是空心的菱形；右側最上面寫著 Primary 和 From this file。W 是 322，旁邊沒有 Fill。</p>
+      </div>
+      <div class="stack2">
+        <img src="assets/ch04/L1-5-Assets元件.png" alt="Assets 裡 Created in this file 底下有一個元件，名字顯示 Primary">
+        <img src="assets/ch04/L1-6-使用處放進卡片.png" alt="登入卡片裡多了按鈕；Layers 裡 Components 底下是主元件（四菱形），Login / Card 底下的 Button / Primary 是使用處（空心菱形）；右側 W 322 沒有 Fill">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖是 Assets 裡的 Primary；下圖是拖進卡片之後：Layers 同時看得到主元件（四菱形）和使用處（空心菱形）。注意 W 旁邊沒有 Fill。</p>
+    <p><b>對應講義</b>：動手第 5 步。</p>
+    <p><b>接下一張</b>：寬度改回 Fill。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b20">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>寬度改回 Fill</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts big">
+          <li>使用處還選著，在 Auto layout 區點 W 那一格，再點右邊的小箭頭。</li>
+          <li>在選單點 <b>Fill container</b>。</li>
+        </ol>
+        <p class="see">做完會看到：W 旁邊寫著 Fill，寬度還是 322。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L1-7-改成Fill.png" alt="使用處的 W 旁邊寫著 Fill，寬 322"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：數字看起來一樣是 322，差在旁邊有沒有 Fill；有 Fill 才會跟著卡片變寬。</p>
+    <p><b>對應講義</b>：動手第 6 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b21 CH04-L1#b22 CH04-L1#b23 CH04-L1#b24 CH04-L1#b25 CH04-L1#b26 CH04-L1#b27 CH04-L1#b28">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>「主線」底下有 Components，裡面是 Button / Primary，前面是四菱形的紫色圖示，X 40、Y 56。</li>
+        <li>Login / Card 底下依序是 Message、Hint、Button / Primary，Button / Primary 前面是空心菱形，W 是 Fill。</li>
+        <li>登入卡片是 354 × 158，看起來和這一節開始前一樣。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>Components 沒有縮排在主線底下</td><td>Section 拉到主線外面了。在 Layers 把 Components 拖到「主線」那一行上面放開，再照第 1 步重填 X、Y、W、H。</td></tr>
+        <tr><td>搬進 Components 之後，找不到主元件</td><td>它可能疊在登入卡片上。點 Components 底下的 Button / Primary，X 填 40、Y 填 56。</td></tr>
+        <tr><td>使用處沒有進到卡片裡</td><td>Button / Primary 要縮排在 Login / Card 底下；不是的話，在 Layers 把它拖到 Login / Card 那一行上面放開。</td></tr>
+        <tr><td>使用處排在提示的上面</td><td>在 Layers 點它，按鍵盤的 ↓，直到排在 Hint 下面。</td></tr>
+        <tr><td>Assets 裡沒有 Created in this file</td><td>按鈕可能還不是主元件。看 Button / Primary 前面是不是紫色四菱形；不是的話，回第 2 步。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；常見問題多半是東西放錯層，看 Layers 的縮排就找得到。使用處排錯順序，用第三章第 2 節調整隊伍順序的做法。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L1#b29 CH04-L1#b30 CH04-L1#b31">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>主元件為什麼要搬到 Components，不留在登入卡片裡？</li>
+        <li>在 Layers 裡，怎麼分出哪一個是主元件、哪一個是使用處？</li>
+        <li>從 Assets 拖出來的使用處，為什麼要把寬度改回 Fill？</li>
+      </ol>
+    </div>
+    <p class="next">現在只有一個使用處，還看不出「改一次，全部跟著變」。第 2 節在詳情卡放第二個使用處，再把圓角存成變數、接到主元件上，看兩顆按鈕一起變。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 2 節，放第二個使用處。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH04-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH04-L2#b01 CH04-L2#b02 CH04-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第四章｜第 2 節</div>
+    <h1 class="h-hero">改主元件，全部跟著變</h1>
+    <p class="lead">在桌面畫面的詳情卡放第二個使用處，改一次主元件，看兩顆一起變；接著把圓角定成規則，存成變數，接到按鈕和三張卡片上。</p>
+    <p class="meta-row">最後在規則表新增一區「元件、圓角與陰影」。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上一節只有一個使用處，還看不出元件的好處。這一節三件事：第二個使用處、圓角變數、規則表新的一區。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學習目標，以及第二個使用處放在哪裡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b04 CH04-L2#b05 CH04-L2#b06">
+  <div class="frame">
+    <div class="kicker">第 2 節｜改一次，兩顆一起變</div>
+    <h2 class="h-xl">第二個使用處：詳情卡的說明下面</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts big">
+          <li>詳情卡是一件工作完整攤開的地方，看完要能直接「標記完成」，所以這裡需要一顆按鈕。</li>
+          <li>按鈕上的字先維持「登入」，下一節學覆寫時再改。</li>
+        </ul>
+        <p class="warn">詳情卡不是 Auto layout，使用處放進去後，要自己填 X、Y。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 2 節，你會：</div>
+        <ul class="pts">
+          <li>用「改主元件、看使用處」檢查元件有沒有接好</li>
+          <li>把圓角存成變數，接到主元件和卡片上</li>
+          <li>說得出按鈕用 8、卡片用 16 的理由</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；第二個使用處為什麼放在詳情卡，以及詳情卡不是 Auto layout，要自己填位置。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會；改一次，兩顆一起變，第一段。</p>
+    <p><b>接下一張</b>：放好之後做一個檢查。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b07 CH04-L2#b08 CH04-L2#b09">
+  <div class="frame">
+    <div class="kicker">第 2 節｜改一次，兩顆一起變</div>
+    <h2 class="h-xl">把主元件的圓角暫時改成 24</h2>
+    <div class="body split img-r">
+      <div>
+        <ul class="pts">
+          <li>登入卡片和詳情卡裡的兩顆按鈕會一起變圓。</li>
+          <li>規則表裡第一章複製的那幾顆按鈕，一點都沒變。</li>
+        </ul>
+        <p class="see">使用處和主元件連在一起，複製出來的各自是一份。</p>
+        <p class="cap" style="margin-top:1.4vh">想知道一顆按鈕是不是使用處，改一下主元件，看它有沒有跟著變。看完再把圓角改回來；這次不是填回 8，而是接上圓角的變數。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L2-2-改主元件圓角24.png" alt="主元件圓角改成 24 後，登入卡片和詳情卡裡的兩個使用處都變成兩端圓圓的"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這個檢查就是開場說的差別。之後還會一直用到：改主元件、看使用處有沒有跟著變。</p>
+    <p><b>對應講義</b>：改一次，兩顆一起變，後兩段與圓角 24 的圖。</p>
+    <p><b>接下一張</b>：圓角也存成變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b10 CH04-L2#b11 CH04-L2#b12 CH04-L2#b13">
+  <div class="frame">
+    <div class="kicker">第 2 節｜圓角也存成變數</div>
+    <h2 class="h-xl">四個圓角數字，放在 Layout 這一組</h2>
+    <div class="body">
+      <p class="body-zh">和第三章的間距一樣放在 Layout 這一組。Radius 是「圓角」的意思。</p>
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">為什麼按鈕用 8、卡片用 16？</div>
+          <p class="body-zh">東西越大，圓角跟著大一點，看起來才一樣圓潤。卡片如果也用 8，角看起來就像沒圓；按鈕如果用 16，48 高的按鈕會圓到接近膠囊，看起來不像同一套。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">全圓的值填 999</div>
+          <p class="body-zh">圓角只要至少是東西高度的一半，就會變成全圓；999 比畫面上任何東西都大，所以不管多大的標籤，都會是膠囊或圓形。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：圓角的四個數字存成變數；按鈕 8、卡片 16 的理由，以及 Full 為什麼是 999。名字和值列在第 3 步的表裡。</p>
+    <p><b>對應講義</b>：圓角也存成變數，前三段。</p>
+    <p><b>接下一張</b>：接上變數之後，會發生什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b14">
+  <div class="frame">
+    <div class="kicker">第 2 節｜圓角也存成變數</div>
+    <h2 class="h-xl">接上變數，不會冒出規則外的數字</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>按鈕的主元件接上 Radius/8，兩個使用處跟著它。</li>
+        <li>三張卡片接上 Radius/16：登入卡片原本是直角，清單卡和詳情卡原本是 8，這一步之後全部變成 16，一眼看得出是同一種卡片。</li>
+      </ul>
+      <p class="see">之後要調整，就在 Radius 的四個數字裡改選另一個，不會冒出規則外的數字。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：主元件接一次，使用處就跟著；卡片統一成 16，解決開場的圓角不一致。</p>
+    <p><b>對應講義</b>：圓角也存成變數，最後一段。</p>
+    <p><b>接下一張</b>：動手前先知道三件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b15 CH04-L2#b16 CH04-L2#b17">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl">動手前先知道三件事</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>事項</th><th>重點</th></tr>
+        <tr><td><b>變數會自動分組</b></td><td>新變數會放進目前選到的那一組。建第一個 Radius/4 之前，先在左邊 Groups 點 All，名字打完整的 Radius/4；之後在 Groups 點 Radius，名字只要打數字，例如打 8，完整的名字就是 Radius/8。</td></tr>
+        <tr><td><b>圓角在哪裡</b></td><td>選了一個框，右側 Appearance 區的 Corner radius 就是圓角。滑鼠停在格子上，右邊會出現接上變數的小圖示，和第三章接 Padding 的做法一樣。</td></tr>
+        <tr><td><b>變數清單很長</b></td><td>清單裡還有 Space，以及免費帳號內建的 iOS 開頭的資源，名字裡也有 Radius。在清單上方的搜尋框打 Radius，只選這份檔案的 Radius 那一組。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三個容易卡住的地方：變數建錯組、找不到接變數的小圖示、清單裡選到內建的 Radius。</p>
+    <p><b>對應講義</b>：動手／動手前先知道三件事。</p>
+    <p><b>接下一張</b>：第 1 步，在詳情卡放第二個使用處。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b18">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>在詳情卡放第二個使用處</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>點最左邊那一排的 <b>Assets</b>，點「Created in this file」。</li>
+          <li>按住 Primary，拖到桌面畫面的詳情卡裡，在說明下面放開。</li>
+          <li>點最左邊那一排的 <b>File</b>。</li>
+          <li>使用處還選著，在右側填 <b>X 16、Y 128</b>。</li>
+        </ol>
+        <p class="see">做完會看到：詳情卡的說明下面多了一顆按鈕，字是「登入」，寬 322。Layers 裡它縮排在 Reference / Detail Card 底下，前面是空心菱形。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/L2-1-詳情卡使用處.png" alt="詳情卡說明下面多了一顆登入按鈕，右側 X 16、Y 128"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做法和第 1 節一樣從 Assets 拖；詳情卡不是 Auto layout，所以要填 X、Y。字先維持「登入」。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：改主元件的圓角，看兩顆一起變。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b19">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>改主元件的圓角，看兩顆一起變</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>在 Layers 點 Components 底下的 <b>Button / Primary</b>。</li>
+        <li>在 Appearance 的 Corner radius 填 <b>24</b>，按 Enter。</li>
+        <li>在 Layers 點 Login / Card 底下的 Button / Primary，按 Shift+2，看它的角。</li>
+        <li>在 Layers 點 Reference / Detail Card 底下的 Button / Primary，按 Shift+2，看它的角。</li>
+        <li>在 Layers 點 Rules 底下的 Button / Hover，按 Shift+2，看它的角。</li>
+      </ol>
+      <p class="see">做完會看到：兩個使用處都變成兩端圓圓的，和主元件一樣；規則表裡的 Button / Hover 還是原本的圓角。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：前面看過的檢查，這裡親手做一次：兩個使用處和規則表的 Button / Hover，各按 Shift+2 看一次。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：建四個圓角變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b20">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>建四個圓角變數</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>點最左邊那一排的 <b>Variables</b>，點 Collections 底下的 <b>Layout</b>。</li>
+          <li>在 Groups 點 <b>All</b>。</li>
+          <li>點 Create variable，選 Number；名字打 <b>Radius/4</b>，按 Tab，值打 <b>4</b>，按 Enter。</li>
+          <li>在 Groups 點新出現的 <b>Radius</b>。</li>
+          <li>照下表再建三個，名字只打表上的字。</li>
+          <li>點視窗右上角的 <b>×</b> 關掉。</li>
+        </ol>
+        <table class="tb small" style="margin-top:1.4vh">
+          <tr><th>名字</th><th>值</th><th>完整的名字</th></tr>
+          <tr><td>8</td><td>8</td><td>Radius/8</td></tr>
+          <tr><td>16</td><td>16</td><td>Radius/16</td></tr>
+          <tr><td>Full</td><td>999</td><td>Radius/Full</td></tr>
+        </table>
+      </div>
+      <div>
+        <figure class="shot small-img"><img src="assets/ch04/L2-3-Radius變數.png" alt="Layout 底下 Groups 有 Space 7 和 Radius 4，表格列出 4、8、16、Full，值 4、8、16、999"></figure>
+        <p class="see">做完會看到：Groups 底下有 Space 和 Radius 兩組，Radius 右邊是 4；表格裡是 4、8、16、Full，值 4、8、16、999。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一個在 All 建、打完整名字；之後在 Radius 組裡建、只打數字。這是動手前說的自動分組。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：主元件的圓角接上 Radius/8。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b21">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>主元件的圓角接上 Radius/8</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts big">
+          <li>在 Layers 點 Components 底下的 <b>Button / Primary</b>。</li>
+          <li>滑鼠停在 Corner radius 的格子上，點右邊出現的小圖示。</li>
+          <li>在清單上方的搜尋框打 <b>Radius</b>。</li>
+          <li>在 Radius 那一組點 <b>8</b>。</li>
+        </ol>
+        <p class="see">做完會看到：Corner radius 的 8 外面多了淺灰色小框；主元件和兩個使用處一起回到圓角 8。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L2-4-選Radius8.png" alt="變數清單搜尋 Radius，Radius 組裡 4、8、16、Full，8 被框起來；下面還有 iOS 開頭的資源"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：圖上看得到下面還有 iOS 開頭的資源，只選這份檔案的 Radius 那一組。淺灰色小框表示接上變數了。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：三張卡片接上 Radius/16。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b22">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>三張卡片接上 Radius/16</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="body-zh">下面三張卡片都照第 4 步的做法，接上 Radius 那一組的 <b>16</b>：</p>
+        <ul class="pts" style="margin-top:1.2vh">
+          <li>手機畫面的 <b>Login / Card</b>。</li>
+          <li>桌面畫面主區的 <b>Reference / List Card</b>。</li>
+          <li>桌面畫面主區的 <b>Reference / Detail Card</b>。</li>
+        </ul>
+        <p class="see">做完會看到：登入卡片的四個角變圓了，裡面的按鈕還是比較小的圓角 8；清單卡、詳情卡的角也比原本圓一點。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L2-5-卡片圓角16.png" alt="登入卡片四個角變圓，按鈕圓角 8"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三張卡片一樣的做法；做完卡片 16、按鈕 8，大小不同、圓潤程度看起來一樣。</p>
+    <p><b>對應講義</b>：動手第 5 步。</p>
+    <p><b>接下一張</b>：寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b23 CH04-L2#b24 CH04-L2#b25">
+  <div class="frame">
+    <div class="kicker">第 2 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">6</span>新增「元件、圓角與陰影」：先加長、打小標題</h2>
+    <div class="body">
+      <p class="cap">這一節寫前兩行，第 3、4 節再各寫一行。這次規則表會長到 2216，比外面的主線還高，所以主線也要一起加長。</p>
+      <ol class="pts">
+        <li>在 Layers 點 <b>主線</b>，把 H 從 2000 改成 <b>2280</b>，按 Enter。</li>
+        <li>點 <b>Rules</b>，把 H 從 1980 改成 <b>2216</b>，按 Enter。</li>
+        <li>按 <b>Shift+2</b>，看到規則表最下面的空白。</li>
+        <li>在「間距與排列」下面的空白打小標題（複製下面第一段），照下表設定。</li>
+        <li>在小標題下面貼上第 1 行（複製第二段）。</li>
+        <li>按 Enter 換行，貼上第 2 行（複製第三段）。</li>
+        <li>這兩行照下表設定。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>字</th><th>樣式、顏色</th><th>Resizing、寬</th><th>位置</th></tr>
+        <tr><td>小標題</td><td>Section title、Text</td><td>不用改</td><td>X 32、Y 1964</td></tr>
+        <tr><td>第 1、2 行</td><td>Body、Text</td><td>Auto height、W 536</td><td>X 32、Y 2000</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做法和第三章第 3 節新增「間距與排列」一樣：先加長、打小標題，再打字。這次多一件事：Rules 比主線高，主線也要加長。</p>
+    <p><b>對應講義</b>：寫進規則表；動手第 6 步的操作與設定表。</p>
+    <p><b>接下一張</b>：要複製的三段字，和做完的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b25">
+  <div class="frame">
+    <div class="kicker">第 2 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">6</span>新增「元件、圓角與陰影」：寫第 1、2 行</h2>
+    <div class="body split img-r">
+      <div>
+        <div class="copy">元件、圓角與陰影</div>
+        <div class="copy">元件　主元件放在 Components 區；畫面上的是使用處，改外觀先改主元件</div>
+        <div class="copy">圓角　Radius 4 勾選框｜8 按鈕、輸入框｜16 卡片、對話框｜Full 標籤、頭像</div>
+        <p class="see">做完會看到：「間距與排列」下面多了小標題「元件、圓角與陰影」，下面兩行：元件、圓角，第 2 行折成兩行。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L2-6-規則表新區.png" alt="規則表「間距與排列」下面，新的小標題元件、圓角與陰影，和兩行：元件、圓角"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三段複製字依序是小標題、第 1 行、第 2 行；第 2 行比較長，會折成兩行。</p>
+    <p><b>對應講義</b>：動手第 6 步的複製字與做完的圖。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b26 CH04-L2#b27 CH04-L2#b28 CH04-L2#b29 CH04-L2#b30 CH04-L2#b31 CH04-L2#b32">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>詳情卡裡有 Button / Primary 的使用處，X 16、Y 128，字是「登入」。</li>
+        <li>變數 Layout 裡有 Radius/4、8、16、Full（999）；Button / Primary 的 Corner radius 接 Radius/8。</li>
+        <li>Login / Card、Reference / List Card、Reference / Detail Card 的 Corner radius 都接 Radius/16。</li>
+        <li>主線 H 2280、Rules H 2216，規則表最下面有「元件、圓角與陰影」和兩行。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>變數名字變成 Space/Radius/4 或 Radius/Radius/8</td><td>建的時候選到別的組了。雙擊那個變數的名字，改成正確的名字。</td></tr>
+        <tr><td>使用處拖進詳情卡後，跑到卡片外面</td><td>在 Layers 把它拖到 Reference / Detail Card 那一行上面放開，再填 X 16、Y 128。</td></tr>
+        <tr><td>改了主元件的圓角，有一顆按鈕沒跟著變</td><td>那一顆不是使用處。如果 Layers 是 # 的圖示，它是複製出來的一份，第 5 節會再談。</td></tr>
+        <tr><td>Corner radius 格子右邊找不到小圖示</td><td>小圖示只有滑鼠停在格子上時才出現。被右下角的問號蓋住，就把右側往下捲一點。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四項檢查；常見問題裡第三個最重要：沒跟著變的就不是使用處，看 Layers 的圖示。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L2#b33 CH04-L2#b34 CH04-L2#b35">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>主元件的圓角改成 24 時，哪些按鈕跟著變、哪些沒變？為什麼？</li>
+        <li>Radius/Full 為什麼填 999？</li>
+        <li>為什麼按鈕的圓角用 8，卡片用 16？</li>
+      </ol>
+    </div>
+    <p class="next">詳情卡那顆按鈕還寫著「登入」，可是它應該是「標記完成」。第 3 節學覆寫：只改這一顆的字和寬度，主元件不動；再看主元件改了之後，這一顆改過的地方會不會被蓋掉。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 3 節，只改這一顆。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH04-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH04-L3#b01 CH04-L3#b02 CH04-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第四章｜第 3 節</div>
+    <h1 class="h-hero">只改這一顆</h1>
+    <p class="lead">詳情卡那顆按鈕：字改成「標記完成」，寬度改成剛好包住字。接著回頭改主元件，看這一顆改過的地方會不會被蓋掉。</p>
+    <p class="meta-row">最後故意改錯一次，用 Reset 讓它回到主元件的樣子，並在規則表寫第 3 行。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上一節的第二個使用處字還是「登入」。這一節學覆寫：只改一顆，主元件不動。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學習目標，以及覆寫是什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b04 CH04-L3#b05 CH04-L3#b06">
+  <div class="frame">
+    <div class="kicker">第 3 節｜覆寫：使用處自己的那一部分</div>
+    <h2 class="h-xl">在使用處改過的地方，會一直留在這一顆上</h2>
+    <div class="body split">
+      <div>
+        <p class="callout">開場說過，母片管的是每一頁都一樣的部分，每一頁自己的標題不會被母片蓋掉。</p>
+        <p class="see">使用處也一樣：在使用處改過的地方，Figma 叫<b>覆寫</b>（Override），會一直留在這一顆上。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 3 節，你會：</div>
+        <ul class="pts">
+          <li>在使用處只改該改的地方</li>
+          <li>分得出哪些地方改了會保留、哪些還跟著主元件</li>
+          <li>改錯時用 Reset 重來，也知道 Reset 會還原哪些東西</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；再用開場的母片連到覆寫。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會；覆寫：使用處自己的那一部分，第一段。</p>
+    <p><b>接下一張</b>：詳情卡這顆要覆寫的兩個地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b07 CH04-L3#b08">
+  <div class="frame">
+    <div class="kicker">第 3 節｜覆寫：使用處自己的那一部分</div>
+    <h2 class="h-xl">詳情卡這顆，要覆寫兩個地方</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">第一：字</div>
+        <p class="body-zh">它在詳情卡裡，要做的事是「標記完成」，不是登入。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">第二：寬度</div>
+        <p class="body-zh">登入卡片很窄，按鈕填滿卡片剛好；詳情卡寬 792，按鈕如果維持 322，一大塊綠色橫在說明下面，比說明還搶眼。</p>
+        <p class="see">所以這一顆的寬度改成 Hug，剛好包住字，兩邊各留 16。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：字和寬度各有理由：字看用途，寬度看放在哪裡。</p>
+    <p><b>對應講義</b>：覆寫一節的後兩段。</p>
+    <p><b>接下一張</b>：改了的保留，沒改的跟著走。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b09 CH04-L3#b10">
+  <div class="frame">
+    <div class="kicker">第 3 節｜改了的保留，沒改的跟著走</div>
+    <h2 class="h-xl">覆寫只管改過的那幾樣</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">這一顆自己的</div>
+          <p class="body-zh">字和寬度。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">還是跟著主元件</div>
+          <p class="body-zh">顏色、圓角、內距、字的樣式。</p>
+        </div>
+      </div>
+      <p class="see">等一下把主元件的字改成「送出」，登入卡片那顆會跟著變，詳情卡這顆因為字覆寫過，還是「標記完成」。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：覆寫不是整顆脫離主元件，只有改過的那幾樣是自己的。先預告第 3 步會親眼看到。</p>
+    <p><b>對應講義</b>：改了的保留，沒改的跟著走，第一段。</p>
+    <p><b>接下一張</b>：什麼該覆寫，要有規則。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b11 CH04-L3#b12 CH04-L3#b13">
+  <div class="frame">
+    <div class="kicker">第 3 節｜改了的保留，沒改的跟著走</div>
+    <h2 class="h-xl">這一樣東西，在每個地方本來就不一樣嗎？</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">本來就不一樣的，可以覆寫</div>
+        <ul class="pts">
+          <li>按鈕上的字：登入是「登入」，詳情卡是「標記完成」，之後的確認視窗是「確認」和「取消」</li>
+          <li>按鈕的寬度也看它放在哪裡</li>
+          <li>下一節的清單卡：每一張卡片的標題、說明、期限都不一樣</li>
+        </ul>
+      </div>
+      <div class="card-box">
+        <div class="h-md">所有地方都該一樣的，不覆寫</div>
+        <ul class="pts">
+          <li>顏色、圓角、內距、字的樣式，要改就回主元件改</li>
+          <li>所有主要按鈕都該是同一個綠、同一個圓角，所有清單卡都該是同一種底色和陰影</li>
+        </ul>
+        <p class="see">這也是開場說的「一致性」。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：判斷要不要覆寫只問一句：這一樣東西，在每個地方本來就不一樣嗎？</p>
+    <p><b>對應講義</b>：改了的保留一節，第二到四段。</p>
+    <p><b>接下一張</b>：在使用處改了顏色會怎樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b14">
+  <div class="frame">
+    <div class="kicker">第 3 節｜改了的保留，沒改的跟著走</div>
+    <h2 class="h-xl">在某一顆上改了顏色，會怎樣？</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>這一顆的顏色就不再跟主元件走：之後主元件換了顏色，其他按鈕都換了，只有這一顆還是舊的。</li>
+        <li>圓角、內距這些沒改的地方雖然還跟著主元件，畫面上卻又出現一顆長得不一樣的按鈕。</li>
+      </ul>
+      <p class="warn">開場說的問題又回來了。這條規則會寫進規則表第 3 行。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：反例：不該覆寫的覆寫了，元件的好處就沒了。這是規則表第 3 行要記下來的原因。</p>
+    <p><b>對應講義</b>：改了的保留一節，最後一段。</p>
+    <p><b>接下一張</b>：改錯了怎麼辦：Reset。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b15 CH04-L3#b16 CH04-L3#b17">
+  <div class="frame">
+    <div class="kicker">第 3 節｜Reset：這一顆全部重來</div>
+    <h2 class="h-xl">Reset instance：回到主元件的樣子</h2>
+    <div class="body">
+      <p class="body-zh">在使用處改錯了，可以在它上面按右鍵，選 <b>Reset instance</b>（重設使用處）。</p>
+      <p class="warn">Reset 會把這一顆所有覆寫過的地方都還原，不只改錯的那一樣：字會變回「登入」，寬度也會變回 322，只有位置不變。</p>
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">只改錯一樣時</div>
+          <p class="body-zh">按 Cmd+Z（Windows 是 Ctrl+Z）復原，或把那一樣改回來就好。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">整顆改亂了、想從主元件重來時</div>
+          <p class="body-zh">才用 Reset。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Reset 是整顆重來，不是只修一樣。分清楚什麼時候用 Cmd+Z、什麼時候用 Reset。</p>
+    <p><b>對應講義</b>：Reset：這一顆全部重來。</p>
+    <p><b>接下一張</b>：動手前先知道一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b18 CH04-L3#b19">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl">動手前先知道一件事</h2>
+    <div class="body">
+      <p class="body-zh">使用處裡的字要雙擊好幾次才改得到：</p>
+      <ol class="flow" style="grid-template-columns:repeat(4,1fr)">
+        <li>第一次雙擊選到外面的卡片</li>
+        <li>再雙擊選到使用處</li>
+        <li>再雙擊選到裡面的字</li>
+        <li>最後一次雙擊才開始打字</li>
+      </ol>
+      <p class="see">比較穩的做法是先在 Layers 點到那段字，再到畫布上雙擊它。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：雙擊一層一層往裡走；直接在 Layers 點到字比較穩。</p>
+    <p><b>對應講義</b>：動手／動手前先知道一件事。</p>
+    <p><b>接下一張</b>：第 1 步，把字改成「標記完成」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b20">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>把字改成「標記完成」</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 依序展開主線、Screen / Desktop reference、Desktop / Main、Reference / Detail Card。</li>
+          <li>展開 Reference / Detail Card 底下的 Button / Primary。</li>
+          <li>點 <b>Label</b>。</li>
+          <li>在畫布上雙擊按鈕上的「登入」，直到字可以編輯。</li>
+          <li>按 Cmd+A（Windows 是 Ctrl+A），打下面的字。</li>
+          <li>按 <b>Esc</b>。</li>
+        </ol>
+        <div class="copy" style="margin-top:1.2vh">標記完成</div>
+        <p class="see">做完會看到：詳情卡的按鈕寫著「標記完成」，按鈕還是 322 寬；登入卡片的按鈕還是「登入」。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L3-1-選到按鈕字.png" alt="Layers 裡詳情卡底下 Button / Primary 的 Label 被選取，畫布上按鈕字「登入」被框起來"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先在 Layers 點到詳情卡那顆的 Label，再雙擊；確認登入卡片那顆沒變，表示改到的是使用處。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：寬度改成剛好包住字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b21">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>寬度改成剛好包住字</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts big">
+          <li>在 Layers 點詳情卡底下的 <b>Button / Primary</b>。</li>
+          <li>在 Auto layout 區點 W 那一格，再點右邊的小箭頭。</li>
+          <li>在選單點 <b>Hug contents</b>。</li>
+        </ol>
+        <p class="see">做完會看到：按鈕變窄，剛好包住「標記完成」；W 旁邊寫著 Hug，寬 96。</p>
+      </div>
+      <div class="stack2">
+        <img src="assets/ch04/L3-2-寬度選Hug.png" alt="W 的選單打開，Hug contents 被框起來">
+        <img src="assets/ch04/L3-3-寬度變Hug.png" alt="詳情卡的按鈕變窄，剛好包住標記完成；右側 W 96 Hug">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖是 W 的選單，下圖是改完的寬 96 Hug。這是第二個覆寫。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：改主元件的字，看覆寫有沒有被蓋掉。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b22">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>改主元件的字，看覆寫有沒有被蓋掉</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 展開 Components 底下的 Button / Primary，點 <b>Label</b>。</li>
+          <li>在畫布上雙擊主元件的「登入」，直到可以編輯。</li>
+          <li>按 Cmd+A，打「送出」，按 Esc。</li>
+          <li>看登入卡片和詳情卡的按鈕。</li>
+          <li>照同樣的做法，把主元件的字改回「登入」。</li>
+        </ol>
+        <p class="see">做完會看到：主元件改成「送出」時，登入卡片的按鈕跟著變成「送出」，詳情卡的還是「標記完成」。改回「登入」後，登入卡片也回到「登入」。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L3-4-覆寫沒被蓋掉.png" alt="主元件字改成送出時，登入卡片的使用處也變成送出；詳情卡的使用處還是標記完成"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：親眼驗證：沒覆寫的跟著變，覆寫過的保留。最後記得把主元件改回「登入」。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：故意改錯，再用 Reset 重來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b23">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>故意改錯，再用 Reset 重來</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 點詳情卡底下的 <b>Button / Primary</b>。</li>
+          <li>在 Appearance 的 Opacity 填 <b>40</b>，按 Enter。按鈕會變淡，這是故意改錯的。</li>
+          <li>在畫布上的這顆按鈕按右鍵。</li>
+          <li>在選單點 <b>Reset instance</b>。</li>
+          <li>看按鈕的字、寬度和顏色。</li>
+          <li>照第 1、2 步，再把字改成「標記完成」、寬度改成 Hug contents。</li>
+        </ol>
+        <p class="see">做完會看到：Reset 之後，按鈕不再變淡，可是字也變回「登入」、寬度變回 322，只有位置還在 X 16、Y 128。重做第 1、2 步後，又是「標記完成」、寬 96。</p>
+      </div>
+      <figure class="shot small-img"><img src="assets/ch04/L3-5-Reset選單.png" alt="按鈕上的右鍵選單，Reset instance 被框起來，下面是 Detach instance 和 Main component"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：故意改 Opacity，再 Reset：改錯的回來了，連字和寬度也回來了。這就是前面說的 Reset 全部還原；位置不變。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：寫進規則表第 3 行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b24 CH04-L3#b25">
+  <div class="frame">
+    <div class="kicker">第 3 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">5</span>寫第 3 行：覆寫</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="cap">做法和第三章在規則表加一行一樣，接在第 2 行「圓角」的最後面。</p>
+        <ol class="pts">
+          <li>在 Layers 點 Rules 底下的「元件 主元件放在……」文字框，按 Shift+2。</li>
+          <li>雙擊這段字，在第 2 行最後的「頭像」右邊點一下。</li>
+          <li>按 <b>Enter</b>。</li>
+          <li>貼上下面這一行，按 <b>Esc</b>。</li>
+        </ol>
+        <div class="copy" style="margin-top:1.2vh">覆寫　使用處只改按鈕字和寬度，其他要改就回主元件改；改錯用 Reset instance</div>
+        <p class="see">做完會看到：「元件、圓角與陰影」下面有三行，第 3 行是「覆寫」。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L3-6-規則表第3行.png" alt="元件、圓角與陰影下面三行，第 3 行是覆寫"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：把剛才的判斷寫成規則：使用處只改按鈕字和寬度，其他回主元件改。</p>
+    <p><b>對應講義</b>：寫進規則表／動手第 5 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b26 CH04-L3#b27 CH04-L3#b28 CH04-L3#b29 CH04-L3#b30 CH04-L3#b31">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>詳情卡的按鈕寫著「標記完成」，W 是 96 Hug，Opacity 100%。</li>
+        <li>登入卡片的按鈕和主元件都寫著「登入」。</li>
+        <li>規則表「元件、圓角與陰影」下面有三行，第 3 行是覆寫。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>雙擊了好幾次，字還是改不了</td><td>先在 Layers 點到詳情卡底下 Button / Primary 裡的 Label，再到畫布上雙擊字。整顆按鈕被選起來，就再雙擊一次。</td></tr>
+        <tr><td>改了字，結果兩顆按鈕都變了</td><td>改到的是主元件。按 Cmd+Z（Windows 是 Ctrl+Z）復原；要改的 Label 要在 Reference / Detail Card 底下，不是在 Components 底下。</td></tr>
+        <tr><td>按了 Reset，「標記完成」不見了</td><td>這是正常的：Reset 會把這一顆所有覆寫過的地方都還原。照第 1、2 步重新改字和寬度。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；兩顆都變了，就是改到主元件，看 Label 在哪一層底下。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L3#b32 CH04-L3#b33 CH04-L3#b34">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>主元件的字改成「送出」時，為什麼登入卡片的按鈕跟著變，詳情卡的沒變？</li>
+        <li>為什麼按鈕的顏色不該在使用處上改？</li>
+        <li>只改錯了一樣東西時，為什麼不建議用 Reset？</li>
+      </ol>
+    </div>
+    <p class="next">按鈕的主元件和兩個使用處都完成了。第 4 節換清單卡：把它也做成元件，並套上第一層陰影，讓卡片看起來稍微浮在畫面上。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 4 節，清單卡變成元件。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH04-L4 ===== -->
+<section class="slide dark hero divider" data-source="CH04-L4#b01 CH04-L4#b02 CH04-L4#b03">
+  <div class="frame center-v">
+    <div class="kicker">第四章｜第 4 節</div>
+    <h1 class="h-hero">清單卡變成元件，加上陰影</h1>
+    <p class="lead">照第 1 節的做法把清單卡變成元件 Card / Task。接著把開場說的三層陰影存成效果樣式，替清單卡套上第一層。</p>
+    <p class="meta-row">最後在規則表寫第 4 行。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按鈕做完了，換清單卡：它之後也會在很多地方出現。這一節兩件事：元件和陰影。</p>
+    <p><b>對應講義</b>：第 4 節的標題與導言。</p>
+    <p><b>接下一張</b>：學習目標，以及清單卡為什麼也要做成元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b04 CH04-L4#b05 CH04-L4#b06 CH04-L4#b07">
+  <div class="frame">
+    <div class="kicker">第 4 節｜清單卡為什麼也要做成元件</div>
+    <h2 class="h-xl">待處理清單不會只有一件事</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts">
+          <li>清單卡現在畫面上只有一張。第七章做會增高、可增刪的清單時，同一種卡片會排好幾張。</li>
+          <li>這些卡片的底色、圓角、內距、陰影都該一樣，不一樣的只有標題、說明和期限。</li>
+        </ul>
+        <p class="see">所有地方都該一樣的交給主元件，本來就不一樣的才在使用處改。所以清單卡也要有一個主元件。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 4 節，你會：</div>
+        <ul class="pts">
+          <li>把會重複出現的卡片做成元件，並說得出它的名字為什麼要改</li>
+          <li>把一種陰影存成效果樣式，套在主元件上，讓使用處一起有陰影</li>
+          <li>說得出三層陰影各用在哪裡，為什麼卡片的陰影最淡</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；再連回第 3 節的覆寫規則：清單卡哪些交給主元件、哪些在使用處改。</p>
+    <p><b>對應講義</b>：學完第 4 節，你會；清單卡為什麼也要做成元件，前兩段。</p>
+    <p><b>接下一張</b>：名字也要改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b08">
+  <div class="frame">
+    <div class="kicker">第 4 節｜清單卡為什麼也要做成元件</div>
+    <h2 class="h-xl">Reference / List Card 改名 Card / Task</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">Reference / List Card</div>
+          <p class="body-zh">第二章做這張卡片時取的。Reference 是「參考」，那時它是桌面參考畫面裡的一張示範卡片。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">Card / Task</div>
+          <p class="body-zh">現在它要當所有任務卡片的來源：Card 是分類，Task 是「任務」。</p>
+        </div>
+      </div>
+      <p class="see">第二、三章講義和規則表裡寫的 Reference / List Card 不用改，那是當時的紀錄。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和第 1 節 Button / Draft 改名的理由一樣：從示範用的變成正式的來源。舊紀錄不動。</p>
+    <p><b>對應講義</b>：清單卡為什麼也要做成元件，最後一段。</p>
+    <p><b>接下一張</b>：做法和第 1 節的按鈕一樣，只差一個地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b09 CH04-L4#b10 CH04-L4#b11">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做法和第 1 節的按鈕一樣</div>
+    <h2 class="h-xl">建元件、搬進 Components、從 Assets 拿出使用處</h2>
+    <div class="body">
+      <p class="body-zh">都和第 1 節做按鈕時一樣，只有要填的數字不同。</p>
+      <div class="card-box">
+        <div class="h-md">不一樣的地方只有一個</div>
+        <p class="body-zh">桌面的 Desktop / Main 不是 Auto layout，使用處拖進去不會自己排好，要自己填 X、Y 放回原位。</p>
+      </div>
+      <p class="see">寬度不用改：清單卡原本就是固定 384，拖出來的使用處也是 384。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：學員做過一次，這次重點放在不同處：Desktop / Main 不是 Auto layout，要填 X、Y；寬度不用改回 Fill。</p>
+    <p><b>對應講義</b>：做法和第 1 節的按鈕一樣。</p>
+    <p><b>接下一張</b>：陰影：讓卡片從背景浮起來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b12 CH04-L4#b13">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影：讓卡片從背景浮起來</div>
+    <h2 class="h-xl">加一層很淡的陰影，卡片的邊就清楚了</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>清單卡是白底，放在白色的 Components 區裡，邊緣幾乎看不見（第 2 步的圖）。</li>
+        <li>在桌面畫面上，也只靠一點點底色差分出邊。</li>
+      </ul>
+      <p class="see">加一層很淡的陰影，看起來像一張放在桌上的卡片，不用再畫一條框線。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：陰影的第一個用途：讓白卡片在白背景上分得出邊，不必畫框線。</p>
+    <p><b>對應講義</b>：陰影：讓卡片從背景浮起來，第一段。</p>
+    <p><b>接下一張</b>：回顧開場的三層陰影。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b14 CH04-L4#b15">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影：讓卡片從背景浮起來</div>
+    <h2 class="h-xl">三層陰影：離桌面越遠，影子越大、越模糊</h2>
+    <div class="body">
+      <div class="grid-3c">
+        <div class="card-box"><div class="h-md">第一層</div><p class="body-zh">卡片，最下層，用最淡的一層。</p></div>
+        <div class="card-box"><div class="h-md">第二層</div><p class="body-zh">浮動按鈕和底部列（手機畫面最下面固定不動的那一排）。</p></div>
+        <div class="card-box"><div class="h-md">最上面</div><p class="body-zh">對話框。</p></div>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/R0-6-DEMO圓角陰影.png" alt="成品展示規則表的 04 圓角：Radius/4 勾選框、Radius/8 按鈕與輸入框、Radius/16 卡片與對話框、Radius/Full 標籤與頭像；05 陰影層次：層次 1 卡片、層次 2 浮動按鈕與底部列、層次 3 對話框，影子一層比一層大"><figcaption>開場看過的成品規則表，三層並排</figcaption></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回顧開場的三層；對著成品規則表看影子一層比一層大。</p>
+    <p><b>對應講義</b>：陰影一節第二段與成品規則表的圖。</p>
+    <p><b>接下一張</b>：這一節只替清單卡加陰影。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b16">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影：讓卡片從背景浮起來</div>
+    <h2 class="h-xl">這一節只替清單卡加陰影</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>登入卡片和詳情卡也是卡片，可是它們現在各只有一張，也還不是元件。</li>
+        <li>之後第六章做表單、第七章做真正的詳情畫面時，它們做成元件，再套第一層。</li>
+      </ul>
+      <p class="see">規則表第 4 行寫「層次 1 卡片（Card / Task）」，就是現在只有 Card / Task 用到。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：登入卡片和詳情卡為什麼還沒有陰影：各只有一張、還不是元件，之後做成元件再套。</p>
+    <p><b>對應講義</b>：陰影一節第三段。</p>
+    <p><b>接下一張</b>：卡片的陰影為什麼最淡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b17">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影：讓卡片從背景浮起來</div>
+    <h2 class="h-xl">卡片的陰影最淡，是因為卡片最多</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>清單裡十張卡片如果都帶著大影子，畫面會很亂，也分不出誰在上面。</li>
+        <li>卡片淡、浮動按鈕深一點、對話框最深，看的人才分得出誰在最上面、該先看誰。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：陰影深淺的理由：數量最多的最淡，最需要注意的最深。</p>
+    <p><b>對應講義</b>：陰影一節第四段。</p>
+    <p><b>接下一張</b>：這種做法不是這門課自己定的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b18 CH04-L4#b19">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影：讓卡片從背景浮起來</div>
+    <h2 class="h-xl">越高、影子越大：Material Design 也這樣做</h2>
+    <div class="body">
+      <ul class="pts">
+        <li>Google 為 Android 和自家產品訂的設計規範 Material Design，也把畫面分成幾層高度，每一層配一種陰影。</li>
+        <li>Figma 免費帳號裡就有一套照這個規範做好的元件和樣式，叫 Material 3 Design Kit。</li>
+        <li>這種別人做好、整套拿來用的元件和樣式，叫 <b>UI kit</b>（介面套件）。</li>
+      </ul>
+      <p class="see">它的陰影樣式叫 M3/Elevation，Light 底下有 1 到 5 層，第 5 步會在清單裡看到。Elevation 是「高度」的意思，這一章的陰影樣式也用它取名。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：我們的三層陰影有外部依據：Material Design 也是越高、影子越大。第 5 步清單裡會看到 M3 的樣式，先讓學員知道它是什麼。</p>
+    <p><b>對應講義</b>：陰影一節最後兩段。</p>
+    <p><b>接下一張</b>：陰影為什麼存成樣式，不是變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b20 CH04-L4#b21 CH04-L4#b22">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影為什麼存成樣式，不是變數</div>
+    <h2 class="h-xl">變數存一個值，樣式包成一組</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">圓角：變數</div>
+          <p class="body-zh">第 2 節的圓角存成變數，因為圓角只是一個數字。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">陰影：樣式</div>
+          <p class="body-zh">一個陰影要同時設好往下多少、模糊多少、顏色和透明度。樣式可以把這幾個設定包成一組，取一個名字。</p>
+        </div>
+      </div>
+      <p class="see">第一章的文字樣式也是這樣，把字型、大小、行高包在一起。樣式和變數一樣，存一次，到處套：陰影樣式套在主元件上，桌面上的使用處就會跟著有陰影。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：分辨變數和樣式：一個值 vs. 一組設定。連回第一章的文字樣式。</p>
+    <p><b>對應講義</b>：陰影為什麼存成樣式，不是變數，前兩段。</p>
+    <p><b>接下一張</b>：三個樣式的數字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b23 CH04-L4#b24 CH04-L4#b25">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影為什麼存成樣式，不是變數</div>
+    <h2 class="h-xl">三個樣式的數字</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>樣式名稱</th><th>用在</th><th>Y</th><th>Blur</th><th>顏色</th><th>透明度</th></tr>
+        <tr><td>Elevation/1 卡片</td><td>清單卡（這一節套上）</td><td>2</td><td>8</td><td>1E293B</td><td>6%</td></tr>
+        <tr><td>Elevation/2 浮動</td><td>浮動按鈕、底部列（之後用）</td><td>8</td><td>24</td><td>1E293B</td><td>12%</td></tr>
+        <tr><td>Elevation/3 對話框</td><td>對話框（之後用）</td><td>24</td><td>48</td><td>1E293B</td><td>20%</td></tr>
+      </table>
+      <ul class="pts">
+        <li>Y 是影子往下移多少，Blur 是影子邊緣模糊的範圍。</li>
+        <li>X（往左右移多少）和 Spread（影子比卡片多擴大多少），三層都是 0，所以影子主要往下落，邊緣慢慢淡掉。</li>
+      </ul>
+      <p class="cap">三層都在這一節建好，第二、三層之後做浮動按鈕和對話框時直接套，不用再查數字。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三層的 Y、Blur、透明度一層比一層大；X 和 Spread 都是 0。</p>
+    <p><b>對應講義</b>：陰影為什麼存成樣式一節的數字表與說明。</p>
+    <p><b>接下一張</b>：影子的顏色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b26 CH04-L4#b27">
+  <div class="frame">
+    <div class="kicker">第 4 節｜陰影為什麼存成樣式，不是變數</div>
+    <h2 class="h-xl">影子的顏色是 1E293B，不是純黑</h2>
+    <div class="body">
+      <div class="ratio-row"><span class="sw lg" style="background:#1E293B"></span><span class="lbl">1E293B</span><span class="on">第一章的 Text 色，也就是內文的深藍灰</span></div>
+      <ul class="pts big">
+        <li>影子用它而不用純黑，和畫面上其他深色是同一個色調。</li>
+        <li>這裡直接填色碼，不接 Text 變數。陰影已經存成樣式，樣式就是它的來源，之後要改影子，改樣式就好。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：顏色用 Text 色是為了色調一致；不接變數，因為樣式本身就是來源。</p>
+    <p><b>對應講義</b>：陰影為什麼存成樣式一節最後兩段。</p>
+    <p><b>接下一張</b>：動手前先知道四件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b28 CH04-L4#b29 CH04-L4#b30">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl">動手前先知道四件事</h2>
+    <div class="body">
+      <table class="tb small">
+        <tr><th>事項</th><th>重點</th></tr>
+        <tr><td><b>Effects 在哪裡</b></td><td>選了一個框之後，Effects（效果）在右側 Fill、Stroke 的下面，要往下捲才看得到。</td></tr>
+        <tr><td><b>清單裡別人的樣式</b></td><td>第一次打開 Effect styles 清單時，最上面是 Material 3 Design Kit 的 M3/Elevation，那是內建 UI kit 的樣式，不要點。要按清單右上的 +，建自己的。</td></tr>
+        <tr><td><b>第二、三層從哪裡建</b></td><td>它們這一節不套在任何東西上，所以要先點畫布的空白處，什麼都不選，再從右側 Styles 右邊的 + 建。</td></tr>
+        <tr><td><b>建樣式的視窗有兩種樣子</b></td><td>從選好的東西建（第 5 步），視窗直接用它身上的陰影，沒有 Properties；什麼都不選、從 Styles 的 + 建（第 6、7 步），視窗多了 Properties，要自己打開 Drop shadow 填數字。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四個容易卡住的地方。最後一項最重要：第 5 步和第 6、7 步看到的視窗不一樣，是正常的。</p>
+    <p><b>對應講義</b>：動手／動手前先知道四件事。</p>
+    <p><b>接下一張</b>：第 1 步，把清單卡變成主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b31">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>把清單卡變成主元件，改名 Card / Task</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 依序展開主線、Screen / Desktop reference、Desktop / Main，點 <b>Reference / List Card</b>。</li>
+          <li>點右側最上面那一排的 <b>Create component</b> 圖示（四個菱形）。</li>
+          <li>在 Layers 雙擊 Reference / List Card 的名字。</li>
+          <li>打下面的名字，按 Enter。</li>
+        </ol>
+        <div>
+          <div class="copy">Card / Task</div>
+          <p class="see">做完會看到：Layers 裡的名字變成 Card / Task，前面是紫色的四個菱形，名字也是紫色。卡片還在桌面畫面上，看起來沒變。</p>
+        </div>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/L4-1-建立元件按鈕.png" alt="Layers 裡選取 Reference / List Card；右側最上面一排的 Create component 圖示，滑鼠停在上面顯示 Create component ⌥⌘K"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和第 1 節做按鈕一樣：建元件、改名。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：把主元件搬進 Components。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b32">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>把主元件搬進 Components</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 按住 Card / Task 那一行，拖到 Components 那一行上面，放開。</li>
+          <li>在右側 X 填 <b>40</b>，按 Enter。</li>
+          <li>Y 填 <b>140</b>，按 Enter。</li>
+        </ol>
+        <p class="see">做完會看到：剛拖進去時，X、Y 是很大或負的數字（例如 X 1280、Y -784），這和第 1 節搬按鈕時一樣。填好之後，卡片移到 Components 區裡、登入按鈕下面，白色的卡片在白色的區域裡，邊緣幾乎看不見。桌面畫面上的清單卡不見了，標題下面空了一塊。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/L4-2-搬進Components.png" alt="Layers 裡 Card / Task 縮排在 Components 底下、排在 Button / Primary 上面；右側 X 40、Y 140；畫布上 Card / Task 在登入按鈕下面，白色卡片在白色區域裡看不出邊"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：數字跑掉是正常的，填好就好。請學員注意圖上白卡片在白區域裡看不出邊，這是等一下加陰影的理由。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：從 Assets 拿出使用處，放回桌面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b33">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>從 Assets 拿出使用處，放回桌面</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>點最左邊那一排的 <b>Assets</b>。</li>
+          <li>點「Created in this file」。</li>
+          <li>按住清單裡的 <b>Task</b>，拖到桌面畫面「待處理清單」下面的空白處，放開。</li>
+          <li>在右側 X 填 <b>0</b>，按 Enter。</li>
+          <li>Y 填 <b>56</b>，按 Enter。</li>
+          <li>點最左邊那一排的 <b>File</b>，回到 Layers。</li>
+        </ol>
+        <p class="see">做完會看到：剛放開時，卡片的位置不準（圖上是 X -32、Y 66，左邊被畫面切掉）。填好 X 0、Y 56 之後，卡片回到標題下面原本的位置。Layers 裡 Desktop / Main 底下的 Card / Task 前面是空心菱形；W 是 384。</p>
+      </div>
+      <div class="pair fit" style="grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)">
+        <img src="assets/ch04/L4-3-Assets的Task.png" alt="Assets 的 Created in this file 裡有兩個元件：Primary 和 Task">
+        <img src="assets/ch04/L4-4-拖回桌面.png" alt="剛拖進桌面畫面的使用處，左邊被畫面切掉；右側 X -32、Y 66">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：左圖是 Assets 裡多了 Task；右圖是剛拖進去、位置不準的樣子。Desktop / Main 不是 Auto layout，要自己填 X 0、Y 56。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：在主元件加上陰影。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b34">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>在主元件加上陰影</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 點 Components 底下的 <b>Card / Task</b>（前面是四菱形的那一個）。</li>
+          <li>在右側往下捲到 Effects，點 Effects 右邊的 <b>+</b>。</li>
+          <li>在選單點 <b>Drop shadow</b>（投影）。</li>
+          <li>在跳出的設定照下表填，其他不改。</li>
+          <li>點設定右上的 <b>×</b> 關掉。</li>
+        </ol>
+        <table class="tb small" style="margin-top:1.2vh">
+          <tr><th>Y</th><th>Blur</th><th>Color</th><th>%</th></tr>
+          <tr><td>2</td><td>8</td><td>1E293B</td><td>6</td></tr>
+        </table>
+        <p class="see">做完會看到：Effects 底下多了一行 Drop shadow；主元件四周多了一圈很淡的影子，下緣比較明顯，白色卡片在 Components 區裡看得出邊了。</p>
+      </div>
+      <div class="stack2">
+        <img src="assets/ch04/L4-5-Effects加Drop-shadow.png" alt="Effects 的 + 打開的選單：Inner shadow、Drop shadow、Layer blur 等，Drop shadow 被框起來">
+        <img src="assets/ch04/L4-6-陰影數值.png" alt="Drop shadow 設定：X 0、Y 2、Blur 8、Spread 0、Color 1E293B 6%；畫布上主元件下緣有很淡的影子">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：一定要選四菱形的主元件，不是桌面上的使用處。數字就是 Elevation/1 那一行。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：把陰影存成效果樣式。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b35">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>把陰影存成效果樣式</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts big">
+          <li>點 Effects 標題列右邊的四點圖示。</li>
+          <li>在跳出的 Effect styles 清單，點右上的 <b>+</b>。</li>
+          <li>在 Name 打下面的名字。</li>
+          <li>點 <b>Create style</b>。</li>
+        </ol>
+        <div class="copy" style="margin-top:1.4vh">Elevation/1 卡片</div>
+      </div>
+      <div class="pair fit">
+        <img src="assets/ch04/L4-7-Effect-styles加號.png" alt="Effect styles 清單，右上的 + 被框起來；清單裡是 Material 3 Design Kit 的 M3/Elevation Light 1 到 5，標著內建 UI kit 的樣式，不要選">
+        <img src="assets/ch04/L4-8-建立樣式.png" alt="Create new effect style 視窗，Name 填 Elevation/1 卡片，Create style 按鈕被框起來">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：左圖清單裡是 M3/Elevation，不要點，按右上的 +；右圖是從選好的東西建的視窗，沒有 Properties。</p>
+    <p><b>對應講義</b>：動手第 5 步的操作。</p>
+    <p><b>接下一張</b>：存好之後看到什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b35">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>存好之後：使用處跟著有陰影</h2>
+    <div class="body">
+      <p class="see">做完會看到：Effects 底下不再寫 Drop shadow，而是 Elevation/1 卡片。桌面畫面上的清單卡也有同樣的淡影子：陰影加在主元件上，使用處跟著有。</p>
+      <div class="stack2">
+        <img src="assets/ch04/L4-9-套上樣式.png" alt="右側 Effects 底下顯示 Elevation/1 卡片">
+        <img src="assets/ch04/L4-10-清單卡有陰影.png" alt="桌面畫面上，待處理清單下面的清單卡有一圈很淡的影子；下面的詳情卡沒有">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖 Effects 換成樣式名稱；下圖桌面上的清單卡有影子、詳情卡沒有。改的是主元件，使用處跟著有。</p>
+    <p><b>對應講義</b>：動手第 5 步的做完會看到與兩張圖。</p>
+    <p><b>接下一張</b>：建第二層陰影樣式。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b36">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>建第二層陰影樣式</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts">
+          <li>點畫布的空白處，什麼都不選。</li>
+          <li>點右側 Styles 右邊的 <b>+</b>。</li>
+          <li>在選單點 <b>Effect</b>。</li>
+          <li>在跳出的視窗，點 Properties 底下 Drop shadow 前面的小方塊圖示。</li>
+          <li>照下表填數字。</li>
+          <li>點設定右上的 <b>×</b>。</li>
+          <li>在 Name 打 Elevation/2 浮動。</li>
+          <li>點 <b>Create style</b>。</li>
+        </ol>
+        <table class="tb small" style="margin-top:1.2vh">
+          <tr><th>Y</th><th>Blur</th><th>Color</th><th>%</th></tr>
+          <tr><td>8</td><td>24</td><td>1E293B</td><td>12</td></tr>
+        </table>
+        <div class="copy" style="margin-top:1vh">Elevation/2 浮動</div>
+        <p class="see">做完會看到：右側 Effect styles 的 Elevation 底下，多了 2 浮動。畫面上沒有任何東西改變，這一層之後才用。</p>
+      </div>
+      <div class="pair fit">
+        <img src="assets/ch04/L4-11-Styles加Effect.png" alt="什麼都沒選時，右側 Styles 右邊的 + 打開選單：Text、Color、Effect、Animation、Layout guide，+ 和 Effect 被框起來">
+        <img src="assets/ch04/L4-12-層次2數值.png" alt="Create new effect style 視窗，Properties 底下的 Drop shadow 被框起來；旁邊的設定 Y 8、Blur 24、Color 1E293B 12%">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先什麼都不選，才看得到 Styles 的 +；這次的視窗有 Properties，要自己打開 Drop shadow 填數字。畫面上不會變。</p>
+    <p><b>對應講義</b>：動手第 6 步。</p>
+    <p><b>接下一張</b>：建第三層，做法相同。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b37">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>建第三層陰影樣式</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>點畫布的空白處，什麼都不選。</li>
+          <li>點右側 Styles 右邊的 <b>+</b>。</li>
+          <li>在選單點 <b>Effect</b>。</li>
+          <li>在跳出的視窗，點 Properties 底下 Drop shadow 前面的小方塊圖示。</li>
+          <li>照下表填數字。</li>
+          <li>點設定右上的 <b>×</b>。</li>
+          <li>在 Name 打 Elevation/3 對話框。</li>
+          <li>點 <b>Create style</b>。</li>
+        </ol>
+        <table class="tb small" style="margin-top:1.2vh">
+          <tr><th>Y</th><th>Blur</th><th>Color</th><th>%</th></tr>
+          <tr><td>24</td><td>48</td><td>1E293B</td><td>20</td></tr>
+        </table>
+        <div class="copy" style="margin-top:1vh">Elevation/3 對話框</div>
+        <p class="see">做完會看到：右側 Effect styles 底下的 Elevation 一組，打開是 1 卡片、2 浮動、3 對話框。畫面上一樣沒有改變。</p>
+      </div>
+      <figure class="shot small-img"><img src="assets/ch04/L4-13-三層樣式.png" alt="右側 Effect styles 底下的 Elevation 一組：1 卡片、2 浮動、3 對話框"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：步驟和第 6 步相同，只換數字和名字。做完三層都在 Elevation 一組裡。</p>
+    <p><b>對應講義</b>：動手第 7 步。</p>
+    <p><b>接下一張</b>：寫進規則表第 4 行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b38 CH04-L4#b39">
+  <div class="frame">
+    <div class="kicker">第 4 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">8</span>寫第 4 行：陰影</h2>
+    <div class="body">
+      <div class="split">
+        <div>
+          <p class="cap">做法和第 3 節寫第 3 行一樣，接在第 3 行「覆寫」的最後面。</p>
+          <ol class="pts">
+            <li>在 Layers 點 Rules 底下的「元件 主元件放在……」文字框，按 Shift+2。</li>
+            <li>雙擊這段字，在第 3 行最後的「instance」右邊點一下。</li>
+            <li>按 <b>Enter</b>。</li>
+            <li>貼上下面這一行，按 <b>Esc</b>。</li>
+          </ol>
+        </div>
+        <div>
+          <div class="copy">陰影　層次 1 卡片（Card / Task）｜層次 2 浮動按鈕、底部列｜層次 3 對話框</div>
+          <p class="see">做完會看到：「元件、圓角與陰影」下面有四行，第 4 行是「陰影」，折成兩行。</p>
+        </div>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/L4-14-規則表第4行.png" alt="元件、圓角與陰影下面四行，第 4 行是陰影"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和第 3 行同樣的做法；第 4 行寫明層次 1 目前只有 Card / Task 用到。</p>
+    <p><b>對應講義</b>：寫進規則表／動手第 8 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b40 CH04-L4#b41">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>Components 底下有兩個主元件：Button / Primary（X 40、Y 56）和 Card / Task（X 40、Y 140），前面都是四菱形。</li>
+        <li>Desktop / Main 底下的 Card / Task 前面是空心菱形，X 0、Y 56，W 384。</li>
+        <li>主元件 Card / Task 的 Effects 是 Elevation/1 卡片；Effect styles 底下有 Elevation 1、2、3。</li>
+        <li>規則表「元件、圓角與陰影」下面有四行，第 4 行是陰影。</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四項檢查，對應元件、使用處、陰影樣式、規則表。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b42 CH04-L4#b43 CH04-L4#b44 CH04-L4#b45 CH04-L4#b46 CH04-L4#b47 CH04-L4#b48">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body">
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>Effect styles 清單裡只有 M3 開頭的樣式</td><td>那是內建 Material 3 Design Kit 的樣式，不是這份檔案的。不要點它們，按清單右上的 + 建自己的。</td></tr>
+        <tr><td>看不到陰影</td><td>第一層本來就很淡。先確認選的是 Components 底下的主元件，Effects 有 Elevation/1 卡片；再把畫面放大一點，看卡片的下緣。</td></tr>
+        <tr><td>只有桌面上的清單卡有陰影，Components 裡的主元件沒有</td><td>陰影加到使用處上了。點使用處，在 Effects 那一行右邊按 −，拿掉。再點主元件，點 Effects 標題列右邊的四點圖示，在清單最上面、這份檔案自己的 Elevation 底下點 1 卡片（建好自己的樣式之後，它會排在 M3 的上面）。樣式已經建好了，不用再建一次。</td></tr>
+        <tr><td>右側沒有 Styles，找不到 +</td><td>還有東西被選著。按 Esc，或點畫布的空白處，右側最上面出現 Page 和 Styles 就對了。</td></tr>
+        <tr><td>拖出來的清單卡沒有在 Desktop / Main 底下</td><td>在 Layers 按住它，拖到 Desktop / Main 那一行上面放開，再照第 3 步填 X 0、Y 56。</td></tr>
+        <tr><td>拖出來的清單卡不見了</td><td>它可能落在畫面外面，被切掉了。點 Desktop / Main 底下的 Card / Task，把 X 填 0、Y 填 56。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第三個狀況是陰影加到使用處上，第 5 節會再講改到使用處的情況。</p>
+    <p><b>對應講義</b>：做完之後／常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L4#b49 CH04-L4#b50 CH04-L4#b51">
+  <div class="frame">
+    <div class="kicker">第 4 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>清單卡為什麼也要做成元件？哪些地方交給主元件，哪些在使用處改？</li>
+        <li>圓角存成變數，陰影為什麼存成樣式？</li>
+        <li>為什麼卡片用最淡的一層陰影，而不是最明顯的？</li>
+      </ol>
+    </div>
+    <p class="next">這一章要做的主元件和規則都做完了。第 5 節故意犯幾個常見的錯：改到使用處卻以為改了主元件、不小心把使用處斷開、刪掉了主元件，還有複製出來的不是使用處，看它們壞成什麼樣、怎麼修回來。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 5 節，改錯了怎麼修。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH04-L5 ===== -->
+<section class="slide dark hero divider" data-source="CH04-L5#b01 CH04-L5#b02 CH04-L5#b03">
+  <div class="frame center-v">
+    <div class="kicker">第四章｜第 5 節</div>
+    <h1 class="h-hero">改錯了怎麼修</h1>
+    <p class="lead">故意犯四個常見的錯：改到使用處卻以為改了主元件、把使用處斷開、刪掉主元件，還有規則表裡那幾顆複製出來的按鈕。每一個都看它壞成什麼樣、怎麼看出來、怎麼修回來。</p>
+    <p class="meta-row">做完之後，檔案會回到第 4 節結束時的樣子。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：前四節做的都是對的做法；這一節反過來，故意做錯再修。強調最後檔案要回到第 4 節結束時的樣子。</p>
+    <p><b>對應講義</b>：第 5 節的標題與導言。</p>
+    <p><b>接下一張</b>：學習目標，以及四個錯共同的起點。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b04 CH04-L5#b05 CH04-L5#b06">
+  <div class="frame">
+    <div class="kicker">第 5 節｜先學會看：選到的是哪一種</div>
+    <h2 class="h-xl">四個錯，都從同一件事開始</h2>
+    <div class="body split">
+      <div>
+        <p class="callout q">選到的東西，和自己以為的不一樣。</p>
+        <p class="see">所以動手前，先學會看三個地方。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 5 節，你會：</div>
+        <ul class="pts">
+          <li>看 Layers 的圖示、畫布上的選取框和右側最上面那一行，分得出選到的是主元件、使用處，還是一般的框</li>
+          <li>改錯時知道該用 Cmd+Z、Reset instance 還是 Restore Component</li>
+          <li>說得出規則表那幾顆按鈕為什麼不會跟著變</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；四個錯的共同起點是選錯了東西，所以先學會看。</p>
+    <p><b>對應講義</b>：學完第 5 節，你會；先學會看，第一段。</p>
+    <p><b>接下一張</b>：看哪三個地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b07">
+  <div class="frame">
+    <div class="kicker">第 5 節｜先學會看：選到的是哪一種</div>
+    <h2 class="h-xl">看三個地方，分出三種東西</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>看哪裡</th><th>主元件</th><th>使用處</th><th>一般的框</th></tr>
+        <tr><td>Layers 的圖示</td><td>紫色的四個菱形</td><td>紫色的空心菱形</td><td>黑色的框圖示（# 或 Auto layout 的小圖示）</td></tr>
+        <tr><td>畫布上的選取框</td><td>紫色</td><td>紫色</td><td>藍色</td></tr>
+        <tr><td>右側最上面</td><td>完整的名字，例如 Button / Primary，下面有 Properties</td><td>斜線後面的名字，例如 Primary，下面寫 From this file</td><td>Frame</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這張表整節都會用到，每做一個錯都先回來對這張表。</p>
+    <p><b>對應講義</b>：先學會看一節的對照表。</p>
+    <p><b>接下一張</b>：三種並排的截圖。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b08 CH04-L5#b09 CH04-L5#b10">
+  <div class="frame">
+    <div class="kicker">第 5 節｜先學會看：選到的是哪一種</div>
+    <h2 class="h-xl">主元件、使用處、一般的框，並排看</h2>
+    <div class="body">
+      <figure class="shot wide"><img src="assets/ch04/L5-0-三種並排.png" alt="三欄並排：主元件的 Layers 是四菱形、選取框紫色、右側寫 Button / Primary 和 Properties；使用處是空心菱形、選取框紫色、右側寫 Primary 和 From this file；一般的框是 # 圖示、選取框藍色、右側寫 Frame"></figure>
+      <ul class="pts">
+        <li>主元件和使用處的選取框都是紫色，要分清楚，看 Layers 的圖示和右側最上面。</li>
+        <li>一般的框的圖示不只一種：沒有 Auto layout 的是 #；有 Auto layout 的，是幾條線排在一起的小圖示（錯二會看到）。兩種都是黑色，都不是元件。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：選取框分不出主元件和使用處，要看圖示和右側。一般的框有兩種圖示，都是黑色。</p>
+    <p><b>對應講義</b>：先學會看一節的三種並排圖與最後兩段。</p>
+    <p><b>接下一張</b>：錯一：改到使用處，以為改了主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b11 CH04-L5#b12">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯一：改到使用處，以為改了主元件</div>
+    <h2 class="h-xl">在畫布上點按鈕，選到的是使用處</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>想把所有按鈕改得更圓，結果點的是登入卡片上那一顆。</li>
+        <li>在畫布上點按鈕，選到的是使用處，不是 Components 裡的主元件。</li>
+        <li>改了它，就是第 3 節的覆寫：只有這一顆變。</li>
+      </ul>
+      <p class="see">第 2 節把圓角改成 24 時兩顆一起變，是因為那次改在主元件上。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：錯一其實就是不小心的覆寫；對照第 2 節改在主元件上的那一次。</p>
+    <p><b>對應講義</b>：錯一，第一段。</p>
+    <p><b>接下一張</b>：修法看什麼時候發現。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b13 CH04-L5#b14">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯一：改到使用處，以為改了主元件</div>
+    <h2 class="h-xl">修法看什麼時候發現</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">剛改完就發現</div>
+          <p class="body-zh">按 Cmd+Z（Windows 是 Ctrl+Z）。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">過了一陣子才發現</div>
+          <p class="body-zh">在這一顆上按右鍵，選 Reset instance（第 3 節學過）。</p>
+        </div>
+      </div>
+      <p class="warn">Reset 之後要看一下寬度：登入卡片這顆 Reset 之後，寬度還是 Fill；第 3 節詳情卡那顆在使用處改成 Hug 的寬度，Reset 會還原成 322。</p>
+      <p class="see">不對的話，照第 1 節第 6 步改回 Fill，或照第 3 節第 2 步改回 Hug。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩種修法；Reset 之後一定對一下寬度，因為 Reset 會還原所有覆寫。</p>
+    <p><b>對應講義</b>：錯一，第二、三段。</p>
+    <p><b>接下一張</b>：真的要改所有按鈕，要去主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b15 CH04-L5#b16 CH04-L5#b17">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯一：改到使用處，以為改了主元件</div>
+    <h2 class="h-xl">真的要改所有按鈕：Go to main component</h2>
+    <div class="body">
+      <ul class="pts">
+        <li>在使用處上按右鍵，選 <b>Go to main component</b>（到主元件），畫面會跳到 Components，選起主元件。</li>
+        <li>畫面下方會出現一條 Return to instance（回到使用處）的小條，按它可以跳回剛才那一顆，用不到就按 × 關掉。</li>
+      </ul>
+      <table class="tb small">
+        <tr><th>右鍵選單會跟著這一顆變</th><th>選單裡</th></tr>
+        <tr><td>這一顆有覆寫時</td><td>有 Reset instance，Go to main component 收在 Main component 底下</td></tr>
+        <tr><td>沒有覆寫時</td><td>沒有 Reset instance，Go to main component 直接列在選單裡</td></tr>
+      </table>
+      <p class="warn">Main component 底下還有一個 Push changes to main component，字面意思是「把這一顆的改動送回主元件」。這一節用不到，不要按。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從使用處跳到主元件的方法；右鍵選單有沒有 Reset instance，本身就說明這一顆有沒有覆寫。提醒不要按 Push changes。</p>
+    <p><b>對應講義</b>：錯一，最後三段。</p>
+    <p><b>接下一張</b>：錯二：把使用處斷開。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b18 CH04-L5#b19 CH04-L5#b20">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯二：把使用處斷開</div>
+    <h2 class="h-xl">Detach instance：就在 Reset instance 旁邊</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>使用處的右鍵選單裡，Reset instance 旁邊就是 <b>Detach instance</b>（斷開使用處）。</li>
+        <li>快捷鍵 Cmd+Option+B（Windows 是 Ctrl+Alt+B）也很容易按到。</li>
+      </ul>
+      <p class="see">按下去，這一顆就和主元件斷開，變回一般的框：Layers 的圖示變成黑色的框，選取框變藍，右側最上面寫 Frame。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：斷開為什麼容易發生：選單裡就在旁邊，快捷鍵也容易按到。斷開後三個地方都會變成一般的框的樣子。</p>
+    <p><b>對應講義</b>：錯二，前兩段。</p>
+    <p><b>接下一張</b>：斷開之後為什麼很難發現。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b21 CH04-L5#b22 CH04-L5#b23">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯二：把使用處斷開</div>
+    <h2 class="h-xl">外表完全一樣，所以很難發現</h2>
+    <div class="body split img-r">
+      <div>
+        <ul class="pts">
+          <li>斷開之後，字、寬度、位置都還在。可是它已經不是使用處了，主元件再怎麼改，它都不會跟著變。</li>
+          <li>右圖是斷開之後，把主元件的 Opacity 改成 40% 的樣子：登入卡片的按鈕跟著變淡，斷開的這一顆沒變。</li>
+        </ul>
+        <p class="see">斷開之後，馬上按 Cmd+Z，它會變回使用處，字和寬度的覆寫都還在。過了很久才發現，就把這個框刪掉，重新放一個使用處（見常見問題）。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L5-7-斷開的不跟著變.png" alt="上面是登入卡片的使用處，跟著主元件變淡；下面是詳情卡斷開的按鈕，還是原本的深綠色"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：斷開的危險在於看不出來；圖上一淡一深就是證據。修法：馬上 Cmd+Z，太晚就刪掉重放。</p>
+    <p><b>對應講義</b>：錯二，後兩段與斷開不跟著變的圖。</p>
+    <p><b>接下一張</b>：錯三：刪掉主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b24 CH04-L5#b25 CH04-L5#b26">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯三：刪掉主元件</div>
+    <h2 class="h-xl">使用處都還在，可是已經沒有來源</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>整理 Components 時，可能把主元件當成多餘的刪掉。</li>
+        <li>刪掉之後，畫面上的使用處都還在，看起來沒事，可是之後沒辦法再改一次全部跟著變。</li>
+      </ul>
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">剛刪完</div>
+          <p class="body-zh">按 Cmd+Z。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">過了一陣子才發現</div>
+          <p class="body-zh">選任何一個使用處，右側 From this file 下面會出現 <b>Restore Component</b>（還原元件）按鈕，按下去，主元件就回到原本的位置，使用處也還接著它。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：刪主元件同樣看起來沒事；兩種修法，Restore Component 從使用處找。</p>
+    <p><b>對應講義</b>：錯三。</p>
+    <p><b>接下一張</b>：錯四：複製出來的不是使用處。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b27 CH04-L5#b28 CH04-L5#b29 CH04-L5#b30">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯四：複製出來的不是使用處</div>
+    <h2 class="h-xl">規則表那幾顆按鈕，為什麼不跟著變</h2>
+    <div class="body">
+      <ul class="pts">
+        <li>第一章做規則表時，登入按鈕還不是元件，所以複製出來的每一顆，都是各自的一般框。</li>
+        <li>第 1 節把登入按鈕變成主元件，只有它自己變了，之前複製出去的不會跟著變成使用處。</li>
+      </ul>
+      <div class="card-box">
+        <div class="h-md">現在不一樣了</div>
+        <p class="body-zh">按鈕已經是元件，在主元件或使用處上按 Cmd+D（複製一份），複製出來的都是使用處。要小心的只有兩種：變成元件之前就複製好的，和被斷開的。</p>
+      </div>
+      <p class="see">規則表那幾顆這一節不修。它們是滑過、按下這些狀態的樣本，第五章做按鈕的各種狀態時，會把它們收進同一個主元件。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回答開場的問題：規則表那幾顆是變成元件之前複製的，所以是一般的框。現在再複製就是使用處。這一節不修它們。</p>
+    <p><b>對應講義</b>：錯四。</p>
+    <p><b>接下一張</b>：動手：四個錯照順序做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b31 CH04-L5#b32 CH04-L5#b33">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>錯一：在使用處改圓角，再 Reset</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="cap">四個錯照順序做，每做完一個就修回來，下一個才不會被上一個影響。</p>
+        <ol class="pts">
+          <li>在 Layers 依序展開主線、Screen / Login、Login / Card，點 <b>Button / Primary</b>。</li>
+          <li>對照上面的表，看右側最上面寫什麼。</li>
+          <li>在 Appearance 的 Corner radius 填 <b>24</b>，按 Enter。</li>
+          <li>在 Layers 依序展開 Screen / Desktop reference、Desktop / Main、Reference / Detail Card，點底下的 <b>Button / Primary</b>，按 Shift+2，看它的圓角。</li>
+          <li>在 Layers 再點 Login / Card 底下的 <b>Button / Primary</b>，按 Shift+2。</li>
+          <li>在畫布上這顆按鈕按右鍵，點 <b>Reset instance</b>。</li>
+        </ol>
+      </div>
+      <div class="stack2">
+        <img src="assets/ch04/L5-1-使用處改圓角24.png" alt="登入卡片的按鈕變得很圓；右側最上面寫 Primary 和 From this file，Corner radius 24">
+        <img src="assets/ch04/L5-2-詳情卡沒變.png" alt="同一時間，詳情卡的標記完成按鈕還是原本的圓角">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖：右側寫 Primary 和 From this file，是使用處，改了 24 只有它變圓；下圖：同一時間詳情卡那顆沒變。</p>
+    <p><b>對應講義</b>：動手的開頭說明與第 1 步的操作。</p>
+    <p><b>接下一張</b>：右鍵選單和 Reset 之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b33">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>錯一：Reset 之後，回到原本的圓角</h2>
+    <div class="body split">
+      <div>
+        <figure class="shot small-img"><img src="assets/ch04/L5-3-右鍵選單.png" alt="有覆寫時的右鍵選單：Reset instance 被框起來；旁邊打開的 Main component 底下有 Go to main component 和 Push changes to main component，後者標著這一節不要按"></figure>
+        <p class="see">做完會看到：選到時，右側最上面寫 Primary 和 From this file，是使用處。填 24 之後只有登入卡片的按鈕變圓，詳情卡的按鈕還是原本的圓角。Reset 之後，登入卡片的按鈕回到原本的圓角，寬度還是 Fill。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch04/L5-4-Reset後.png" alt="Reset 之後登入按鈕回到原本的圓角；右側 W 322 Fill，Corner radius 8"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：左圖是有覆寫時的右鍵選單，Push changes 不要按；右圖 Reset 之後 W 還是 Fill、圓角 8。</p>
+    <p><b>對應講義</b>：動手第 1 步的做完會看到與後兩張圖。</p>
+    <p><b>接下一張</b>：真的要改，到主元件去。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b34">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>真的要改：到主元件去</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>登入卡片的按鈕還選著，在畫布上這顆按鈕按右鍵。</li>
+          <li>點 <b>Go to main component</b>。</li>
+          <li>點畫面下方 Return to instance 小條右邊的 <b>×</b> 關掉。</li>
+        </ol>
+        <p class="see">做完會看到：選單裡已經沒有 Reset instance，Go to main component 直接列在選單裡。點下去，畫面跳到 Components，主元件被選起來，右側最上面寫 Button / Primary，下面有 Properties。這一步只看位置，不改主元件。</p>
+      </div>
+      <div class="pair fit" style="grid-template-columns:minmax(0,1fr) minmax(0,3fr)">
+        <img src="assets/ch04/L5-11-沒覆寫時的選單.png" alt="沒有覆寫時的右鍵選單：沒有 Reset instance，Go to main component 直接列在選單裡">
+        <img src="assets/ch04/L5-12-跳到主元件.png" alt="畫面跳到 Components，主元件 Button / Primary 被選起來；右側最上面寫 Button / Primary；下方出現 Return to instance 小條">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Reset 之後沒有覆寫，所以選單裡沒有 Reset instance。跳到主元件後只看位置，不改。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：錯二，斷開再接回來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b35">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>錯二：把詳情卡的按鈕斷開，再接回來</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 依序展開 Screen / Desktop reference、Desktop / Main、Reference / Detail Card，點 <b>Button / Primary</b>。</li>
+          <li>在畫布上這顆按鈕按右鍵，點 <b>Detach instance</b>。</li>
+          <li>對照上面的表，看 Layers 的圖示、選取框和右側最上面。</li>
+          <li>馬上按 <b>Cmd+Z</b>（Windows 是 Ctrl+Z），中間不要點別的地方。</li>
+        </ol>
+        <p class="see">做完會看到：斷開之後，按鈕看起來沒變，可是 Layers 的圖示變成黑色的框，名字變黑，選取框變藍，右側最上面寫 Frame。按 Cmd+Z 之後，圖示又變回空心菱形，按鈕還是「標記完成」、寬 96。</p>
+      </div>
+      <div class="pair fit" style="grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)">
+        <img src="assets/ch04/L5-5-Detach選單.png" alt="右鍵選單裡的 Detach instance 被框起來">
+        <img src="assets/ch04/L5-6-Detach後.png" alt="斷開之後：Layers 裡 Button / Primary 的圖示變成黑色的框，右側最上面寫 Frame，畫布上的選取框是藍色">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：斷開之後三個地方都變成一般的框；Cmd+Z 要馬上按，中間不要點別的地方。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：錯三，刪掉主元件再還原。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b36">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>錯三：刪掉主元件，再還原</h2>
+    <div class="body split">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 展開 Components，點 <b>Button / Primary</b>（前面是四菱形的那一個）。</li>
+          <li>按鍵盤的 <b>Delete</b>。</li>
+          <li>在 Layers 依序展開 Screen / Login、Login / Card，點 <b>Button / Primary</b>。</li>
+          <li>點右側的 <b>Restore Component</b>。</li>
+        </ol>
+        <p class="see">做完會看到：刪掉主元件後，Components 裡只剩 Card / Task，登入卡片和詳情卡的按鈕都還在。選登入卡片的使用處，右側出現 Restore Component。按下去之後，畫面跳到 Components，Button / Primary 回到 X 40、Y 56。</p>
+      </div>
+      <div class="stack2">
+        <img src="assets/ch04/L5-9-Restore.png" alt="主元件刪掉後，選登入卡片的使用處：Layers 裡它還是空心菱形，右側 From this file 下面出現 Restore Component 按鈕">
+        <img src="assets/ch04/L5-10-主元件回來.png" alt="還原之後，Components 裡又有 Button / Primary，右側 X 40、Y 56">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖：刪掉後選使用處，右側出現 Restore Component；下圖：主元件回到 X 40、Y 56。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：錯四，看規則表裡複製的按鈕。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b37">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>錯四：看規則表裡複製的按鈕</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 展開 Rules，點 <b>Button / Hover</b>。</li>
+          <li>對照上面的表，看 Layers 的圖示、選取框和右側最上面。</li>
+          <li>照同樣的做法看 Button / Pressed。</li>
+        </ol>
+        <p class="see">做完會看到：兩顆都是一般的框，Layers 是黑色的框圖示，選取框藍色，右側最上面寫 Frame。它們和登入按鈕沒有關係，所以主元件改了，它們不會跟著變。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch04/L5-8-規則表樣本是Frame.png" alt="規則表主色的四種用法下面的第一顆按鈕被選起來：Layers 裡 Button / Hover 是黑色的框圖示，右側最上面寫 Frame，選取框是藍色"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：只看不改：用同一張表確認規則表那兩顆是一般的框。</p>
+    <p><b>對應講義</b>：動手第 5 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b38 CH04-L5#b39">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒：檔案應該和第 4 節結束時一樣</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>Components 底下有兩個主元件，前面都是四菱形：Button / Primary（X 40、Y 56）和 Card / Task（X 40、Y 140）。</li>
+        <li>登入卡片的按鈕是使用處，寫著「登入」，W 是 Fill，圓角 8。</li>
+        <li>詳情卡的按鈕是使用處，寫著「標記完成」，W 是 96 Hug，在 X 16、Y 128。</li>
+        <li>規則表的 Button / Hover、Button / Pressed 還是一般的框。</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四項檢查；四個錯都修回來了，檔案和第 4 節結束時一樣。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b40 CH04-L5#b41 CH04-L5#b42 CH04-L5#b43 CH04-L5#b44 CH04-L5#b45">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body">
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>右鍵選單裡找不到 Reset instance</td><td>這一顆沒有覆寫，就不會出現 Reset instance，表示它已經和主元件一樣了。</td></tr>
+        <tr><td>Reset 錯了，點到詳情卡的按鈕</td><td>詳情卡的按鈕會變回「登入」、寬 322。照第 3 節第 1、2 步，把字改回「標記完成」、寬度改成 Hug contents。</td></tr>
+        <tr><td>斷開之後按 Cmd+Z，沒有變回使用處</td><td>中間可能點了別的地方，多按幾次 Cmd+Z。還是回不去，就在 Layers 點這個框，按 Delete 刪掉；照第 2 節的做法從 Assets 拖一個 Primary 到詳情卡，填 X 16、Y 128；再照第 3 節第 1、2 步，改字和寬度。</td></tr>
+        <tr><td>右側沒有 Restore Component</td><td>選到的不是使用處。要點 Login / Card 底下那一行空心菱形的 Button / Primary。還是沒有，按 Cmd+Z 把刪掉的主元件復原。</td></tr>
+        <tr><td>不小心按了 Push changes to main component</td><td>馬上按 Cmd+Z。再到 Components 看主元件有沒有被改到，對照第 4 節結束時的樣子。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五個狀況；斷開太晚才發現的修法最長：刪掉、重放使用處、重新覆寫。</p>
+    <p><b>對應講義</b>：做完之後／常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH04-L5#b46">
+  <div class="frame">
+    <div class="kicker">第 5 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>選到一顆按鈕時，怎麼分出它是主元件、使用處，還是一般的框？</li>
+        <li>斷開的使用處看起來沒變，問題出在哪裡？</li>
+        <li>規則表那幾顆按鈕，為什麼第 1 節把登入按鈕變成主元件之後，還是不會跟著變？</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後。</p>
+    <p><b>接下一張</b>：第四章完成。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero" data-source="CH04-L5#b47 CH04-L5#b48 CH04-L5#b49 CH04-L5#b50 CH04-L5#b51 CH04-L5#b52">
+  <div class="frame center-v">
+    <div class="kicker">第四章完成</div>
+    <h2 class="h-xl">改一次，所有使用處一起變</h2>
+    <ul class="pts big done-list">
+      <li>Components 區，兩個主元件 Button / Primary 和 Card / Task。</li>
+      <li>登入卡片、詳情卡的按鈕使用處，和桌面的清單卡使用處。</li>
+      <li>變數 Layout 裡的 Radius/4、8、16、Full，接在按鈕和卡片上。</li>
+      <li>效果樣式 Elevation/1 卡片、2 浮動、3 對話框，清單卡套了第一層。</li>
+      <li>規則表最下面的「元件、圓角與陰影」，四行：元件、圓角、覆寫、陰影。</li>
+    </ul>
+    <p class="lead">下一章把規則表裡那幾顆滑過、按下的按鈕，還有之後會用到的次要按鈕，收進同一個主元件，在使用處用選的切換。</p>
+    <p><a class="btn" href="https://www.figma.com/design/IlY0cHdv1QGcxWbJqMJR5K/" target="_blank" rel="noopener">打開第四章範例對照</a></p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回到開場的兩個問題：複製出來的按鈕各自一份，改了一顆其他的不知道；卡片的圓角沒有規則，各填各的。現在按鈕和清單卡都有了主元件；只有字和寬度在使用處改；圓角和陰影都有了規則；改錯了也知道怎麼看出來、怎麼修。學員的檔案應該和第四章範例一樣。</p>
+    <p><b>對應講義</b>：第四章完成。下一章：它們都是同一顆按鈕的不同種類和狀態；按鈕上的字和圖示，也能在使用處直接換。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
