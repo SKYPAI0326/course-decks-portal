@@ -1,0 +1,2811 @@
+<!DOCTYPE html>
+<!-- 來源：CH03-R0～L6 定稿（R0 v3、L1 v4、L2 v3、L3 v4、L4 v3、L5 v3、L6 v4）。段落編號依 共學專案/工具/定稿檢查.py --編號。封面章名取自 _src/目錄.tpl。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第三章｜讓文字變長時，容器與按鈕一起排好｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排 */
+  figure.shot.wide img{max-height:42vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:27vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:56vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第三章｜讓文字變長時，容器與按鈕一起排好<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH03-R0 開場＋L1～L6 定稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH03-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH03-R0#b01 CH03-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第三章｜讓文字變長時，容器與按鈕一起排好</h1>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。第一章管長什麼樣，第二章管放在哪裡、多寬，第三章處理另一個方向：內容變了，畫面怎麼自己排好。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；章名取自第三章目錄頁。</p>
+    <p><b>接下一張</b>：從開場讀起。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH03-R0#b02 CH03-R0#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章</div>
+    <h1 class="h-hero">開場：內容變了，畫面自己排好</h1>
+    <p class="lead">第一章管的是每個東西「長什麼樣」，第二章管的是「放在哪裡、多寬」。這一章要處理另一個方向：裡面的字變長、東西變多或變少時，畫面怎麼自己排好。</p>
+    <p class="meta-row">開場只要讀，最後打開範例看一看，不用改你的檔案。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回顧第二章的成果（格線、標題移到卡片外、桌面畫面），點出第三章的方向：內容變了，畫面自己排好。我們還在第一個階段「畫面基礎」。強調開場只讀不動手。</p>
+    <p><b>對應講義</b>：開場的標題與導言。</p>
+    <p><b>接下一張</b>：這一章要解決的兩個問題，其實已經在學員的檔案裡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b04 CH03-R0#b05 CH03-R0#b06 CH03-R0#b07 CH03-R0#b08">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">兩個還留在你檔案裡的問題</h2>
+    <div class="body">
+      <div class="card-box">
+        <div class="h-md">第一個：長句蓋到提示</div>
+        <p class="body-zh">第一章做長句測試時，說明換成一句很長的話：字換了行，卻蓋到下面的提示，卡片沒有跟著長高。當時規則表的「檢查紀錄」寫下了這一行：</p>
+        <div class="callout">長句：卡片高度固定，長句會蓋到提示 → 第三章用 Auto layout 解決</div>
+      </div>
+      <div class="card-box">
+        <div class="h-md">第二個：拉寬後不再切齊</div>
+        <p class="body-zh">第二章最後，手機畫面從 402 拉寬到 440。標題和卡片跟著變寬，按鈕也待在卡片中間；可是說明和提示還是靠左、維持原本的寬度，按鈕的左邊和說明的左邊不再切齊。</p>
+        <p class="cap">改回 402 之後看不出來，但問題還在：換一支寬一點的手機就會出現。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩個問題都是學員自己做過、記過的：第一章規則表那一行長句紀錄，和第二章最後拉寬到 440 看到的不切齊。</p>
+    <p><b>對應講義</b>：故事／兩個還留在你檔案裡的問題，前三段（含檢查紀錄原文）。</p>
+    <p><b>接下一張</b>：用兩張對照圖看現在的做法和這一章做完的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b09 CH03-R0#b10 CH03-R0#b11">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">原因是同一個：卡片裡的東西各自擺</h2>
+    <div class="body">
+      <div class="stack2">
+        <img src="assets/ch03/R0-2-長句對照.png" alt="同一句長句，左邊卡片高度不變、說明蓋住提示；右邊卡片長高，提示和按鈕往下排">
+        <img src="assets/ch03/R0-3-拉寬對照.png" alt="手機畫面拉寬到 440，左邊按鈕和說明的左邊不再切齊；右邊說明、提示、按鈕一起變寬">
+      </div>
+      <p class="see">左邊是你現在的做法，右邊是這一章做完的樣子。一個是字變長，一個是畫面變寬，原因卻是同一個：說明、提示、按鈕各自擺在卡片上，每一個只記得自己的位置和大小，不知道旁邊的東西變了。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上圖是長句，下圖是拉寬；每張都是左邊現在、右邊做完。兩個看起來不同的問題，原因相同。</p>
+    <p><b>對應講義</b>：故事一節的兩張對照圖與說明。</p>
+    <p><b>接下一張</b>：為什麼不能用第二章的 Left + Right 補。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b12">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">用 Left + Right 補，不就好了？</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>拉寬確實可以這樣補，長句卻補不了。</li>
+        <li>Constraints 管的是「外框變大時，我自己怎麼跟著動」，不管「旁邊的東西變長了，我要不要讓位」。</li>
+        <li>說明多了一行，提示和按鈕要知道它變長了，才會往下讓。</li>
+      </ul>
+      <p class="see">要讓卡片裡的東西彼此知道，就得換一種擺法。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：預先回答學員會想到的捷徑：Constraints 只管自己跟著外框動，不管旁邊的東西。</p>
+    <p><b>對應講義</b>：故事一節最後一段。</p>
+    <p><b>接下一張</b>：用文件和簡報的差別，說明兩種擺法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b13 CH03-R0#b14 CH03-R0#b15">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">文件會自己往下推，簡報不會</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">Word、Google 文件</div>
+          <p class="body-zh">在第一段中間多打兩行字，下面的段落、圖片、表格會自己往下移，不會疊在一起。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">簡報</div>
+          <p class="body-zh">標題、文字方塊、照片各自擺在投影片上：多打幾行，字就跑出方塊外面，蓋到下面的照片，得自己一個一個往下拖。</p>
+        </div>
+      </div>
+      <ul class="pts">
+        <li>第一章和第二章做的卡片，就像簡報：每個東西各自擺好位置。</li>
+        <li>內容不變的時候看起來很整齊；內容一變，就要手動一個一個調。真正的 App 裡，內容一直在變。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用學員熟悉的文件與簡報對照兩種擺法：文件會自己往下推，簡報要手動拖。目前的卡片屬於簡報那一種。</p>
+    <p><b>對應講義</b>：你一定遇過：文件會自己往下推，簡報不會，前兩段。</p>
+    <p><b>接下一張</b>：手機 App 裡，內容一變，外面跟著變的例子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b16 CH03-R0#b17">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">裡面的東西變了，外面跟著變</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>聊天 App：一句「好」的訊息，泡泡很小；一大段話的訊息，泡泡長得很高，下面的訊息自動往下排。</li>
+        <li>打錯密碼時，欄位下面跳出一行紅字，登入按鈕跟著往下移；改對了，紅字消失，按鈕又回到原位。</li>
+        <li>工作室的 App 也一樣：待處理的工作，標題有長有短，有的附了說明，有的沒有。</li>
+      </ul>
+      <p class="see">設計時沒辦法替每一種長度各畫一張畫面，只能讓畫面自己排好。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：沒有人在後面一個一個搬，是畫面本來就設計成會跟著內容變；再把同一件事帶回工作室的待處理清單。</p>
+    <p><b>對應講義</b>：你一定遇過一節的後兩段。</p>
+    <p><b>接下一張</b>：這一章要學的方法：Auto layout。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b18 CH03-R0#b19 CH03-R0#b20 CH03-R0#b21">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">Auto layout：從「各自擺」改成「排隊」</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>第一章的長句測試提過這個名字：<b>Auto layout</b>，讓卡片自己跟著內容長高的真正解法。</li>
+        <li>像排隊買飲料：每個人只要站在前一個人後面。</li>
+        <li>前面有人離開，後面的人自己往前補；前面多來一個人，後面的人自己往後退。</li>
+      </ul>
+      <p class="see">沒有人需要記得自己站在地上的哪一格。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Auto layout 的核心想法：從記住位置，改成站在前一個後面。用排隊買飲料說明補位與後退。</p>
+    <p><b>對應講義</b>：這一章在學什麼／Auto layout 的前兩段。</p>
+    <p><b>接下一張</b>：一條隊伍要說清楚哪三件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b22">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">一條隊伍要說清楚三件事</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>名稱</th><th>Figma 裡叫</th><th>是什麼</th></tr>
+        <tr><td><b>方向</b></td><td>—</td><td>由上往下排，還是由左往右排。</td></tr>
+        <tr><td><b>間距</b></td><td>Gap</td><td>隊伍裡前一個和後一個之間留多少空。</td></tr>
+        <tr><td><b>內距</b></td><td>Padding</td><td>隊伍和外框之間留多少空，就像卡片四周留的白邊。</td></tr>
+      </table>
+      <ul class="pts">
+        <li>範例的登入卡片：一條由上往下的隊伍，說明、提示、按鈕依序排好，內距 16，間距也是 16。</li>
+        <li>按鈕自己是一條由左往右的小隊伍，裡面只有「登入」兩個字，對齊設在中間；左右內距讓字不會貼到按鈕的邊。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：方向、間距、內距三個名詞和 Figma 的英文名稱，接下來每一節都會用到；再用範例的登入卡片和按鈕各舉一次。</p>
+    <p><b>對應講義</b>：Auto layout 一節第三段。</p>
+    <p><b>接下一張</b>：排好隊之後，寬和高聽誰的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b23 CH03-R0#b24">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">寬和高聽誰的：三種選擇</h2>
+    <div class="body split img-r">
+      <div>
+        <table class="tb">
+          <tr><th>選擇</th><th>Figma 裡叫</th><th>意思</th></tr>
+          <tr><td><b>跟著內容</b></td><td>Hug</td><td>字多就變大、字少就變小。</td></tr>
+          <tr><td><b>填滿外框</b></td><td>Fill</td><td>外框多寬它就多寬。</td></tr>
+          <tr><td><b>固定</b></td><td>Fixed</td><td>填了多少就是多少。</td></tr>
+        </table>
+        <p class="see">右圖是講師在範例裡選取登入卡片的畫面，右邊的 Auto layout 這一區，就是這條隊伍的設定。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/R0-4-卡片的Autolayout.png" alt="選取登入卡片時，右邊 Auto layout 區的方向、寬高、間距、內距，以及左邊 Layers 裡隊伍的圖示"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Hug、Fill、Fixed 三種寬高設定；對著截圖指出 Auto layout 區的方向、寬高、間距、內距，以及 Layers 裡隊伍的圖示。</p>
+    <p><b>對應講義</b>：Auto layout 一節第四段與範例截圖。</p>
+    <p><b>接下一張</b>：範例的登入卡片選了哪幾種，兩個問題就這樣解決。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b25">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">範例的登入卡片怎麼設</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>對象</th><th>設定</th><th>結果</th></tr>
+        <tr><td><b>卡片的寬度</b></td><td>固定</td><td>裡面的字再多，也不會把卡片撐寬。手機畫面 402 時是格線算出來的 354；畫面變寬時，Constraints 還是 L + R，會把它拉寬。</td></tr>
+        <tr><td><b>卡片的高度</b></td><td>跟著內容</td><td>說明變長時，卡片會長高。</td></tr>
+        <tr><td><b>說明、提示、按鈕的寬度</b></td><td>填滿卡片</td><td>卡片變寬時，它們一起變寬。</td></tr>
+      </table>
+      <p class="see">前面兩個問題，就是這樣解決的。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡片寬度固定、仍照第二章跟著畫面變；高度跟著內容解決長句；裡面填滿卡片解決拉寬。</p>
+    <p><b>對應講義</b>：Auto layout 一節，登入卡片的寬度選固定那一段。</p>
+    <p><b>接下一張</b>：一個和第二章不同的決定。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b26">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">和第二章不同的決定：按鈕也填滿卡片</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">第二章</div>
+        <p class="body-zh">按鈕保持 322、待在中間。那時候卡片裡的東西各自擺，按鈕只能自己守住位置。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">第三章</div>
+        <p class="body-zh">按鈕和說明、提示一樣填滿卡片，卡片裡所有東西的左右兩邊就切齊同一條線。</p>
+      </div>
+    </div>
+    <p class="see">這正是第二章開場說的「大家共用同一條起跑線」。規則表「格線與版面」第 5 行記的是第二章的做法，第 5 節會在新的一區補上改了什麼、為什麼。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：說明為什麼改掉第二章按鈕待在中間的決定，以及規則表會怎麼交代這個改變。</p>
+    <p><b>對應講義</b>：Auto layout 一節，這裡有一個和第二章不同的決定那一段。</p>
+    <p><b>接下一張</b>：間距的數字也要有規則。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b27">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">間距也存成變數</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>第一章把顏色存成有名字的變數，改一個地方，用到它的地方全部跟著變。</li>
+        <li>這一章把常用的間距也存成變數，一共七個，數字都是 4 的倍數：</li>
+      </ul>
+      <p class="formula">Space/4　Space/8　Space/12　Space/16　Space/24　Space/32　Space/48</p>
+      <p class="see">之後卡片的內距、隊伍的間距，都從這幾個數字裡挑，不會出現 15、18 這種彼此對不起來的數字。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：把間距變數類比成第一章的顏色變數；七個數字先認識，實際建立在後面的節。</p>
+    <p><b>對應講義</b>：Auto layout 一節，還有一件事是間距的數字那一段。</p>
+    <p><b>接下一張</b>：讀完開場與學完這一章，各會什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b28">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">讀完開場、學完這一章，你會</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">讀完開場</div>
+        <p class="body-zh">說得出為什麼「各自擺」的卡片遇到長句和拉寬會出問題，以及 Auto layout 用什麼想法解決。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完這一章</div>
+        <p class="body-zh">把一張卡片做成 Auto layout，讓它在字變長、東西增減、畫面變寬變窄時自己排好；看到畫面排壞了，知道該去哪一層、改哪一個設定。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：分開說開場的目標（說得出原因與想法）和整章的目標（做得出、修得回來）。</p>
+    <p><b>對應講義</b>：Auto layout 一節最後一段。</p>
+    <p><b>接下一張</b>：第三章的三段路線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b29 CH03-R0#b30 CH03-R0#b31 CH03-R0#b32 CH03-R0#b33 CH03-R0#b34">
+  <div class="frame">
+    <div class="kicker">開場｜第三章怎麼走</div>
+    <h2 class="h-xl">三段路線</h2>
+    <div class="body">
+      <p class="body-zh">一節只做一件事，全部在同一份檔案、同一個「主線」裡接著做。這一章會新增一組間距變數，不會新增顏色和文字樣式。</p>
+      <div class="grid-3c">
+        <div class="card-box">
+          <div class="h-md">前三節：把登入卡片排成隊伍</div>
+          <ul class="pts">
+            <li>按鈕字不管多長都待在正中間</li>
+            <li>整張卡片變成由上往下的隊伍，提示刪掉又加回來</li>
+            <li>間距存成變數，規則表新增一區「間距與排列」</li>
+          </ul>
+        </div>
+        <div class="card-box">
+          <div class="h-md">中間兩節：故意把卡片弄壞</div>
+          <ul class="pts">
+            <li>第 4 節管高度：高度改成固定，看按鈕被擠到卡片外面，再修回來</li>
+            <li>第 5 節管寬度：說明改成固定寬，看拉寬時它不再跟著變，再修回來；最後做一張窄一點的卡片</li>
+          </ul>
+        </div>
+        <div class="card-box">
+          <div class="h-md">最後一節：換到桌面畫面的清單卡</div>
+          <ul class="pts">
+            <li>卡片裡再包一組「標題和說明」</li>
+            <li>組裡和組外用不同的間距，讓人一眼看出哪些字是一起的</li>
+          </ul>
+        </div>
+      </div>
+      <p class="cap">從第 3 節開始，每一節最後都會在規則表「間距與排列」寫下一行。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章分成三段：排隊、弄壞再修、分組。中間兩節要弄壞，是因為 Figma 會替你自動設好大部分的寬和高，得知道它設了什麼，之後畫面排壞了才修得回來。</p>
+    <p><b>對應講義</b>：第三章怎麼走／三段路線。</p>
+    <p><b>接下一張</b>：打開第三章範例，親眼看看。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b35 CH03-R0#b36 CH03-R0#b37 CH03-R0#b38 CH03-R0#b39 CH03-R0#b40">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">打開第三章範例</h2>
+    <div class="body split img-r">
+      <div>
+        <p><a class="btn" href="https://www.figma.com/design/s9pTxhORBJFyX9dswdsw8K/" target="_blank" rel="noopener">打開第三章範例</a></p>
+        <ul class="pts">
+          <li>範例是第三章全部做完的樣子，只看不改。</li>
+          <li>先找圖上的三個地方：
+            <ul>
+              <li>① 左邊的手機登入畫面</li>
+              <li>② 中間規則表的最下面，新的一區「間距與排列」</li>
+              <li>③ 右邊桌面畫面的清單卡，標題下面多了一行說明</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="assets/ch03/R0-1-範例全貌.png" alt="第三章範例全貌"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：打開範例，照圖找三個地方：手機登入畫面、規則表的新一區、清單卡多的一行說明。</p>
+    <p><b>對應講義</b>：看範例／打開第三章範例，與先找三個地方那一段。</p>
+    <p><b>接下一張</b>：手機畫面看起來沒變，差別要看 Layers 的圖示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b41 CH03-R0#b42 CH03-R0#b43">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">差別要看 Layers 裡的小圖示</h2>
+    <div class="body split">
+      <div>
+        <p class="body-zh">Auto layout 改的是「東西怎麼排」，內容不變時看不太出來。看左邊 Layers 裡名字前面的小圖示：</p>
+        <table class="tb">
+          <tr><th>圖示</th><th>是什麼</th></tr>
+          <tr><td># 的圖示</td><td>一般的框</td></tr>
+          <tr><td>上下疊著兩條橫條</td><td>由上往下的隊伍</td></tr>
+          <tr><td>左右並排的直條</td><td>由左往右的隊伍</td></tr>
+        </table>
+      </div>
+      <div>
+        <p class="body-zh">打開時 Layers 只看得到「主線」一行，照下面展開：</p>
+        <ol class="pts">
+          <li>點「主線」左邊的小箭頭。</li>
+          <li>在展開的清單裡，點 Screen / Login 左邊的小箭頭。</li>
+          <li>點 Login / Card 左邊的小箭頭。</li>
+        </ol>
+        <p class="see">做完會看到：Login / Card 前面是上下疊著的圖示，它裡面的 Button / Draft 前面是左右並排的圖示。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例的手機畫面和學員現在的檔案幾乎一樣，差別在 Layers 的圖示；兩種隊伍的圖示可以對照前面那張截圖的紅框，再照三步展開確認。</p>
+    <p><b>對應講義</b>：看範例一節，你會發現手機畫面看起來幾乎一樣那一段、展開步驟與做完會看到。</p>
+    <p><b>接下一張</b>：看範例時要知道的事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b44">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">看範例時要知道的事</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>畫布比講義的截圖小，看不清楚就放大畫布。</li>
+        <li>找不到東西時，點右上角的百分比數字，選 <b>Zoom to fit</b>，整個主線會縮回畫面中央。</li>
+        <li>範例和你現在的檔案不一樣的地方，規則表變長、清單卡多一行、Layers 的圖示不同，都是接下來要做的，現在不一樣是正常的。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：預先回答看範例時的困惑：畫面太小、迷路、範例跟自己的檔案不同。</p>
+    <p><b>對應講義</b>：看範例一節最後一段。</p>
+    <p><b>接下一張</b>：讀完之後的自我檢查。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-R0#b45 CH03-R0#b46 CH03-R0#b47 CH03-R0#b48 CH03-R0#b49">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">檢查自己懂了沒</h2>
+    <div class="body">
+      <p class="body-zh">試著不看講義，用自己的話回答：</p>
+      <ol class="pts big">
+        <li>第一章的長句問題和第二章的拉寬問題，原因為什麼是同一個？</li>
+        <li>Auto layout 的方向、間距、內距各是什麼？用排隊買飲料說說看。</li>
+        <li>範例的登入卡片，為什麼寬度不跟著裡面的字變，高度卻跟著內容變？</li>
+      </ol>
+    </div>
+    <p class="next">第 1 節回到你自己的檔案，從最小的隊伍開始：把登入按鈕變成 Auto layout，讓按鈕字不管改成多長，都待在按鈕正中間。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後／檢查自己懂了沒、接下來。</p>
+    <p><b>接下一張</b>：進入第 1 節，把登入按鈕變成 Auto layout。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH03-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH03-L1#b01 CH03-L1#b02 CH03-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章｜第 1 節</div>
+    <h1 class="h-hero">按鈕字自己待在中間</h1>
+    <p class="lead">先從最小、只有一樣東西的隊伍開始：登入按鈕。把它變成 Auto layout 之後，不管按鈕字改成多長，字都會自己待在正中間。</p>
+    <p class="meta-row">第 1 節只動按鈕，卡片留到第 2 節。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說要從各自擺改成排隊；一張卡片東西很多，先拿只有一段字的按鈕練習。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：為什麼按鈕字需要自己置中，以及這一節學完會什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b04 CH03-L1#b05 CH03-L1#b06">
+  <div class="frame">
+    <div class="kicker">第 1 節｜按鈕字一改，就不在中間了</div>
+    <h2 class="h-xl">同一顆按鈕，字有長有短</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts big">
+          <li>手機切換成英文：「Sign in」</li>
+          <li>按下去等待時：「登入中…」</li>
+          <li>之後用公司帳號登入：「使用工作室帳號登入」</li>
+        </ul>
+        <p class="see">按鈕上的字不會一直是「登入」。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 1 節，你會：</div>
+        <ul class="pts">
+          <li>把一個框變成 Auto layout，用內距決定裡面的東西離外框多遠</li>
+          <li>分得出「記住位置」和「照內距排」兩種擺法，遇到改字就跑掉的東西，知道該換成哪一種</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標，再舉三種按鈕字會變的情況，讓學員知道按鈕字變長是真的會遇到的事。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會；按鈕字一改，就不在中間了，第一段。</p>
+    <p><b>接下一張</b>：現在的按鈕，字是怎麼放在中間的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b07 CH03-L1#b08 CH03-L1#b09">
+  <div class="frame">
+    <div class="kicker">第 1 節｜按鈕字一改，就不在中間了</div>
+    <h2 class="h-xl">X 145 是替「登入」兩個字算的</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="formula">按鈕寬 322，「登入」寬 32<br>(322 − 32) ÷ 2 = 145</p>
+        <ul class="pts">
+          <li>把按鈕字改成「使用工作室帳號登入」：字的左邊還停在 X 145，多出來的字全部往右長，右邊的空白就比左邊少。</li>
+          <li>要回到中間，得重算一次 X。換一次字算一次。</li>
+        </ul>
+        <p class="see">這就是開場說的「各自擺」：每個東西只記得自己的位置，不知道旁邊變了。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L1-1-長字沒置中.png" alt="按鈕字改成使用工作室帳號登入後，字的左邊還停在原處，整段字往右偏，右邊的空白比左邊少"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一章算出 X 145 的算式，以及長字為什麼會往右偏；連回開場的各自擺。</p>
+    <p><b>對應講義</b>：按鈕字一改，就不在中間了，後兩段與長字沒置中的圖。</p>
+    <p><b>接下一張</b>：Auto layout 的做法：按鈕只記得內距和對齊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b10 CH03-L1#b11">
+  <div class="frame">
+    <div class="kicker">第 1 節｜把按鈕變成一條隊伍</div>
+    <h2 class="h-xl">字不再記得 X，按鈕只記得兩件事</h2>
+    <div class="body">
+      <p class="body-zh">按鈕變成一條由左往右的隊伍，隊伍裡只有一個成員：那段字。</p>
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">內距</div>
+          <p class="body-zh">字和按鈕左右、上下的邊要留多少空。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">對齊</div>
+          <p class="body-zh">字放在中間。</p>
+        </div>
+      </div>
+      <p class="see">字變長，左右的空白會一起縮；字變短，左右的空白會一起變多，字永遠在中間。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照前一張：各自擺記的是位置，排隊記的是內距和對齊。</p>
+    <p><b>對應講義</b>：把按鈕變成一條隊伍，第一段。</p>
+    <p><b>接下一張</b>：按下 Shift+A 時 Figma 會猜一組內距。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b12">
+  <div class="frame">
+    <div class="kicker">第 1 節｜把按鈕變成一條隊伍</div>
+    <h2 class="h-xl">Shift+A：Figma 照現在的位置猜內距</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>「登入」離按鈕左右各 145、上下各 12，Figma 就填左右 145、上下 12，畫面看起來完全沒變。</li>
+        <li>可是左右 145 是替「登入」兩個字算的，長一點的字就塞不下。</li>
+        <li>所以把左右內距改成 <b>16</b>：和卡片裡的字離卡片邊 16 一樣。</li>
+      </ul>
+      <p class="formula">上下的 12 不用改：12 + 字的行高 24 + 12 = 48，剛好是按鈕原本的高度。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Shift+A 是把框變成 Auto layout 的快捷鍵；它猜的內距只適合原本那兩個字，要改成 16；上下 12 剛好撐出 48。</p>
+    <p><b>對應講義</b>：把按鈕變成一條隊伍，第二段。</p>
+    <p><b>接下一張</b>：改內距之前要先做的一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b13">
+  <div class="frame">
+    <div class="kicker">第 1 節｜把按鈕變成一條隊伍</div>
+    <h2 class="h-xl">先固定寬度，再改內距</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>按下 Shift+A 後，按鈕的寬度會跟著字和內距走。</li>
+        <li>這時候把左右內距改成 16，按鈕會縮成 16 + 32 + 16 = 64 那麼窄。</li>
+        <li>所以先把寬度改成 <b>Fixed width</b>：填了數字，寬度就固定在 322。</li>
+      </ul>
+      <p class="see">W 旁邊那幾個選擇各是什麼意思，第 4、5 節再細講，現在只要記得：先固定寬度，再改內距。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：步驟順序的理由：不先固定寬度，按鈕會縮成 64。寬高的細節留到第 4、5 節。</p>
+    <p><b>對應講義</b>：把按鈕變成一條隊伍，第三段。</p>
+    <p><b>接下一張</b>：動手前先知道兩件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b14 CH03-L1#b15 CH03-L1#b16">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl">動手前先知道兩件事</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>事項</th><th>重點</th></tr>
+        <tr><td><b>Auto layout 在哪裡</b></td><td>選了按鈕、按下 Shift+A 後，右側原本的 Layout 這一區，標題會變成 Auto layout。裡面有 Flow（方向）、Resizing（寬和高的 W、H，旁邊寫著 Hug 或 Fixed）、Alignment（對齊）、Gap（間距）、Padding（內距）。Padding 有兩格：左邊那格是左右，右邊那格是上下。</td></tr>
+        <tr><td><b>Gap</b></td><td>按下 Shift+A 後 Gap 會是 10。按鈕裡只有一段字，沒有「下一個」，現在不用管它。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Auto layout 區的五個欄位名稱，特別是 Padding 兩格的左右與上下；Gap 先不用管。</p>
+    <p><b>對應講義</b>：動手／動手前先知道兩件事。</p>
+    <p><b>接下一張</b>：第 1 步，選按鈕按 Shift+A。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b17">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選按鈕，按 Shift+A</h2>
+    <div class="body split img-r">
+      <div>
+        <ul class="pts">
+          <li>在 Layers 依序展開 Screen / Login、Login / Card。</li>
+          <li>點 <b>Button / Draft</b>。</li>
+          <li>按 <b>Shift+A</b>。</li>
+        </ul>
+        <p class="see">做完會看到：① Layers 裡 Button / Draft 前面的圖示，從 # 變成左右並排的直條；② 右側多了 Auto layout 區，Padding 是 145 和 12；③ 按鈕下方的尺寸寫著「322 Hug × 48 Hug」。畫面上的按鈕看起來沒變。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L1-2-ShiftA之後.png" alt="按鈕選取中：Layers 裡 Button / Draft 前面變成左右並排的圖示；右側出現 Auto layout 區，寬 322 Hug、高 48 Hug，Gap 10，Padding 145 和 12；畫布上按鈕下方寫 322 Hug × 48 Hug"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對著圖確認三個變化：Layers 圖示、Auto layout 區、尺寸標籤；畫面沒變是正常的。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：先把寬度固定在 322。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b18">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>先把寬度固定在 322</h2>
+    <div class="body">
+      <div class="split">
+        <ul class="pts">
+          <li>在 Auto layout 區的 Resizing，點 W 那一格。</li>
+          <li>點格子右邊出現的小箭頭。</li>
+          <li>在選單點 <b>Fixed width (322)</b>。</li>
+        </ul>
+        <p class="see">做完會看到：W 旁邊的 Hug 不見了，只剩數字 322。按鈕看起來還是沒變。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L1-3-寬度選單.png" alt="W 的選單打開，第一項是 Fixed width (322)，第二項 Hug contents 前面有勾"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：在 W 的選單選 Fixed width；確認方式是 Hug 字樣消失。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：左右內距改成 16。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b19">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>左右內距改成 16</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>在 Padding 點左邊那一格（現在是 145），選取裡面的數字。</li>
+        <li>打 <b>16</b>，按 Enter。</li>
+      </ul>
+      <p class="see">做完會看到：Padding 左邊那格變成 16，右邊還是 12。按鈕還是 322 寬，「登入」還在正中間。</p>
+      <p class="warn">如果按鈕突然縮成很窄的一小塊，是第 2 步沒做到，看常見問題。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：只改 Padding 左邊那格；按鈕寬度不變。按鈕縮窄就是漏了第 2 步。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：換一段長字試試。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b20">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>換一段長字試試，再改回來</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>雙擊按鈕上的「登入」，直到字可以編輯（可能要雙擊兩次）。</li>
+          <li>按 Cmd+A（Windows 是 Ctrl+A）選取整段字，貼上右邊這段字。</li>
+          <li>按 <b>Esc</b>，看字的位置。</li>
+          <li>按 Cmd+Z（Windows 是 Ctrl+Z），直到按鈕字回到「登入」。</li>
+        </ol>
+        <div>
+          <div class="copy">使用工作室帳號登入</div>
+          <p class="see">做完會看到：長字也在按鈕正中間，左右空白一樣多；改回「登入」後，字一樣在中間。</p>
+        </div>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L1-4-長字置中.png" alt="按鈕字改成使用工作室帳號登入，整段字在按鈕正中間；右側 W 322，Padding 16 和 12"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和前面長字沒置中的圖對照：同一段長字，現在待在正中間。最後一定要改回「登入」。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：UX 常識：按鈕要夠大。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b21">
+  <div class="frame">
+    <div class="kicker">第 1 節｜UX 常識</div>
+    <h2 class="h-xl">按鈕要夠大，手指才按得準</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>手指比滑鼠游標粗得多，按鈕太小，就容易按錯或按不到。</li>
+        <li>Apple 的設計指引（Human Interface Guidelines）建議手機上可以點的東西至少 44 × 44 pt；Google 的 Material Design 建議至少 48 × 48 dp。</li>
+        <li>按鈕用上下內距 12 加上行高 24 撐出 48。之後按鈕字變成兩行，按鈕會自己長高。</li>
+      </ul>
+      <p class="warn">字改小、行高變小，按鈕也會跟著變矮，所以按鈕字照第一章定的 Label 樣式，不要隨手改小。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按鈕高 48 不只是好看；Apple 和 Google 各自建議的尺寸，以及內距和行高怎麼撐出這個高度。</p>
+    <p><b>對應講義</b>：UX 常識：按鈕要夠大，手指才按得準。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b22 CH03-L1#b23 CH03-L1#b24 CH03-L1#b25 CH03-L1#b26 CH03-L1#b27">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>Layers 裡 Button / Draft 前面是左右並排的圖示。</li>
+        <li>選按鈕時，Auto layout 區的 W 是 322（沒有 Hug），H 是 48 Hug；Padding 是 16 和 12。</li>
+        <li>按鈕字是「登入」，在按鈕正中間。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>按下 Shift+A 沒有反應</td><td>確認選的是 Button / Draft：右側最上面要寫 Frame。游標還停在 Layers 的名字上時，先再點一次 Button / Draft，再按 Shift+A。</td></tr>
+        <tr><td>改了內距，按鈕縮成很窄的一小塊</td><td>寬度還沒固定。按 Cmd+Z（Windows 是 Ctrl+Z）復原到改內距之前，先做第 2 步，再改內距。</td></tr>
+        <tr><td>長字沒有在中間</td><td>看 Alignment：九個點裡，正中間那一個要是亮的。不是的話，點正中間那一個點。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；常見問題多半是選錯對象或漏了固定寬度。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L1#b28 CH03-L1#b29 CH03-L1#b30">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>按鈕字改長之後，為什麼原本的按鈕字會往右偏，變成 Auto layout 之後就不會？</li>
+        <li>按下 Shift+A 後，內距為什麼一開始是 145？為什麼要改成 16？</li>
+        <li>為什麼要先把寬度改成 Fixed width，才改內距？</li>
+      </ol>
+    </div>
+    <p class="next">按鈕現在是一條只有一個成員的隊伍。第 2 節換成整張登入卡片：說明、提示、按鈕三個成員，排成一條由上往下的隊伍，再試著把提示刪掉、加回來，看後面的東西怎麼自己補位。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 2 節，把整張卡片排成隊伍。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH03-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH03-L2#b01 CH03-L2#b02 CH03-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章｜第 2 節</div>
+    <h1 class="h-hero">卡片排成由上往下的隊伍</h1>
+    <p class="lead">登入卡片裡有三個成員：說明、提示、按鈕。這一次把整張卡片變成一條由上往下的隊伍，看 Figma 怎麼決定順序、間距和內距，再試著把提示刪掉，看後面的東西會不會自己補上來。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上一節的隊伍只有一個成員，這一節換成三個成員的卡片。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：東西變少時，後面要補上來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b04 CH03-L2#b05 CH03-L2#b06">
+  <div class="frame">
+    <div class="kicker">第 2 節｜少了一樣東西，後面要補上來</div>
+    <h2 class="h-xl">東西變少，空出來的位置由後面的補上</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts big">
+          <li>待辦清單 App：勾掉一件事，下面的事一件一件往上補，不會留下一個洞。</li>
+          <li>購物車：刪掉一件商品，下面的商品自己往上移，總金額那一列跟著往上。</li>
+        </ul>
+        <p class="see">這是我們早就習慣的事。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 2 節，你會：</div>
+        <ul class="pts">
+          <li>把一個裝了好幾樣東西的框變成由上往下的隊伍</li>
+          <li>看得懂間距、內距是哪一段空白</li>
+          <li>知道隊伍的順序由 Layers 決定，東西增加或減少時，後面的會自己補位</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標，再用待辦清單和購物車說明補位是日常就習慣的事。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會；少了一樣東西，後面要補上來，第一段。</p>
+    <p><b>接下一張</b>：現在的登入卡片做不到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b07 CH03-L2#b08">
+  <div class="frame">
+    <div class="kicker">第 2 節｜少了一樣東西，後面要補上來</div>
+    <h2 class="h-xl">你的登入卡片現在做不到</h2>
+    <div class="body">
+      <p class="formula">說明 Y 16　提示 Y 56　按鈕 Y 94</p>
+      <ul class="pts big">
+        <li>三樣東西各自記得自己的 Y。把提示刪掉，按鈕還是停在 94，說明和按鈕之間空出一大塊，卡片也不會變矮。</li>
+        <li>要補起來，得自己把按鈕往上拖、再把卡片改矮。</li>
+        <li>工作室真的會遇到：提示「請輸入工作室帳號」只有第一次登入的人需要；打錯密碼時，說明下面可能要多一行紅字。</li>
+      </ul>
+      <p class="see">東西會增加、也會減少，卡片要自己排好。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：各自擺的卡片刪掉提示會留下一個洞；再舉工作室登入卡片會增減內容的兩個情況。</p>
+    <p><b>對應講義</b>：少了一樣東西，後面要補上來，後兩段。</p>
+    <p><b>接下一張</b>：卡片按下 Shift+A 時，Figma 猜了哪些數字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b09 CH03-L2#b10 CH03-L2#b11">
+  <div class="frame">
+    <div class="kicker">第 2 節｜卡片按下 Shift+A 會發生什麼</div>
+    <h2 class="h-xl">Figma 照現在的位置猜數字</h2>
+    <div class="body">
+      <p class="body-zh">三樣東西是上下疊著的，Figma 就把卡片變成由上往下的隊伍：</p>
+      <table class="tb">
+        <tr><th>設定</th><th>為什麼</th></tr>
+        <tr><td><b>內距 16</b></td><td>說明離卡片左邊和上邊都是 16，所以四邊的內距都填 16。</td></tr>
+        <tr><td><b>間距 16</b></td><td>說明到提示、提示到按鈕都是 16，所以隊伍裡每兩個之間都留 16。</td></tr>
+        <tr><td><b>高度 160 → 158</b></td><td>高度改成 Hug，跟著裡面的東西走：16 + 說明 24 + 16 + 提示 22 + 16 + 按鈕 48 + 16 = 158。原本按鈕下面留了 18，現在和上面一樣是 16，上下對稱了。</td></tr>
+        <tr><td><b>寬度還是 354</b></td><td>寬度維持固定；Constraints 也還是第二章設的 L + R，畫面變寬時照樣跟著變寬。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項說明 Figma 猜出的四個結果，重點是高度的加法：卡片變成跟著內容，下方從 18 變成 16。</p>
+    <p><b>對應講義</b>：卡片按下 Shift+A 會發生什麼，第一段與清單。</p>
+    <p><b>接下一張</b>：還有兩件事會自己改變。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b12 CH03-L2#b13">
+  <div class="frame">
+    <div class="kicker">第 2 節｜卡片按下 Shift+A 會發生什麼</div>
+    <h2 class="h-xl">還有兩件事會自己改變</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">第一：三樣東西的寬度變成 Fill</div>
+        <ul class="pts">
+          <li>填滿卡片扣掉左右內距的寬度，也就是 322。</li>
+          <li>按鈕在第 1 節被固定在 322，現在換成 Fill：寬度改由卡片決定，數字剛好還是 322。</li>
+          <li>提示原本是 Auto width，也被改成 Auto height，字太長時會換行。</li>
+        </ul>
+      </div>
+      <div class="card-box">
+        <div class="h-md">第二：按鈕的 Constraints「Center」不見了</div>
+        <ul class="pts">
+          <li>東西在隊伍裡，位置由隊伍決定，不再看 Constraints。</li>
+          <li>這兩件事為什麼會讓畫面變寬時一起跟著變，第 5 節會回來檢查。</li>
+        </ul>
+      </div>
+    </div>
+    <p class="see">16 這個數字，這一章決定保留：按下 Shift+A 畫面不會跳動。間距和內距要用哪些數字、為什麼，下一節會整理成規則。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Fill 讓按鈕和說明、提示切齊同一條線，這是開場說的決定，Shift+A 就替你設好了；Center 消失是因為隊伍裡不看 Constraints。</p>
+    <p><b>對應講義</b>：卡片按下 Shift+A 會發生什麼，最後兩段。</p>
+    <p><b>接下一張</b>：隊伍的順序看 Layers。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b14 CH03-L2#b15 CH03-L2#b16">
+  <div class="frame">
+    <div class="kicker">第 2 節｜隊伍的順序看 Layers</div>
+    <h2 class="h-xl">Layers 的順序，就是隊伍的順序</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">變成隊伍之前</div>
+        <p class="body-zh">Button / Draft 在最上面，順序是反過來的。Layers 的順序只管誰蓋在誰上面。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">變成隊伍之後</div>
+        <p class="body-zh">順序和畫面上一樣：Message（說明）、Hint（提示）、Button / Draft。誰排第一、誰排第二，就看 Layers。</p>
+      </div>
+    </div>
+    <ul class="pts big">
+      <li>要換順序，不用拖東西的位置，改 Layers 的順序就好。</li>
+      <li>選了隊伍裡的東西，右側的 X、Y 會變成灰色、不能填：位置已經交給隊伍決定了。</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Layers 順序的意義在變成隊伍之後改變了；X、Y 變灰是正常的。</p>
+    <p><b>對應講義</b>：隊伍的順序看 Layers。</p>
+    <p><b>接下一張</b>：第 1 步，選卡片按 Shift+A。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b17 CH03-L2#b18">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選卡片，按 Shift+A</h2>
+    <div class="body split img-r">
+      <div>
+        <ul class="pts">
+          <li>在 Layers 點 <b>Login / Card</b>（點名字，不要點到裡面的 Button / Draft）。</li>
+          <li>按 <b>Shift+A</b>。</li>
+        </ul>
+        <p class="see">做完會看到：① Login / Card 前面變成上下疊著的圖示，底下的順序是 Message、Hint、Button / Draft；② Flow 選在由上往下那一個，W 354，H 158 Hug，Gap 16，Padding 兩格都是 16；③ 卡片下方寫著「354 × 158 Hug」。只有按鈕下面少了 2。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L2-1-卡片ShiftA之後.png" alt="卡片選取中：Layers 裡 Login / Card 前面變成上下疊著的圖示，底下順序是 Message、Hint、Button / Draft；右側 Auto layout 區 Flow 選在由上往下，W 354，H 158 Hug，Gap 16，Padding 16 和 16；畫布上寫 354 × 158 Hug"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對著圖確認三個變化；畫面幾乎沒變，只有按鈕下方從 18 變 16。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：把提示往前排，再排回來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b19">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>把提示往前排，再排回來</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 點 <b>Hint</b>。</li>
+          <li>按鍵盤的 <b>↑</b> 一次，看畫面和 Layers。</li>
+          <li>按鍵盤的 <b>↓</b> 一次，排回原本的位置。</li>
+        </ol>
+        <p class="see">做完會看到：按 ↑ 之後，提示跑到說明上面，Layers 裡 Hint 也排到 Message 上面；右側的 X、Y 是灰色的。按 ↓ 之後，順序回到 Message、Hint、Button / Draft。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L2-2-提示往上.png" alt="Hint 排到 Message 前面：畫面上提示跑到說明上面，Layers 裡 Hint 在 Message 上面；右側 X、Y 是灰色的"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：親手驗證 Layers 順序就是隊伍順序；最後一定要排回原位。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：刪掉提示，看按鈕自己補位。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b20">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>刪掉提示，再加回來</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>確認 Layers 裡選的是 <b>Hint</b>。</li>
+          <li>按 <b>Delete</b>（Mac 是 delete 鍵，Windows 是 Delete 或 Backspace）。</li>
+          <li>在 Layers 點 Login / Card，看右側的 H 和畫面。</li>
+          <li>按 Cmd+Z（Windows 是 Ctrl+Z）一次，把提示加回來。</li>
+        </ol>
+        <p class="see">做完會看到：提示刪掉後，按鈕自己往上補，和說明之間還是 16；卡片從 158 變成 120。按 Cmd+Z 後，提示回到中間，卡片回到 158。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L2-3-刪掉提示.png" alt="提示刪掉後，按鈕往上移到說明下面，卡片變矮，下方寫 354 × 120 Hug"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回到這一節開頭的問題：刪掉提示後不再留下一個洞，卡片也自己變矮。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b21 CH03-L2#b22 CH03-L2#b23 CH03-L2#b24 CH03-L2#b25 CH03-L2#b26">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>Login / Card 前面是上下疊著的圖示，底下依序是 Message、Hint、Button / Draft。</li>
+        <li>選卡片時，W 354、H 158 Hug，Gap 16，Padding 16 和 16；Constraints 還是 L + R。</li>
+        <li>點 Message、Hint、Button / Draft，W 旁邊都寫著 Fill，寬 322。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>卡片變成由左往右排，三樣東西擠成一排</td><td>選 Login / Card，在 Flow 點由上往下那一個圖示（第二個）。</td></tr>
+        <tr><td>按 Shift+A 後，多出一個叫 Frame 的框，卡片在它裡面</td><td>選到了卡片和別的東西。按 Cmd+Z 復原，在 Layers 只點 Login / Card 一行，再按 Shift+A。</td></tr>
+        <tr><td>按 Delete 後整張卡片不見了</td><td>選到的是卡片。按 Cmd+Z 復原，展開 Login / Card，點 Hint 那一行再刪。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；常見問題都和選錯對象有關。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L2#b27 CH03-L2#b28 CH03-L2#b29">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>卡片按下 Shift+A 後，內距和間距為什麼都是 16？卡片的高度為什麼從 160 變成 158？</li>
+        <li>在隊伍裡，要讓提示排到說明前面，該改哪裡？為什麼 X、Y 變成灰色？</li>
+        <li>提示刪掉之後，按鈕為什麼會自己往上補？</li>
+      </ol>
+    </div>
+    <p class="next">按鈕和卡片用了好幾個數字：內距 16、間距 16、按鈕上下 12，還有按鈕裡沒用到的間距 10。第 3 節把這些數字整理成規則：只用 4 的倍數，存成有名字的變數，並在規則表新增一區「間距與排列」。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 3 節，把間距整理成規則。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH03-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH03-L3#b01 CH03-L3#b02 CH03-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章｜第 3 節</div>
+    <h1 class="h-hero">間距只用幾個數字</h1>
+    <p class="lead">前兩節出現了好幾個數字：內距 16、間距 16，按鈕左右 16、上下 12，還有按鈕裡沒用到的間距 10。這一節把它們整理成規則：間距只從幾個固定的數字裡挑，存成有名字的變數，接到卡片和按鈕上，最後在規則表新增一區「間距與排列」。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：前兩節的數字是 Figma 照原本的位置猜的，或是順手填的；這一節要把它們變成規則。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：為什麼數字一多，畫面就對不起來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b04 CH03-L3#b05 CH03-L3#b06 CH03-L3#b07">
+  <div class="frame">
+    <div class="kicker">第 3 節｜數字一多，畫面就對不起來</div>
+    <h2 class="h-xl">像樂高：凸點距離都一樣，才拼得在一起</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts">
+          <li>樂高積木不管哪一盒買的都拼得在一起，因為每一塊的凸點距離都一樣。有一盒稍微寬一點，拼到別盒就卡不進去。</li>
+          <li>畫面的間距也一樣：這張卡片內距 16，那張 15，另一張 18。每一個單獨看都說得過去，放在同一個 App 裡，就讓人覺得哪裡不太整齊。</li>
+          <li>第二章用格線解決了「放在哪裡」：大家從同一條線開始。間距是同一件事的另一半：東西和東西之間，要用同一套數字。</li>
+        </ul>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 3 節，你會：</div>
+        <ul class="pts">
+          <li>說得出為什麼間距要從幾個固定的數字裡挑</li>
+          <li>建一組數字變數，把它接到內距和間距上</li>
+          <li>把間距規則寫進規則表</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；用樂高說明為什麼要用同一套數字，再連回第二章的格線：格線管位置，間距管東西之間。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會；數字一多，畫面就對不起來，前兩段。</p>
+    <p><b>接下一張</b>：這一章的間距規則。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b08">
+  <div class="frame">
+    <div class="kicker">第 3 節｜數字一多，畫面就對不起來</div>
+    <h2 class="h-xl">間距只用 4 的倍數，而且只用其中七個</h2>
+    <div class="body">
+      <p class="formula">4　8　12　16　24　32　48</p>
+      <ul class="pts big">
+        <li>很多設計系統都這樣做，例如 Google 的 Material Design 也把間距定在 4 或 8 的倍數上。</li>
+        <li>只用 4 的倍數，差距明顯：12 和 16 看得出一個比較緊、一個比較鬆；不會出現 15 和 16 這種肉眼分不出、又確實不一樣的情況。</li>
+        <li>小的放在關係很近的東西之間，大的放在要分開的區塊之間。</li>
+      </ul>
+      <p class="see">第 6 節會用到 4 和 12，其他的留給之後的章節。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：七個數字與只用 4 的倍數的理由；由小到大對應關係由近到遠。</p>
+    <p><b>對應講義</b>：數字一多，畫面就對不起來，第三段。</p>
+    <p><b>接下一張</b>：拿這條規則檢查前兩節的數字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b09">
+  <div class="frame">
+    <div class="kicker">第 3 節｜數字一多，畫面就對不起來</div>
+    <h2 class="h-xl">檢查前兩節的數字：只有 10 要改</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>地方</th><th>數字</th><th>在七個裡嗎</th></tr>
+        <tr><td>卡片內距</td><td>16</td><td>在</td></tr>
+        <tr><td>登入卡片裡的間距</td><td>16</td><td>在</td></tr>
+        <tr><td>按鈕左右、上下</td><td>16、12</td><td>在</td></tr>
+        <tr><td>按鈕裡的間距</td><td>10</td><td>不是 4 的倍數，<b>改成 8</b></td></tr>
+      </table>
+      <p class="see">按鈕裡只有一段字，間距用不到，改了畫面也不會變；但規則就是規則，之後按鈕裡多了一個圖示，字和圖示之間就會是 8。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：前兩節的數字幾乎都合規則；10 改成 8 畫面不變，但規則要一致。</p>
+    <p><b>對應講義</b>：數字一多，畫面就對不起來，最後一段。</p>
+    <p><b>接下一張</b>：把數字存成變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b10 CH03-L3#b11 CH03-L3#b12">
+  <div class="frame">
+    <div class="kicker">第 3 節｜把數字存成變數</div>
+    <h2 class="h-xl">另開一組 Layout，存七個 Space</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>第一章把顏色存成有名字的變數，例如 Primary、Muted。間距也可以這樣存，只是這次存的是數字。</li>
+        <li>顏色放在 Studio 這一組裡。間距是另一類東西，另外開一組，叫 <b>Layout</b>（版面）。Figma 把這種「一組」叫做 Collection（集合）。</li>
+        <li>之後第四章加圓角的數字，也放進 Layout。</li>
+      </ul>
+      <p class="formula">Space/4　Space/8　……　Space/48</p>
+      <p class="see">斜線前面的 Space 會變成一個小組，斜線後面是數字。名字直接寫數字，套用時一看就知道是多少。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：間距變數和顏色變數分開放的理由，以及名字裡斜線的作用。</p>
+    <p><b>對應講義</b>：把數字存成變數，前兩段。</p>
+    <p><b>接下一張</b>：換成變數之後差在哪裡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b13">
+  <div class="frame">
+    <div class="kicker">第 3 節｜把數字存成變數</div>
+    <h2 class="h-xl">數字沒變，但它記得自己是規則裡的哪一個</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>把卡片和按鈕上的數字換成變數，畫面不會變，數字也一樣。</li>
+        <li>選卡片時，滑鼠停在 Gap 的數字上，會看到 Space/16，就知道它用的是規則裡的哪一個數字，不是隨手填的。</li>
+        <li>之後要換間距，也是在 Space 的七個數字裡改選另一個，不會冒出 15、18 這種數字。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接上變數和直接填數字，看起來一樣，差別是可以追到規則。</p>
+    <p><b>對應講義</b>：把數字存成變數，最後一段。</p>
+    <p><b>接下一張</b>：動手前先知道兩件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b14 CH03-L3#b15 CH03-L3#b16">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl">動手前先知道兩件事</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>事項</th><th>重點</th></tr>
+        <tr><td><b>變數視窗</b></td><td>和第一章一樣，點最左邊那一排的 Variables 打開。左上角 Collections 那一行右邊的 + 是新增一組。</td></tr>
+        <tr><td><b>名字會自動分組</b></td><td>第一個變數取名 Space/4 之後，表格會多一個小標題 Space。之後新增的變數會自動放進 Space 這一組，名字只要打數字，例如打 8，完整的名字就是 Space/8。</td></tr>
+      </table>
+      <p class="warn">如果又打成 Space/8，會變成 Space/Space/8。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：變數視窗的位置，以及名字自動分組的規則；最常見的錯是重複打 Space/。</p>
+    <p><b>對應講義</b>：動手／動手前先知道兩件事。</p>
+    <p><b>接下一張</b>：第 1 步，新增一組 Layout。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b17">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>新增一組 Layout，建第一個變數</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>點最左邊那一排的 <b>Variables</b>。</li>
+          <li>點 Collections 右邊的 <b>+</b>，名字欄位反白時，打 <b>Layout</b>，按 Enter。</li>
+          <li>點中間的 <b>Create</b>，在選單點 <b>Number</b>。</li>
+          <li>新的一列名字是 Number：打 <b>Space/4</b>，按 Tab，打 <b>4</b>，按 Enter。</li>
+          <li>名字還是 Number 的話：雙擊 Number，打 Space/4，按 Enter。</li>
+        </ol>
+        <p class="see">做完會看到：左邊 Collections 下面多了 Layout，在 Studio 上面；表格多了小標題 Space，下面一列名字 4、值 4。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L3-1-新集合選Number.png" alt="變數視窗：Collections 下面多了 Layout，中間寫 No variables in this collection，Create 選單打開，第二項是 Number"><figcaption>① 新的一組 Layout　② Create　③ Number</figcaption></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：新增集合、建第一個 Number 變數；對著圖上三個標號說明位置。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：建另外六個變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b18">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>建另外六個變數</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="body-zh">名字和值都打同一個數字：8、12、16、24、32、48。</p>
+        <ol class="pts">
+          <li>點表格下方的 <b>Create variable</b>，在選單點 <b>Number</b>。</li>
+          <li>新的一列名字反白時，打數字（例如 <b>8</b>），按 Tab。</li>
+          <li>打同一個數字，按 Enter。</li>
+          <li>名字還是 Number 的話：雙擊 Number，打數字，按 Enter。</li>
+        </ol>
+        <p class="see">做完會看到：Layout 右邊的數字是 7；Groups 底下有 Space，右邊也是 7。七列依序是 4、8、12、16、24、32、48。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L3-2-七個變數.png" alt="Layout 右邊數字 7，Groups 下有 Space 7；表格 Space 下依序是 4、8、12、16、24"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：同一個做法重複六次；用 Layout 和 Space 旁邊的 7 確認數量，表格要往下捲才看得到全部七列。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：把卡片的間距和內距接上變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b19">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>卡片的間距和內距接上 Space/16</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>點 <b>×</b> 關掉變數視窗，在 Layers 點 <b>Login / Card</b>。</li>
+          <li>點 Gap 數字右邊的小箭頭，選 <b>Apply variable...</b>，在清單的 Space 底下點 <b>16</b>。</li>
+          <li>滑鼠移到 Padding 左邊那一格上，點格子右邊出現的小圖示，點 <b>16</b>。</li>
+          <li>Padding 右邊那一格也照做，點 <b>16</b>。</li>
+        </ol>
+        <p class="see">做完會看到：Gap 和 Padding 兩格的 16 外面都多了一個淺灰色的小框；滑鼠停在 Gap 的 16 上，會顯示 Space/16。卡片看起來沒有變。</p>
+        <p class="warn">清單最下面可能還有別的組，例如名字是 iOS 開頭的。那不是你建的變數，不要選。</p>
+      </div>
+      <div class="pair fit">
+        <img src="assets/ch03/L3-3-Gap選單.png" alt="Gap 的小箭頭選單：16、Auto、Apply variable...">
+        <img src="assets/ch03/L3-4-選變數.png" alt="變數清單：Space 底下 4、8、12、16、24、32、48">
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Gap 從小箭頭進，Padding 從滑鼠停上去才出現的小圖示進；淺灰色小框代表接上變數。提醒不要選 iOS 開頭的組。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：按鈕也接上變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b20">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>按鈕的內距和間距接上變數</h2>
+    <div class="body">
+      <p class="body-zh">做法和第 3 步一樣。在 Layers 點 <b>Button / Draft</b>，數字照下表：</p>
+      <table class="tb">
+        <tr><th>欄位</th><th>接上</th></tr>
+        <tr><td>Padding 左邊那一格（左右）</td><td><b>16</b></td></tr>
+        <tr><td>Padding 右邊那一格（上下）</td><td><b>12</b></td></tr>
+        <tr><td>Gap</td><td><b>8</b></td></tr>
+      </table>
+      <p class="see">做完會看到：三格都有淺灰色小框。Gap 從 10 變成 8，按鈕看起來沒有變，還是 322 × 48。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按鈕三格接上變數；Gap 10 改成 8 就是前面檢查規則時決定的那一個。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b21 CH03-L3#b22 CH03-L3#b23">
+  <div class="frame">
+    <div class="kicker">第 3 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">5</span>新增「間距與排列」，寫第 1 行</h2>
+    <div class="body">
+      <p class="body-zh">做法和第二章新增「格線與版面」一樣。這一章會在這一區寫四行，一節寫一行，所以一次加長到 1980，把四行的位置留好。</p>
+      <ol class="pts">
+        <li>在 Layers 點 <b>Rules</b>，把 <b>H</b> 從 1720 改成 <b>1980</b>，按 Enter。</li>
+        <li>按 <b>Shift+2</b>，看到規則表最下面的空白。</li>
+        <li>在「格線與版面」那一區下面，打小標題，照下表設定。</li>
+        <li>在小標題下面打第 1 行，照下表設定。</li>
+      </ol>
+      <table class="tb">
+        <tr><th>字</th><th>樣式、顏色</th><th>Resizing、寬</th><th>位置</th></tr>
+        <tr><td>小標題</td><td>Section title、Text</td><td>不用改</td><td>X 32、Y 1704</td></tr>
+        <tr><td>第 1 行</td><td>Body、Text</td><td>Auto height、W 536</td><td>X 32、Y 1740</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先加長規則表，再放小標題和第 1 行；表格裡的樣式、寬、位置逐格對。</p>
+    <p><b>對應講義</b>：寫進規則表，說明與第 5 步的清單、表格。</p>
+    <p><b>接下一張</b>：要貼的兩段字與做完的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b23">
+  <div class="frame">
+    <div class="kicker">第 3 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">5</span>小標題與第 1 行</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="cap">小標題</p>
+        <div class="copy">間距與排列</div>
+        <p class="cap">第 1 行</p>
+        <div class="copy">間距　只用 Space 4／8／12／16／24／32／48｜卡片內距 16｜登入卡片相鄰內容 16｜按鈕左右 16、上下 12</div>
+        <p class="see">做完會看到：「格線與版面」下面多了小標題「間距與排列」，和上面的小標題一樣大；下面一行間距規則，折成兩行。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L3-5-間距與排列.png" alt="規則表最下面：格線與版面的五行下面，新的小標題間距與排列，下面一行間距規則，折成兩行"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩段字照複製框貼；第 1 行把這一節的規則和前兩節的數字寫在一起。</p>
+    <p><b>對應講義</b>：第 5 步的兩個複製框、圖與做完會看到。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b24 CH03-L3#b25 CH03-L3#b26 CH03-L3#b27 CH03-L3#b28 CH03-L3#b29">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>變數視窗裡有 Layout 這一組，裡面 Space 底下七個：4、8、12、16、24、32、48。</li>
+        <li>Login / Card 的 Gap、Padding 都是有小框的 16；Button / Draft 的 Padding 是 16 和 12、Gap 是 8，都有小框。</li>
+        <li>Rules 的 H 是 1980，最下面有「間距與排列」和第 1 行。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>變數名字變成 Space/Space/8</td><td>在 Space 這一組裡又打了一次 Space/。雙擊那個變數的名字，只打數字 8，按 Enter。</td></tr>
+        <tr><td>Padding 格子右邊找不到小圖示</td><td>小圖示只有滑鼠停在格子上時才出現。停一下，再往格子右邊找。</td></tr>
+        <tr><td>接上變數後，數字變了</td><td>接錯變數了。點那一格的小框，在清單重新選對的數字。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；常見問題多半是名字重複打 Space/ 或接錯變數。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L3#b30 CH03-L3#b31 CH03-L3#b32">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>為什麼間距只從 4、8、12、16、24、32、48 裡挑，不用 15、18 這種數字？</li>
+        <li>按鈕的間距從 10 改成 8，畫面為什麼沒有變？為什麼還是要改？</li>
+        <li>把內距接上 Space/16，和直接填 16，差在哪裡？</li>
+      </ol>
+    </div>
+    <p class="next">卡片按下 Shift+A 時，Figma 替你決定了很多事：卡片的高度是 Hug、說明和提示也跟著內容長高。第 4 節要看懂高度這一半：故意把卡片的高度改成固定，看長句出現時畫面壞成什麼樣，再把它修回來。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 4 節，看懂高度。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH03-L4 ===== -->
+<section class="slide dark hero divider" data-source="CH03-L4#b01 CH03-L4#b02 CH03-L4#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章｜第 4 節</div>
+    <h1 class="h-hero">高度跟著內容</h1>
+    <p class="lead">這一節管高度：先看懂 Figma 設了什麼，再故意把卡片的高度改成固定，看說明變長、提示刪掉時畫面壞成什麼樣，最後修回來，並在規則表寫下第 2 行。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節按下 Shift+A 時，Figma 已經替卡片和字設好了高度，所以學員還沒看過長句出問題；之後一定會遇到排壞的畫面，可能是自己改到，也可能是別人交來的檔案。</p>
+    <p><b>對應講義</b>：第 4 節的標題與導言。</p>
+    <p><b>接下一張</b>：為什麼要先弄壞一次。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b04 CH03-L4#b05 CH03-L4#b06 CH03-L4#b07">
+  <div class="frame">
+    <div class="kicker">第 4 節｜先弄壞一次，才知道怎麼修</div>
+    <h2 class="h-xl">像學開車時，故意急踩一次煞車</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts big">
+          <li>平常用不到，可是真的遇到時，你知道發生了什麼事，不會慌。</li>
+          <li>Shift+A 幫你設好了，長句測試一試就過，你反而不知道「過」靠的是哪一個設定。</li>
+          <li>下次打開一個長句會蓋到東西的檔案，就不知道從哪裡查起。</li>
+        </ul>
+        <p class="see">所以這一節要自己動手把它弄壞一次。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 4 節，你會：</div>
+        <ul class="pts">
+          <li>分得出高度「跟著內容」和「固定」的差別</li>
+          <li>知道要讓長句把東西往下推，卡片和裡面的字各要設成什麼</li>
+          <li>看到東西被切掉、或下面空出一塊時，知道去哪裡查、改哪一個設定</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；用學開車的例子說明為什麼要故意弄壞。</p>
+    <p><b>對應講義</b>：學完第 4 節，你會；先弄壞一次，才知道怎麼修。</p>
+    <p><b>接下一張</b>：長句要往下推，需要哪兩層配合。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b08 CH03-L4#b09 CH03-L4#b10 CH03-L4#b11">
+  <div class="frame">
+    <div class="kicker">第 4 節｜兩層都要跟著內容</div>
+    <h2 class="h-xl">字和卡片，兩層一起配合</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">裡面的字：Auto height</div>
+          <p class="body-zh">字寫到邊就換行，字的框跟著長高。第一章做長句測試時學過。Message 本來就是 Auto height；Hint 原本是 Auto width，第 2 節按下 Shift+A 時被改成了 Auto height。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">外面的卡片：Hug</div>
+          <p class="body-zh">卡片的高度等於裡面所有東西的高度，加上間距和上下內距。字長高了，卡片就跟著長高。</p>
+        </div>
+      </div>
+      <p class="see">第一章那時候，字已經是 Auto height，可是卡片的高度是固定的 160：字長高了，卡片不知道，字就蓋到下面的提示。這一章的卡片是 Hug，第二層也接上了。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：讓提示和按鈕往下排、卡片跟著長高，字和卡片兩層都要跟著內容；第一章只做到了字那一層。</p>
+    <p><b>對應講義</b>：兩層都要跟著內容，前三段。</p>
+    <p><b>接下一張</b>：和 Hug 相對的 Fixed，什麼時候適合。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b12">
+  <div class="frame">
+    <div class="kicker">第 4 節｜兩層都要跟著內容</div>
+    <h2 class="h-xl">固定不是錯的設定，要看那個東西是什麼</h2>
+    <div class="body">
+      <p class="body-zh">和 Hug 相對的是 <b>Fixed</b>，固定：填多少就是多少，裡面的東西變多變少都不管。</p>
+      <table class="tb">
+        <tr><th>東西</th><th>設定</th><th>為什麼</th></tr>
+        <tr><td>第 1 節的按鈕寬度</td><td>Fixed</td><td>不管字多長都維持 322。</td></tr>
+        <tr><td>Screen / Login 的高度</td><td>固定在 874</td><td>它代表一支手機的螢幕，不會因為內容多就變長。</td></tr>
+        <tr><td>卡片的高度</td><td>Hug</td><td>卡片是裝內容的，內容多長，它就該多高。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Fixed 和 Hug 各有適合的對象；判斷依據是那個東西在畫面上是什麼。</p>
+    <p><b>對應講義</b>：兩層都要跟著內容，和 Hug 相對的是 Fixed 那一段。</p>
+    <p><b>接下一張</b>：卡片改成固定高度後會出的兩種問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b13">
+  <div class="frame">
+    <div class="kicker">第 4 節｜兩層都要跟著內容</div>
+    <h2 class="h-xl">卡片改成固定高度，會出兩種問題</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">說明變長時</div>
+        <p class="body-zh">卡片不長高，提示和按鈕還是會被往下推，被推到卡片外面的部分就被切掉看不見。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">提示刪掉時</div>
+        <p class="body-zh">按鈕會往上補，可是卡片不變矮，下面空出一大塊。</p>
+      </div>
+    </div>
+    <p class="see">切掉看不見，是因為 Auto layout 區最下面的 <b>Clip content</b> 有勾：超出框的東西不顯示。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先預告等一下動手時會看到的兩種壞法，以及被切掉的原因是 Clip content。</p>
+    <p><b>對應講義</b>：兩層都要跟著內容，最後一段。</p>
+    <p><b>接下一張</b>：動手，先看 Figma 設了什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b14 CH03-L4#b15 CH03-L4#b16">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>先看 Figma 設了什麼</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">動手前先知道一件事</div>
+        <p class="body-zh">高度的選單和第 1 節改寬度的選單是同一種。點 H 那一格，右邊會出現小箭頭，選單裡有 <b>Fixed height</b>（固定）和 <b>Hug contents</b>（跟著內容）。</p>
+        <p class="cap">改成固定之後，這一小區的標題會從 Resizing 變成 Dimensions，這是正常的。</p>
+      </div>
+      <div>
+        <ol class="pts">
+          <li>在 Layers 點 <b>Login / Card</b>，看 Auto layout 區的 H。</li>
+          <li>點 <b>Message</b>，看右側 Layout 區 Resizing 的三個圖示。</li>
+        </ol>
+        <p class="see">做完會看到：卡片的 H 是 158，旁邊寫著 Hug。Message 的 Resizing 亮的是中間那一個 Auto height。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：動手前先確認兩層現在的設定：卡片 Hug、字 Auto height；也預告標題變成 Dimensions 不是錯。</p>
+    <p><b>對應講義</b>：動手／動手前先知道一件事、第 1 步。</p>
+    <p><b>接下一張</b>：把卡片的高度改成固定。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b17">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>把卡片的高度改成固定</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>在 Layers 點 <b>Login / Card</b>。</li>
+          <li>點 Auto layout 區的 H 那一格，再點右邊出現的小箭頭。</li>
+          <li>在選單點 <b>Fixed height (158)</b>。</li>
+        </ol>
+        <p class="see">做完會看到：H 旁邊的 Hug 不見了，只剩 158。卡片看起來沒變。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L4-1-高度選單.png" alt="H 的選單打開：Fixed height (158)、Hug contents（有勾）、Add min height、Add max height、Apply variable"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開始故意弄壞：卡片高度改成固定 158，此時畫面還看不出差別。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：刪掉提示，看下面空出一塊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b18">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>刪掉提示，看下面空出一塊，再加回來</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>在 Layers 點 <b>Hint</b>，按 Delete。</li>
+        <li>看卡片下面。</li>
+        <li>按 Cmd+Z（Windows 是 Ctrl+Z）一次，把提示加回來。</li>
+      </ol>
+      <p class="see">做完會看到：提示刪掉後，按鈕往上補了，可是卡片還是 158 高，按鈕下面空出一大塊。第 2 節刪提示時卡片會變成 120，現在不會了。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一種壞法：東西變少，卡片不變矮。和第 2 節同一個動作對照。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：換一句長句，看按鈕被切掉。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b19">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>換一句長句，看按鈕被切掉</h2>
+    <div class="body split img-r">
+      <div>
+        <ol class="pts">
+          <li>雙擊說明「登入後檢視待處理的任務。」，直到可以編輯。</li>
+          <li>按 Cmd+A 選取整段，貼上下面這句，按 Esc。</li>
+        </ol>
+        <div class="copy">密碼至少需要包含一個英文大寫字母與一個數字，請重新輸入後再按登入</div>
+        <p class="see">做完會看到：說明變成兩行，提示和按鈕被往下推；卡片還是 158 高，按鈕的下緣超出卡片，被切掉一截。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L4-2-固定高度長句.png" alt="卡片高度固定 158，說明變成兩行，提示和按鈕往下推，按鈕下緣被卡片切掉；右側 H 158，標題是 Dimensions"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第二種壞法：東西變長，卡片不長高，按鈕被切掉；圖上右側的標題已經變成 Dimensions。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：改回 Hug，把卡片修好。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b20 CH03-L4#b21">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span><span class="num">6</span>改回 Hug，再改回原本的句子</h2>
+    <div class="body split img-r">
+      <div>
+        <p class="h-md"><span class="num">5</span>改回 Hug</p>
+        <ul class="pts">
+          <li>在 Layers 點 <b>Login / Card</b>，點 H 那一格右邊的小箭頭，在選單點 <b>Hug contents</b>。</li>
+        </ul>
+        <p class="see">做完會看到：卡片長到 182，按鈕完整回到卡片裡，下面留 16。H 旁邊又寫著 Hug。</p>
+        <p class="h-md"><span class="num">6</span>說明改回原本的句子</p>
+        <ul class="pts">
+          <li>雙擊說明，按 Cmd+A，打回原本的句子，按 Esc。</li>
+        </ul>
+        <div class="copy">登入後檢視待處理的任務。</div>
+        <p class="see">做完會看到：說明回到一行，卡片自己縮回 158。</p>
+      </div>
+      <figure class="shot"><img src="assets/ch03/L4-3-改回Hug.png" alt="卡片改回 Hug，長到 182，說明兩行，提示和按鈕都完整在卡片裡；右側 H 182 Hug"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 5 步改回 Hug，卡片長到 182；第 6 步把說明改回原句，卡片自己縮回 158。</p>
+    <p><b>對應講義</b>：動手第 5、6 步。</p>
+    <p><b>接下一張</b>：把答案寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b22 CH03-L4#b23 CH03-L4#b24 CH03-L4#b25">
+  <div class="frame">
+    <div class="kicker">第 4 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">7</span>寫第 2 行：長句</h2>
+    <div class="body split">
+      <div>
+        <p class="body-zh">第一章「檢查紀錄」那一行不改，它記的是第一章當時發現的問題；答案寫在「間距與排列」第 2 行，而且要寫兩層：字和卡片。</p>
+        <ol class="pts">
+          <li>在 Layers 點 Rules 底下的「間距　只用 Space……」文字框，按 Shift+2。</li>
+          <li>在畫布上雙擊這段字，在第 1 行最後的「上下 12」右邊點一下。</li>
+          <li>按 <b>Enter</b>，貼上下面這一行，按 <b>Esc</b>。</li>
+        </ol>
+      </div>
+      <div>
+        <div class="copy">長句　文字 Auto height、卡片高度 Hug：說明變長時，提示和按鈕自己往下排</div>
+        <p class="see">做完會看到：「間距與排列」下面多了第 2 行「長句」。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一章那一行長句紀錄現在解決了；舊紀錄保留，答案寫在新的一區。加一行的做法和第二章最後幾節相同。</p>
+    <p><b>對應講義</b>：寫進規則表，說明與第 7 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b26 CH03-L4#b27 CH03-L4#b28 CH03-L4#b29 CH03-L4#b30 CH03-L4#b31">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>Login / Card 的 H 是 158 Hug；說明是「登入後檢視待處理的任務。」。</li>
+        <li>Layers 裡 Login / Card 底下還是 Message、Hint、Button / Draft 三個。</li>
+        <li>規則表「間距與排列」下面有兩行，第 2 行是「長句」。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>改回 Hug 之後，長句還是蓋到提示</td><td>字那一層沒有跟著長高。點 Message，在 Resizing 點中間的 Auto height。</td></tr>
+        <tr><td>按鈕被切掉的部分，拖到外面還是看不到</td><td>Clip content 有勾。不用拖，把卡片的高度改回 Hug contents 就好。</td></tr>
+        <tr><td>Cmd+Z 按太多次，Shift+A 被復原了</td><td>按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）往回重做，直到 Login / Card 前面又是上下疊著的圖示。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；第一個常見問題正好是兩層裡少了字那一層。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L4#b32 CH03-L4#b33 CH03-L4#b34">
+  <div class="frame">
+    <div class="kicker">第 4 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>要讓長句把提示和按鈕往下推，字和卡片各要設成什麼？只設其中一個會怎樣？</li>
+        <li>卡片改成固定高度後，說明變長和提示刪掉，各會出什麼問題？</li>
+        <li>什麼樣的東西適合固定高度？為什麼卡片不適合？</li>
+      </ol>
+    </div>
+    <p class="next">高度這一半看懂了。第 5 節換寬度：故意把說明改成固定寬度，看畫面拉寬時它不再跟著變，再修回來；最後做一張窄一點的卡片，看字會不會好好換行。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 5 節，看懂寬度。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH03-L5 ===== -->
+<section class="slide dark hero divider" data-source="CH03-L5#b01 CH03-L5#b02 CH03-L5#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章｜第 5 節</div>
+    <h1 class="h-hero">寬度跟著卡片</h1>
+    <p class="lead">先看懂 Fill 是什麼，再故意把說明改成固定寬度，拉寬畫面看它怎麼脫隊，修回來之後，把畫面改窄，看字會不會好好換行。最後在規則表寫第 3 行，也把第二章「按鈕待在中間」的決定改了什麼，交代清楚。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上一節看懂了高度，這一節換寬度；第 2 節按下 Shift+A 時，說明、提示、按鈕的寬度都被設成 Fill。</p>
+    <p><b>對應講義</b>：第 5 節的標題與導言。</p>
+    <p><b>接下一張</b>：同一個畫面裡，三種寬度都有。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b04 CH03-L5#b05 CH03-L5#b06 CH03-L5#b07 CH03-L5#b08">
+  <div class="frame">
+    <div class="kicker">第 5 節｜同一個畫面裡，三種寬度都有</div>
+    <h2 class="h-xl">聊天 App 最下面那一列</h2>
+    <div class="body split">
+      <div>
+        <table class="tb">
+          <tr><th>設定</th><th>像什麼</th><th>意思</th></tr>
+          <tr><td><b>Fill</b>（填滿外框）</td><td>輸入訊息的框</td><td>外框多寬，它就多寬，外框變寬它也變寬。</td></tr>
+          <tr><td><b>Fixed</b>（固定）</td><td>傳送按鈕</td><td>填多少就是多少，外框怎麼變都不動。</td></tr>
+          <tr><td><b>Hug</b>（跟著內容）</td><td>聊天泡泡</td><td>裡面的字多寬，它就多寬。</td></tr>
+        </table>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 5 節，你會：</div>
+        <ul class="pts">
+          <li>分得出寬度「跟著內容」「填滿外框」「固定」三種設定</li>
+          <li>看一個東西在畫面上的角色，決定它該用哪一種</li>
+          <li>用一寬一窄兩種寬度檢查卡片</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；再請學員想像聊天 App 最下面那一列：輸入框隨手機寬窄伸縮，傳送按鈕大小不變，泡泡隨字數變寬。三樣東西剛好對應三種寬度。</p>
+    <p><b>對應講義</b>：學完第 5 節，你會；同一個畫面裡，三種寬度都有，前三段。</p>
+    <p><b>接下一張</b>：登入卡片裡的東西該像哪一種。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b09">
+  <div class="frame">
+    <div class="kicker">第 5 節｜同一個畫面裡，三種寬度都有</div>
+    <h2 class="h-xl">外層聽畫面，裡面聽卡片</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>東西</th><th>設定</th><th>聽誰的</th></tr>
+        <tr><td>說明、提示、按鈕</td><td>Fill</td><td>從卡片的左內距排到右內距，卡片變寬它們就跟著變寬。</td></tr>
+        <tr><td>卡片</td><td>Fixed</td><td>字再多也不會把卡片撐寬；寬度照第二章的格線，由 Constraints 的 L + R 跟著畫面變。</td></tr>
+      </table>
+      <p class="see">外層的卡片聽畫面的，裡面的東西聽卡片的，一層接一層。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用角色判斷寬度設定：裡面的東西要跟著卡片，所以是 Fill；卡片自己是 Fixed，但仍照第二章跟著畫面變。</p>
+    <p><b>對應講義</b>：同一個畫面裡，三種寬度都有，登入卡片裡的說明、提示、按鈕該像哪一種那一段。</p>
+    <p><b>接下一張</b>：如果說明不是 Fill，會怎樣脫隊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b10">
+  <div class="frame">
+    <div class="kicker">第 5 節｜同一個畫面裡，三種寬度都有</div>
+    <h2 class="h-xl">說明改成 Fixed width，會怎麼脫隊</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>畫面拉寬時，卡片和提示、按鈕都變寬了，只有說明停在 322。</li>
+        <li>說明短的時候看不出來，換成長句才看得到：說明在比較窄的地方就換行，右邊空出一截，和下面的按鈕不再切齊。</li>
+      </ul>
+      <p class="see">這就是第二章最後遇到的問題，只是這次換成說明脫隊。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先預告等一下要故意做出的問題，並連回開場的第二個問題。</p>
+    <p><b>對應講義</b>：同一個畫面裡，三種寬度都有，最後一段。</p>
+    <p><b>接下一張</b>：按鈕從待在中間改成填滿。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b11 CH03-L5#b12 CH03-L5#b13">
+  <div class="frame">
+    <div class="kicker">第 5 節｜按鈕從「待在中間」改成「填滿」</div>
+    <h2 class="h-xl">第二章這樣定，第三章為什麼改了</h2>
+    <div class="body split">
+      <div class="card-box">
+        <div class="h-md">第二章第 8 節</div>
+        <p class="body-zh">按鈕選 Center：保持 322、待在卡片中間，並寫進規則表「格線與版面」第 5 行。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">這一章</div>
+        <p class="body-zh">按鈕變成 Fill，畫面變寬時和說明、提示一起變寬，大家切齊同一條線。原本 Center 的設定，在第 2 節按下 Shift+A 時就不見了。</p>
+      </div>
+    </div>
+    <ul class="pts">
+      <li>「格線與版面」第 5 行不改，它記的是第二章當時的決定和理由。</li>
+      <li>在「間距與排列」寫第 3 行時，把改了什麼寫進去。之後翻規則表的人，看到兩行就知道前後的變化。</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改決定時，舊紀錄保留、新紀錄寫明改了什麼；按鈕的 Center 在第 2 節按下 Shift+A 時就已經不見了。</p>
+    <p><b>對應講義</b>：按鈕從「待在中間」改成「填滿」。</p>
+    <p><b>接下一張</b>：一寬一窄都要檢查。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b14 CH03-L5#b15">
+  <div class="frame">
+    <div class="kicker">第 5 節｜一寬一窄都要檢查</div>
+    <h2 class="h-xl">手機也有比較窄的</h2>
+    <div class="body">
+      <p class="formula">第二章：402 → 440 → 402　　這一節再加：360</p>
+      <ul class="pts big">
+        <li>第二章的拉寬檢查只往寬的方向試。很多 Android 手機的寬是 360。</li>
+        <li>畫面變窄時，卡片也變窄，長一點的說明就要換行；換行之後，上一節的 Hug 會讓卡片長高。</li>
+      </ul>
+      <p class="see">所以窄的檢查一次試到兩件事：寬度有沒有跟著卡片，高度有沒有跟著內容。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：補上往窄的方向檢查；窄的檢查同時驗證這一節的寬度和上一節的高度。</p>
+    <p><b>對應講義</b>：一寬一窄都要檢查。</p>
+    <p><b>接下一張</b>：第 1 步，把說明改成固定寬度。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b16 CH03-L5#b17 CH03-L5#b18">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>把說明改成固定寬度</h2>
+    <div class="body">
+      <div class="split">
+        <div>
+          <p class="cap">文字的寬度設定在右側 Layout 區的第二個 Resizing，W 那一格旁邊寫著 Fill、Fixed 或 Hug。</p>
+          <ol class="pts">
+            <li>在 Layers 點 <b>Message</b>，看 W 旁邊寫的是 Fill。</li>
+            <li>點 W 那一格，再點右邊的小箭頭。</li>
+            <li>在選單點 <b>Fixed width (322)</b>。</li>
+          </ol>
+        </div>
+        <p class="see">做完會看到：W 旁邊的 Fill 不見了，只剩 322。畫面看起來沒變。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L5-1-寬度選單.png" alt="Message 的 W 選單打開：Fixed width (322)、Hug contents、Fill container（有勾）"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：動手前先知道寬度選單在哪裡；改成 Fixed width，畫面還看不出差別。</p>
+    <p><b>對應講義</b>：動手／動手前先知道一件事、第 1 步。</p>
+    <p><b>接下一張</b>：換長句，拉寬畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b19">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>換長句，拉寬畫面</h2>
+    <div class="body">
+      <div class="split">
+        <div>
+          <ol class="pts">
+            <li>雙擊說明，按 Cmd+A，貼上下面這句，按 Esc。</li>
+            <li>在 Layers 點 <b>Screen / Login</b>，W 填 <b>440</b>，按 Enter。</li>
+            <li>在 Layers 點 <b>Message</b>，看畫面和 W。</li>
+          </ol>
+          <div class="copy">密碼至少需要包含一個英文大寫字母與一個數字，請重新輸入後再按登入</div>
+        </div>
+        <p class="see">做完會看到：卡片變寬了，按鈕也變寬；說明的框還是 322，在比按鈕右邊早的地方就換行，右邊空出一截。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L5-2-固定寬拉寬.png" alt="畫面寬 440：卡片和按鈕變寬，說明還是 322 寬，在比按鈕早的地方換行，右邊空出一截"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：親眼看說明脫隊：只有它停在 322，和按鈕的右邊不再切齊。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：改回 Fill。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b20">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>改回 Fill</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>Message 還選著，點 W 那一格，再點右邊的小箭頭。</li>
+        <li>在選單點 <b>Fill container</b>。</li>
+      </ol>
+      <p class="see">做完會看到：說明的框變成 360，和提示、按鈕一樣寬，三個的左右兩邊都切齊。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改回 Fill，說明重新跟著卡片；畫面還在 440，所以三個都是 360 寬。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：改窄到 360，看換行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b21">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>改窄到 360，看換行</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 點 <b>Screen / Login</b>，W 填 <b>360</b>，按 Enter。</li>
+          <li>點 <b>Login / Card</b>，看 W 和 H。</li>
+        </ol>
+        <p class="see">做完會看到：卡片變成 312 寬，說明、提示、按鈕都是 280；長句換成兩行，提示和按鈕往下排，卡片長到 182。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L5-3-窄版360.png" alt="畫面寬 360：卡片 312，說明換成兩行，提示和按鈕往下排，卡片高 182 Hug"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：窄的檢查一次確認兩件事：寬度跟著卡片變成 280，高度跟著內容長到 182。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：改回原本的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b22">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>改回原本的樣子</h2>
+    <div class="body split">
+      <ol class="pts big">
+        <li>雙擊說明，按 Cmd+A，打回原本的句子，按 Esc。</li>
+        <li>點 <b>Screen / Login</b>，W 填 <b>402</b>，按 Enter。</li>
+      </ol>
+      <div>
+        <div class="copy">登入後檢視待處理的任務。</div>
+        <p class="see">做完會看到：卡片回到 354 × 158，說明、提示、按鈕都是 322，按鈕的 X 是 16。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：說明和畫面寬度都要改回來，用卡片尺寸和按鈕 X 確認。</p>
+    <p><b>對應講義</b>：動手第 5 步。</p>
+    <p><b>接下一張</b>：寫進規則表第 3 行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b23 CH03-L5#b24">
+  <div class="frame">
+    <div class="kicker">第 5 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">6</span>寫第 3 行：寬度</h2>
+    <div class="body split">
+      <div>
+        <p class="body-zh">做法和上一節一樣，接在第 2 行最後的「往下排」後面。</p>
+        <ol class="pts">
+          <li>在 Layers 點 Rules 底下的「間距　只用 Space……」文字框，按 Shift+2。</li>
+          <li>雙擊這段字，在第 2 行最後點一下，按 <b>Enter</b>。</li>
+          <li>貼上下面這一行，按 <b>Esc</b>。</li>
+        </ol>
+      </div>
+      <div>
+        <div class="copy">寬度　說明、提示、按鈕 Fill：402 → 440 → 402 一起變寬，360 換行正常；按鈕改成填滿卡片，和說明切齊同一條線，不再需要 Center</div>
+        <p class="see">做完會看到：「間距與排列」下面有三行，第 3 行是「寬度」。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 3 行同時記下檢查過的寬度，以及按鈕不再需要 Center 的理由。</p>
+    <p><b>對應講義</b>：寫進規則表，第 6 步。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b25 CH03-L5#b26 CH03-L5#b27 CH03-L5#b28 CH03-L5#b29">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>Screen / Login 的 W 是 402；Login / Card 是 354 × 158。</li>
+        <li>Message、Hint、Button / Draft 的 W 旁邊都寫著 Fill，寬 322。</li>
+        <li>規則表「間距與排列」下面有三行，第 3 行是「寬度」；「格線與版面」第 5 行沒有改。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>選單裡找不到 Fill container</td><td>Fill 只有在隊伍裡的東西才有；確認 Layers 裡選的是 Login / Card 底下的 Message。</td></tr>
+        <tr><td>改回 402 後，卡片的寬度不是 354</td><td>點 Login / Card，W 選 Fixed width，填 354；Constraints 水平要是 L + R。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查，特別確認舊的第 5 行沒被改；常見問題是選錯對象和卡片寬度被改掉。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題與下一節預告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L5#b30 CH03-L5#b31 CH03-L5#b32">
+  <div class="frame">
+    <div class="kicker">第 5 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>聊天 App 最下面的輸入框、傳送按鈕、聊天泡泡，各是哪一種寬度？</li>
+        <li>卡片是 Fixed，裡面的說明是 Fill，畫面變寬時，兩個各聽誰的？</li>
+        <li>為什麼除了拉寬到 440，還要改窄到 360 檢查一次？</li>
+      </ol>
+    </div>
+    <p class="next">登入卡片裡的東西一個接一個排，彼此一樣遠，不用分組。第 6 節換到桌面畫面的清單卡，卡片裡要再包一組，讓標題和說明靠在一起，和下面的期限分開。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後、接下來。</p>
+    <p><b>接下一張</b>：進入第 6 節，卡片裡再包一組。</p>
+  </aside>
+</section>
+
+
+<!-- ===== CH03-L6 ===== -->
+<section class="slide dark hero divider" data-source="CH03-L6#b01 CH03-L6#b02 CH03-L6#b03">
+  <div class="frame center-v">
+    <div class="kicker">第三章｜第 6 節</div>
+    <h1 class="h-hero">卡片裡再包一組</h1>
+    <p class="lead">換到桌面畫面的清單卡，在標題下面加一行說明，讓標題和說明靠成一組，和下面的期限分開。要做到這件事，卡片裡得再包一層隊伍。</p>
+    <p class="meta-row">第三章的最後一節。最後在規則表寫第 4 行。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：登入卡片裡的東西彼此一樣遠；很多卡片裡的東西不是每一樣都一樣遠，有些要靠在一起，有些要分開一點。</p>
+    <p><b>對應講義</b>：第 6 節的標題與導言。</p>
+    <p><b>接下一張</b>：靠得近，看起來就是一組。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b04 CH03-L6#b05 CH03-L6#b06 CH03-L6#b07">
+  <div class="frame">
+    <div class="kicker">第 6 節｜靠得近，看起來就是一組</div>
+    <h2 class="h-xl">間距在告訴人，哪些東西是一起的</h2>
+    <div class="body split">
+      <div>
+        <ul class="pts">
+          <li>通訊錄：名字和電話靠得很近，下一個人離得比較遠。不用看分隔線，也知道哪個電話是誰的。</li>
+          <li>商品卡：商品名稱和價格貼在一起，和下面的「加入購物車」按鈕隔開一點。</li>
+          <li>表單：「電子郵件」這幾個字一定緊貼著它的輸入框，不然分不出它是哪一格的名字。</li>
+        </ul>
+        <p class="see"><b>靠得近的東西，看起來就是一組。</b>所以間距不只是「留白好看」。</p>
+      </div>
+      <div class="card-box">
+        <div class="h-md">學完第 6 節，你會：</div>
+        <ul class="pts">
+          <li>用間距的遠近，讓人一眼看出哪些東西是一組</li>
+          <li>知道一條隊伍只能有一種間距，要分組時就在裡面再包一層</li>
+          <li>照「先包組、再包卡片」的順序做出兩層 Auto layout</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說學習目標；三個日常例子都靠同一件事：人看畫面時，會先把距離近的東西歸在一起，再去讀裡面寫什麼。</p>
+    <p><b>對應講義</b>：學完第 6 節，你會；靠得近，看起來就是一組。</p>
+    <p><b>接下一張</b>：這件事在 UX 裡叫接近原則。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b08">
+  <div class="frame">
+    <div class="kicker">第 6 節｜UX 常識</div>
+    <h2 class="h-xl">接近原則</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>心理學家很早就觀察到，人看東西時會自動把距離近的歸成一組，這叫完形心理學（Gestalt）的「接近原則」。</li>
+        <li>使用者經驗研究機構 Nielsen Norman Group 也用它說明介面設計：同一組的東西放近一點，不同組之間的空白要明顯比組內大，人才分得出來。</li>
+      </ul>
+      <p class="warn">如果組內和組間的距離差不多，畫面看起來就是一串沒有分組的東西。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接近原則的出處與在介面設計上的用法；重點是組間要明顯比組內大。</p>
+    <p><b>對應講義</b>：UX 常識：接近原則。</p>
+    <p><b>接下一張</b>：清單卡要分成哪兩組。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b09 CH03-L6#b10">
+  <div class="frame">
+    <div class="kicker">第 6 節｜清單卡要分成兩組</div>
+    <h2 class="h-xl">標題下面多一行短短的說明</h2>
+    <div class="body">
+      <p class="formula">匯出設計稿、規格說明與切圖</p>
+      <ul class="pts big">
+        <li>第二章說過，清單裡的每一件只放幾個短短的字，認得出是哪一件就好，所以清單卡只放了標題和期限。</li>
+        <li>多一行說明和這個原則不衝突：很多信箱會在主旨下面多一行灰色的內文開頭，讓你不用點開就大概知道是什麼事，它還是短短一行。</li>
+        <li>說明也只寫一行，完整的內容還是放在下面的詳情卡。</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先回答學員可能的疑問：第二章說清單只放短字，為什麼現在多一行？用信箱的內文預覽說明。</p>
+    <p><b>對應講義</b>：清單卡要分成兩組，第一段。</p>
+    <p><b>接下一張</b>：三段字的關係不一樣遠。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b11 CH03-L6#b12">
+  <div class="frame">
+    <div class="kicker">第 6 節｜清單卡要分成兩組</div>
+    <h2 class="h-xl">組內 4，組外 12</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">標題和說明：做什麼</div>
+          <p class="body-zh">要靠在一起，之間留 4。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">期限：什麼時候</div>
+          <p class="body-zh">要和上面分開一點，這一組和期限之間留 12。</p>
+        </div>
+      </div>
+      <ul class="pts">
+        <li>登入卡片的說明、提示、按鈕，是一步一步要讀、要按的三樣東西，彼此分開一點比較好讀，所以是 16。</li>
+        <li>清單卡是一件工作的資訊，要一眼看完，所以整張卡片排得比較緊，用 12；再用 4 把標題和說明綁成一組。</li>
+      </ul>
+      <p class="see">重點不在 12 還是 16，而在同一張卡片裡，組內要明顯比組外近。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照範例的數字說明分組；再說明清單卡為什麼和規則表第 1 行的登入卡片 16 不一樣。</p>
+    <p><b>對應講義</b>：清單卡要分成兩組，後兩段。</p>
+    <p><b>接下一張</b>：問題來了：一條隊伍只有一種間距。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b13 CH03-L6#b14 CH03-L6#b15">
+  <div class="frame">
+    <div class="kicker">第 6 節｜一條隊伍只有一種間距</div>
+    <h2 class="h-xl">直接把清單卡按 Shift+A，分組就不見了</h2>
+    <div class="body">
+      <div class="split">
+        <ul class="pts">
+          <li>一條隊伍只有一個 Gap，每兩個之間都一樣遠。</li>
+          <li>三段字排成一條隊伍，Figma 只能挑一個數字給全部。</li>
+        </ul>
+        <p class="see">下圖是先按卡片的樣子：Gap 變成了 8，標題和說明之間、說明和期限之間變成一樣遠。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L6-0-先包卡片.png" alt="清單卡直接按 Shift+A：三段字間距都一樣，Gap 8，標題、說明、期限看不出分組"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先看錯誤的做法長什麼樣：一個 Gap 給三段字，組內和組外一樣遠。</p>
+    <p><b>對應講義</b>：一條隊伍只有一種間距，第一段與先包卡片的圖。</p>
+    <p><b>接下一張</b>：解法：在卡片裡再包一層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b16">
+  <div class="frame">
+    <div class="kicker">第 6 節｜一條隊伍只有一種間距</div>
+    <h2 class="h-xl">大隊伍裡有小隊伍：Auto layout 的階層</h2>
+    <div class="body">
+      <div class="split">
+        <div class="card-box">
+          <div class="h-md">小隊伍：標題和說明</div>
+          <p class="body-zh">間距 4。</p>
+        </div>
+        <div class="card-box">
+          <div class="h-md">大隊伍：整張卡片</div>
+          <p class="body-zh">只有兩個成員：「標題和說明那一組」和期限，間距 12。</p>
+        </div>
+      </div>
+      <ul class="pts">
+        <li>登入卡片已經有一點這個樣子：卡片的隊伍裡，按鈕自己是一條小隊伍。</li>
+        <li>不同的是包的理由：按鈕包住一段字，是為了讓字待在中間；清單卡包住標題和說明，是為了分組。</li>
+      </ul>
+      <p class="see">順序很重要：<b>先包裡面的組，再包外面的卡片</b>。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩層隊伍的結構，以及和登入按鈕那一層的差別；強調先包組再包卡片。</p>
+    <p><b>對應講義</b>：一條隊伍只有一種間距，解法那一段。</p>
+    <p><b>接下一張</b>：還有一件事：卡片的寬度。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b17">
+  <div class="frame">
+    <div class="kicker">第 6 節｜一條隊伍只有一種間距</div>
+    <h2 class="h-xl">寬度是格線決定的，不讓字決定</h2>
+    <div class="body">
+      <ul class="pts big">
+        <li>卡片按下 Shift+A 時，Figma 會量裡面最寬的字，把卡片的寬度設成「最寬的字＋左右內距」。</li>
+      </ul>
+      <p class="formula">說明 182 + 16 × 2 = 214</p>
+      <ul class="pts big">
+        <li>清單卡在第二章是跨 4 欄的 384，所以要把寬度改回 384。</li>
+      </ul>
+      <p class="see">這和第 1 節按鈕要先固定寬度是同一件事。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：預告第 3 步會看到卡片縮窄，並連回第 1 節固定按鈕寬度的理由。</p>
+    <p><b>對應講義</b>：一條隊伍只有一種間距，最後一段。</p>
+    <p><b>接下一張</b>：動手前先知道兩件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b18 CH03-L6#b19 CH03-L6#b20">
+  <div class="frame">
+    <div class="kicker">第 6 節｜動手</div>
+    <h2 class="h-xl">動手前先知道兩件事</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>事項</th><th>重點</th></tr>
+        <tr><td><b>用的都是學過的方法</b></td><td>放字、套樣式和顏色是第二章第 6 節的做法；按 Shift+A、改寬度是第 1、2 節；接上變數是第 3 節。下面只列這一次的名字和數字。</td></tr>
+        <tr><td><b>Info</b></td><td>標題和說明包好的那一組，Figma 會叫它 Frame 1，改名成 Info（資訊）。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節沒有新操作，都是前面學過的；只有新的名字 Info。</p>
+    <p><b>對應講義</b>：動手／動手前先知道兩件事。</p>
+    <p><b>接下一張</b>：第 1 步，加上說明。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b21">
+  <div class="frame">
+    <div class="kicker">第 6 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>加上說明，期限往下移</h2>
+    <div class="body">
+      <div class="split">
+        <div>
+          <ol class="pts">
+            <li>在 Layers 點 <b>Desktop / Main</b>，按 Shift+2。</li>
+            <li>在清單卡裡放一段字：樣式 <b>Supporting</b>、顏色 <b>Muted</b>，位置 <b>X 16、Y 44</b>，名字改成 <b>Description</b>。</li>
+            <li>在 Layers 點 <b>Due</b>，Y 改成 <b>78</b>。</li>
+          </ol>
+        </div>
+        <div>
+          <div class="copy">匯出設計稿、規格說明與切圖</div>
+          <div class="copy">Description</div>
+          <p class="see">做完會看到：標題下面多了一行灰色的說明，期限往下移；Layers 裡清單卡底下多了 Description。</p>
+        </div>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L6-1-加上說明.png" alt="清單卡：整理交付包，下面一行灰字匯出設計稿、規格說明與切圖，再下面隔開一點是期限"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先把說明放進清單卡，期限往下移；包成隊伍是下一步的事。</p>
+    <p><b>對應講義</b>：動手第 1 步。</p>
+    <p><b>接下一張</b>：先把標題和說明包成一組。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b22">
+  <div class="frame">
+    <div class="kicker">第 6 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>先把標題和說明包成一組</h2>
+    <div class="body">
+      <div class="split">
+        <div>
+          <ol class="pts">
+            <li>在 Layers 點 <b>Task</b>，按住 Shift，再點 <b>Description</b>。</li>
+            <li>按 <b>Shift+A</b>。</li>
+            <li>雙擊新出現的 <b>Frame 1</b>，改名成 <b>Info</b>，按 Enter。</li>
+          </ol>
+          <div class="copy">Info</div>
+        </div>
+        <p class="see">做完會看到：① Layers 裡多了一個上下疊著圖示的框，Task 和 Description 在它底下；② 它的 W 是 182；③ Gap 是 4，Padding 是 0。畫面看起來沒變。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L6-2-包成一組.png" alt="Task 和 Description 包成一個新的框，Layers 裡是上下疊著的圖示；右側 W 182、Gap 4、Padding 0"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先包裡面的組；Gap 是 4，就是標題和說明之間要留的距離。</p>
+    <p><b>對應講義</b>：動手第 2 步。</p>
+    <p><b>接下一張</b>：再把整張卡片變成隊伍。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b23">
+  <div class="frame">
+    <div class="kicker">第 6 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>再把整張卡片變成隊伍，寬度改回 384</h2>
+    <div class="body">
+      <div class="split">
+        <ol class="pts">
+          <li>在 Layers 點 <b>Reference / List Card</b>。</li>
+          <li>按 <b>Shift+A</b>。</li>
+          <li>看卡片變窄了：在 Auto layout 區的 W 填 <b>384</b>，按 Enter。</li>
+        </ol>
+        <p class="see">做完會看到：按下 Shift+A 時，卡片縮成 214 寬，Gap 是 12、Padding 是 16；W 改成 384 之後，高度從 120 變成 116 Hug。點 Info 和 Due，W 旁邊都寫著 Fill，寬 352。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L6-3-卡片縮成214.png" alt="清單卡按 Shift+A 後縮成 214 寬；右側 W 214、Gap 12、Padding 16"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：再包外面的卡片；縮成 214 是前面預告過的，改回跨 4 欄的 384。</p>
+    <p><b>對應講義</b>：動手第 3 步。</p>
+    <p><b>接下一張</b>：接上變數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b24">
+  <div class="frame">
+    <div class="kicker">第 6 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>接上變數</h2>
+    <div class="body">
+      <table class="tb">
+        <tr><th>對象</th><th>欄位</th><th>接上</th></tr>
+        <tr><td>清單卡</td><td>Padding 兩格</td><td><b>16</b></td></tr>
+        <tr><td>清單卡</td><td>Gap</td><td><b>12</b></td></tr>
+        <tr><td>Info</td><td>Gap</td><td><b>4</b></td></tr>
+      </table>
+      <p class="see">做完會看到：四格數字外面都有淺灰色小框，數字和畫面都沒變。</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照第 3 節的做法接上變數：清單卡 16 和 12，Info 4；數字和畫面都不會變。</p>
+    <p><b>對應講義</b>：動手第 4 步。</p>
+    <p><b>接下一張</b>：換一個長標題試試。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b25">
+  <div class="frame">
+    <div class="kicker">第 6 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>換一個長標題試試，再改回來</h2>
+    <div class="body">
+      <div class="split">
+        <div>
+          <ol class="pts">
+            <li>雙擊標題「整理交付包」直到可以編輯，按 Cmd+A，貼上下面這句，按 Esc。</li>
+            <li>點清單卡，看 H。</li>
+            <li>雙擊標題，按 Cmd+A，打回「整理交付包」，按 Esc。</li>
+          </ol>
+          <div class="copy">整理交付包：匯出這週改好的登入畫面、規則表與桌面畫面</div>
+        </div>
+        <p class="see">做完會看到：標題換成兩行，說明緊跟在下面，期限往下排；卡片從 116 長到 140。改回之後回到 116。</p>
+      </div>
+      <figure class="shot wide"><img src="assets/ch03/L6-4-長標題.png" alt="標題變成兩行，說明和期限往下排，標題和說明仍然靠在一起，卡片 384 × 140 Hug"></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：長標題時，兩層隊伍一起運作：說明仍緊跟標題，卡片跟著長高。</p>
+    <p><b>對應講義</b>：動手第 5 步。</p>
+    <p><b>接下一張</b>：寫規則表第 4 行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b26">
+  <div class="frame">
+    <div class="kicker">第 6 節｜寫進規則表</div>
+    <h2 class="h-xl"><span class="num">6</span>寫第 4 行：清單卡</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>在 Layers 點 Rules 底下的「間距　只用 Space……」文字框，按 Shift+2。</li>
+        <li>雙擊這段字，在第 3 行最後點一下，按 <b>Enter</b>。</li>
+        <li>貼上下面這一行，按 <b>Esc</b>。</li>
+      </ol>
+      <div>
+        <div class="copy">清單卡　標題和說明一組（間距 4），這一組和期限之間 12：組內比組外近；卡片高度 Hug</div>
+        <p class="see">做完會看到：「間距與排列」下面有四行，第 4 行是「清單卡」。</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 4 行把分組的數字和理由寫在一起；「間距與排列」四行到這裡寫完。</p>
+    <p><b>對應講義</b>：動手第 6 步。</p>
+    <p><b>接下一張</b>：完成後的清單卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b27 CH03-L6#b28">
+  <div class="frame">
+    <div class="kicker">第 6 節｜完成</div>
+    <h2 class="h-xl">兩層 Auto layout 的清單卡</h2>
+    <div class="body">
+      <figure class="shot wide"><img src="assets/ch03/L6-5-兩層完成.png" alt="完成後：Layers 裡清單卡底下是 Info（裡面 Task、Description）和 Due；畫布上標題和說明靠成一組，期限分開"><figcaption>完成後的清單卡：外層是卡片的隊伍（Info、Due，間距 12），Info 裡是標題和說明的小隊伍（間距 4）。</figcaption></figure>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照 Layers 與畫布，指出外層與內層兩條隊伍各自的成員和間距。</p>
+    <p><b>對應講義</b>：完成後的清單卡圖與圖說。</p>
+    <p><b>接下一張</b>：做完之後的檢查與常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b29 CH03-L6#b30 CH03-L6#b31 CH03-L6#b32 CH03-L6#b33 CH03-L6#b34">
+  <div class="frame">
+    <div class="kicker">第 6 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒・常見問題</h2>
+    <div class="body split">
+      <ol class="pts">
+        <li>Reference / List Card 底下依序是 Info、Due；Info 底下是 Task、Description。卡片和 Info 前面都是上下疊著的圖示。</li>
+        <li>清單卡 W 384、H 116 Hug，Padding 16、Gap 12；Info 的 W 是 Fill、H 是 Hug，Gap 是 4。</li>
+        <li>規則表「間距與排列」下面有四行，第 4 行是「清單卡」。</li>
+      </ol>
+      <table class="tb small">
+        <tr><th>狀況</th><th>怎麼辦</th></tr>
+        <tr><td>三段字的間距都一樣，看不出分組</td><td>先按了卡片的 Shift+A。按 Cmd+Z 復原到按卡片之前，先做第 2 步，再做第 3 步。</td></tr>
+        <tr><td>按 Shift+A 後，Info 不在清單卡裡，跑到外面</td><td>選的時候混到了清單卡以外的東西。按 Cmd+Z 復原，在 Layers 只點 Task，再按住 Shift 點 Description。</td></tr>
+        <tr><td>長標題時，說明蓋到標題</td><td>Info 的高度被改成固定了。點 Info，H 選 Hug contents。這是第 4 節的做法。</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三項檢查；第一個常見問題就是順序做反了。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒、常見問題。</p>
+    <p><b>接下一張</b>：讀完之後的三題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH03-L6#b35">
+  <div class="frame">
+    <div class="kicker">第 6 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，用自己的話回答</h2>
+    <div class="body">
+      <ol class="pts big">
+        <li>為什麼清單卡要在裡面再包一層，不能直接把整張卡片按 Shift+A？</li>
+        <li>標題和說明之間 4、這一組和期限之間 12，這兩個數字在告訴看的人什麼？</li>
+        <li>卡片按下 Shift+A 後寬度變成 214，為什麼要改回 384？</li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查；答不出來的回到那一段再讀。</p>
+    <p><b>對應講義</b>：讀完之後。</p>
+    <p><b>接下一張</b>：第三章完成。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero" data-source="CH03-L6#b36 CH03-L6#b37 CH03-L6#b38 CH03-L6#b39 CH03-L6#b40 CH03-L6#b41">
+  <div class="frame center-v">
+    <div class="kicker">第三章完成</div>
+    <h2 class="h-xl">卡片裡的東西，排成了隊伍</h2>
+    <ul class="pts big done-list">
+      <li>Auto layout 的登入按鈕和登入卡片，長句、增刪、拉寬、改窄都檢查過。</li>
+      <li>變數 Layout 這一組，七個間距 Space/4～Space/48，接在卡片和按鈕上。</li>
+      <li>桌面畫面的清單卡，卡片裡包一組標題和說明，兩層 Auto layout。</li>
+      <li>規則表最下面的「間距與排列」，四行寫著這一章的數字和理由。</li>
+    </ul>
+    <p class="lead">下一章把按鈕和卡片變成「元件」：改一次，用到它的地方全部跟著改；也會加上圓角和陰影的規則。</p>
+    <p><a class="btn" href="https://www.figma.com/design/s9pTxhORBJFyX9dswdsw8K/" target="_blank" rel="noopener">打開第三章範例對照</a></p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回到開場的兩個問題：長句會蓋到提示，畫面拉寬時按鈕和說明不再切齊。原因都是卡片裡的東西各自擺；現在按鈕字自己待在中間，卡片高度跟著內容，寬度跟著卡片，間距只用幾個固定的數字，並且用遠近分出組。</p>
+    <p><b>對應講義</b>：第三章完成。下一章的理由：之後會有很多張一樣的卡片、很多顆一樣的按鈕，一張一張改又會改到對不起來。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
