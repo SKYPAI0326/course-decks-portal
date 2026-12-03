@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<!-- 來源：CH06-R0 開場＋CH06-L1～L5 定稿（R0-開場 v4、L1-做一個能填字的元件 v2、L2-登入畫面換新樣子 v2、L3-填錯了還沒填完 v2、L4-勾選單選下拉開關怎麼選 v2、L5-新增任務表單 v1）。段落編號依 共學專案/工具/定稿檢查.py --編號。外殼（樣式、翻頁程式）沿用 ch04.html。第六章沒有目錄頁，封面章名取自開場標題（CH06-R0#b02），去掉「開場：」。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第六章｜讓人填、讓人選，填錯了也知道怎麼改｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 示意圖裡的截圖、並排兩張圖放在半邊欄時，限制在欄內 */
+  .demo figure img{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto}
+  .split .pair img{max-width:calc(50% - 1vw)}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排、兩張圖並排縮進欄內 */
+  figure.shot.wide img{max-height:52vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:30vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:52vh}
+  .callout + .callout{margin-top:1vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+  html.mobile-reader .pair.fit{grid-template-columns:1fr}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第六章｜讓人填、讓人選，填錯了也知道怎麼改<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH06-R0 開場＋L1～L5 定稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH06-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH06-R0#b01 CH06-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第六章｜讓人填、讓人選，填錯了也知道怎麼改</h1>
+    
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。第五章結束時，按鈕和標籤都能用選的，也換上了品牌色；第六章是第二個階段的第一章，做表單。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；第六章沒有目錄頁，章名取自開場標題。</p>
+    <p><b>接下一張</b>：從開場讀起。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH06-R0#b02 CH06-R0#b03 CH06-R0#b04">
+  <div class="frame center-v">
+    <div class="kicker">第六章</div>
+    <h1 class="h-hero">開場：讓人填、讓人選，填錯了也知道怎麼改</h1>
+    <p class="lead">第五章結束時，你的按鈕和標籤都能用選的，整份設計也換上了你的品牌色。可是到現在，畫面上還沒有一個地方，能讓人填字、讓人選。這一章做的，就是這些零件：填字的格子、勾選、單選、下拉、開關。也要決定：填錯了、還沒填完，畫面各長什麼樣子。</p><p class="meta-row">第二個階段「畫面零件」，從這一章開始，一共三章：第六章做表單，第七章做清單，第八章做回饋、彈窗和導覽。開場只要讀，不用改你的檔案。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：到現在畫面上還沒有能讓人填字、讓人選的地方。這一章做這些零件，也決定填錯了、還沒填完時畫面長什麼樣子。第二個階段畫面零件一共三章，這是第一章；開場只讀不動手。</p>
+    <p><b>對應講義</b>：開場的導言與第一段。</p>
+    <p><b>接下一張</b>：登入畫面，其實還不能登入。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b05 CH06-R0#b06 CH06-R0#b07 CH06-R0#b08 CH06-R0#b09 CH06-R0#b10">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">登入畫面，其實還不能登入</h2>
+    <div class="body"><ul class="pts big"><li>打開你的登入畫面看看。最上面是標題「登入工作室」，下面是一張白色卡片。</li><li>卡片裡有一段說明、一段提示、一顆「登入」按鈕。</li><li>少了最重要的東西：填帳號、填密碼的地方。</li></ul><p class="see">第一章第 12 節在規則表做過一個輸入框樣本。它是一個一般的框，不是元件：要變成填錯的紅框，只能自己一格一格改顏色。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：請學員打開自己的登入畫面：有標題、卡片、說明、提示、按鈕，就是沒有填帳號密碼的地方。第一章做過的輸入框樣本只是一般的框，不是元件。</p>
+    <p><b>對應講義</b>：故事／登入畫面，其實還不能登入，前四段。</p>
+    <p><b>接下一張</b>：登入，是第一個要讓人安心的地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b11 CH06-R0#b12 CH06-R0#b13 CH06-R0#b14">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">登入，是第一個要讓人安心的地方</h2>
+    <div class="body"><p class="body-zh">第一章開場說過好用的三把尺，其中一把是「做得安心：按下去知道有沒有成功」。登入，是成員打開 App 第一個要做的事，也是第一個要讓人安心的地方。</p><p class="body-zh">第一章第 12 節也提過，主管在訪談裡說：</p><div class="callout q">「登入失敗卻不知道原因最麻煩。至少要說資料不正確，讓人回去改。」<br><span class="cap">工作室主管，訪談</span></div><p class="see">登入失敗，又看不出為什麼，成員只好回群組問人。這就是主管最不想看到的事。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接回第一章的三把尺之一：做得安心。再帶出主管訪談的原話：登入失敗要說資料不正確，讓人回去改。</p>
+    <p><b>對應講義</b>：故事一段的三把尺、主管引言與引言後一段。</p>
+    <p><b>接下一張</b>：成品展示的登入畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b15 CH06-R0#b16 CH06-R0#b17 CH06-R0#b18 CH06-R0#b19 CH06-R0#b20 CH06-R0#b21 CH06-R0#b22">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">成品展示的登入畫面</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>① 每一格上面都有一行小字，寫著這一格要填什麼：帳號、密碼。字填進去之後，這行字還在。</li><li>② 密碼格的外框比帳號格深、比較粗。這是在告訴人：你現在正在填這一格。</li><li>③ 「記住我」可以勾，下次不用再登入。忘記密碼的人，旁邊就有一條路。</li><li>④ 兩顆按鈕都是第五章做的 Button。「登入」是主要按鈕，「用公司帳號登入」是次要按鈕，前面開了圖示。</li></ul><p class="see">上半部的綠色區塊，放 App 的圖示、名字和一句話，我們叫它品牌區。最上面的時間、電量，和背景的兩個圓，只是裝飾，這一章不做。</p></div><figure class="shot"><img src="assets/ch06/R0-1-DEMO登入畫面.png" alt="成品展示的登入畫面：上半部是綠色區塊，寫著 App 的名字「工作室任務」；下半部是白色的表單，① 帳號格、② 正在打字的密碼格、③ 記住我和忘記密碼、④ 登入和用公司帳號登入兩顆按鈕"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照圖上 ① 到 ④ 講：標籤一直在、正在填的那格外框比較深、記住我與忘記密碼、兩顆按鈕。上半部綠色區塊叫品牌區；時間、電量和兩個圓只是裝飾，不做。其他部分這一章做完都會有。</p>
+    <p><b>對應講義</b>：故事一段的成品展示圖與 ① 到 ④ 四段、品牌區一段。</p>
+    <p><b>接下一張</b>：你一定遇過：填了一整頁，只得到一行紅字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b23 CH06-R0#b24 CH06-R0#b25 CH06-R0#b26 CH06-R0#b27 CH06-R0#b28">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">你一定遇過：填了一整頁，只得到一行紅字</h2>
+    <div class="body"><ul class="pts big"><li>在網路上訂票、報名活動，填了一整頁資料，按下「送出」。</li><li>畫面跳回最上面，只有一行紅字：「資料有誤，請重新確認」。</li><li>哪一格錯了？沒說。你只好從第一格開始，一格一格對。</li><li>還有一種情況。手機上有好幾格，你以為在填「電話」，字卻打進了「地址」，因為看不出現在是哪一格在等你打字。</li></ul><div class="callout q">這兩種挫折，都是表單沒有把「現在的狀況」告訴你。這一章要做的表單，會把它說出來。</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩種挫折：不知道哪一格錯、不知道現在在填哪一格。都是表單沒把現在的狀況說出來。</p>
+    <p><b>對應講義</b>：你一定遇過：填了一整頁，只得到一行紅字。</p>
+    <p><b>接下一張</b>：一格能填字的元件，有四種樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b29 CH06-R0#b30 CH06-R0#b31 CH06-R0#b32 CH06-R0#b33 CH06-R0#b34">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">一格能填字的元件，有四種樣子</h2>
+    <div class="body"><p class="body-zh">填字的格子，叫文字欄。在 Figma 裡，我們把它做成一個元件，名字照成品展示，叫 Input。</p><p class="body-zh">一格 Input 由上到下有三段字：</p><ul class="pts big"><li><b>Label</b>：上面那行小字，說這一格填什麼，例如「帳號」。</li><li><b>Value</b>：格子裡的字，就是填進去的內容。</li><li><b>Helper</b>：格子下面的說明字。平常可以關掉，填錯時打開，寫出錯在哪裡。</li></ul><p class="see">這三段字，都和第五章按鈕的 Label 一樣，做成屬性，選起使用處就在右側填。格子前面的圖示，也和按鈕一樣可以換。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：文字欄做成元件 Input，三段字 Label、Value、Helper 都是屬性，和第五章按鈕的 Label 一樣在右側填。</p>
+    <p><b>對應講義</b>：這一章在學什麼／一格能填字的元件，前四段與三段字清單。</p>
+    <p><b>接下一張</b>：文字欄的四種樣子，用 State 選。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b35 CH06-R0#b36 CH06-R0#b37 CH06-R0#b38 CH06-R0#b39">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">文字欄的四種樣子，用 State 選</h2>
+    <div class="body"><table class="tb small"><tr><th>State</th><th>意思</th><th>看起來</th></tr><tr><td>Default</td><td>一般</td><td>灰色細外框</td></tr><tr><td>Focus</td><td>正在打字</td><td>深色、比較粗的外框</td></tr><tr><td>Error</td><td>填錯了</td><td>紅色外框；打開說明字時，說明字是紅的</td></tr><tr><td>Disabled</td><td>現在不能填</td><td>灰底、灰字，和第五章停用的按鈕同一組顏色</td></tr></table><figure class="shot wide"><img src="assets/ch06/R0-2-DEMO文字欄三種.png" alt="成品展示的文字欄三種樣子：左邊灰色細外框，中間深色粗外框，右邊紅色粗外框"></figure><p class="body-zh">成品展示只做了這三種。第四種「不能填」，這一章照第五章停用按鈕的顏色補上。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四種 State 各在說什麼。圖上是成品展示做的三種，第四種不能填照第五章停用按鈕的顏色補。</p>
+    <p><b>對應講義</b>：State 表、文字欄三種樣子的圖與圖後一段。</p>
+    <p><b>接下一張</b>：兩個新東西。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b40 CH06-R0#b41">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">兩個新東西</h2>
+    <div class="body"><div class="split"><div class="card-box"><div class="h-md">Focus Ring</div><p class="body-zh">「正在打字」用的深色外框，是一個新顏色，叫 Focus Ring。它和內文的字同一個深色，不是主色，所以不管你換成什麼品牌色，它都看得清楚。</p></div><div class="card-box"><div class="h-md">Type/Label small</div><p class="body-zh">格子上面寫「帳號」的那行小字，也要一個新的文字樣式：Type/Label small，比按鈕上的字小一號。</p></div></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：正在打字的深色外框是新顏色 Focus Ring，和內文同一個深色，不是主色，換品牌也看得清楚。標籤用新文字樣式 Type/Label small。</p>
+    <p><b>對應講義</b>：Focus Ring 與 Type/Label small 兩段。</p>
+    <p><b>接下一張</b>：填錯了、還沒填完，各有一個樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b42 CH06-R0#b43 CH06-R0#b44 CH06-R0#b45">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">填錯了、還沒填完，各有一個樣子</h2>
+    <div class="body"><p class="body-zh">同一張登入畫面，會遇到三種情況。</p><ul class="pts big"><li>還沒填：帳號、密碼都是空的。這時按「登入」沒有用，所以按鈕用第五章做的停用樣子，告訴人還差一步。</li><li>填錯了：按下「登入」，帳號或密碼不對。密碼格變成紅框，下面出現一句「帳號或密碼不正確，請檢查後再試一次」。這句話說出發生了什麼，也說出接下來要做什麼，就是主管要的「讓人回去改」。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：同一張登入畫面的前兩種情況：還沒填時登入按鈕停用；填錯了密碼格變紅框，說明字說出發生什麼、接下來做什麼。</p>
+    <p><b>對應講義</b>：填錯了、還沒填完，各有一個樣子，前三段。</p>
+    <p><b>接下一張</b>：登入錯了，為什麼不說是哪一格？。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b46 CH06-R0#b47 CH06-R0#b48">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">登入錯了，為什麼不說是哪一格？</h2>
+    <div class="body"><div class="callout q">你可能會問：前面才說「哪一格錯了？沒說」很麻煩，這句怎麼也沒說是哪一格？</div><ul class="pts big"><li>登入是一個特別的地方。如果畫面說「密碼錯了」，等於告訴別人：這個帳號真的存在。想偷登入的人，就可以一個一個試出誰有帳號。</li><li>所以專門整理網站安全做法的 OWASP，建議登入失敗時，只說「帳號或密碼不正確」，不說是哪一個。其他表單，像訂票、新增任務，就要指出是哪一格。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：預先回答學員會有的疑問：登入是特例，說出哪一格錯等於洩漏帳號存不存在。OWASP 建議只說帳號或密碼不正確。其他表單仍要指出是哪一格。</p>
+    <p><b>對應講義</b>：你可能會問一段與 OWASP 一段。</p>
+    <p><b>接下一張</b>：三種情況，做成三張分開的畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b49 CH06-R0#b50 CH06-R0#b51">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">三種情況，做成三張分開的畫面</h2>
+    <div class="body"><ul class="pts big"><li>改好了：兩格都填對，就是成品展示那張登入畫面的樣子。</li><li>這三種情況，要做成三張分開的畫面。改好的那張，就是原本的 Screen / Login。另外兩張，名字後面加一個點和一個詞，說明是哪一種情況：Screen / Login · 空白、Screen / Login · 錯誤。</li></ul><p class="see">為什麼要分開做？之後做可以點的原型時，按下「登入」，會依情況走到不同的畫面：填錯了就到錯誤那張，填對了就進待處理清單。每一張畫面，都是原型裡的一站。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改好了就是原本的 Screen / Login，另外兩張是空白和錯誤。分開做，是為了之後的原型依情況走到不同畫面。</p>
+    <p><b>對應講義</b>：改好了一段與三張畫面兩段。</p>
+    <p><b>接下一張</b>：勾選、單選、下拉、開關，看兩件事選。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b52 CH06-R0#b53 CH06-R0#b54">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">勾選、單選、下拉、開關，看兩件事選</h2>
+    <div class="body"><p class="body-zh">讓人選的零件，常見的有四種。在網路上結帳時，你可能一次全部遇到：</p><ul class="pts big"><li><b>勾選</b>：要不要加購保固、要不要訂電子報。每一項各自決定，可以都勾。</li><li><b>單選</b>：付款方式。信用卡、超商、轉帳，只能選一種。</li><li><b>下拉</b>：寄送的縣市。選項很多，平常收起來，點開才看到。</li><li><b>開關</b>：手機設定裡的 Wi-Fi。切下去，馬上就生效。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用網路結帳時一次遇到的四種零件來介紹：勾選、單選、下拉、開關。</p>
+    <p><b>對應講義</b>：勾選、單選、下拉、開關一段的前兩段與清單。</p>
+    <p><b>接下一張</b>：要用哪一種，看兩件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b55 CH06-R0#b56 CH06-R0#b57 CH06-R0#b58 CH06-R0#b59 CH06-R0#b60">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">要用哪一種，看兩件事</h2>
+    <div class="body"><div class="split"><div class="card-box"><div class="h-md">第一件：切了要不要馬上生效？</div><p class="body-zh">像 Wi-Fi 這種設定，一切就算數，用開關。</p><p class="body-zh">其他三種，都是填表的一部分，要按「送出」才算數。「記住我」也是：勾了，要按「登入」才會記住。</p></div><div class="card-box"><div class="h-md">第二件：能選幾個？</div><p class="body-zh">每一項各自決定勾不勾，用勾選；只有一項也可以，像「記住我」。</p><p class="body-zh">只能選一個時，看選項多不多。選項少，全部攤開，用單選；選項多，收起來，用下拉。</p></div></div><p class="see">勾選框，成品展示已經有了，就是登入畫面的「記住我」。單選、下拉、開關，這一章照同樣的做法做出來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先問要不要馬上生效，要的話用開關；其他三種要按送出才算數。再問能選幾個：各自決定用勾選，只能一個時看選項多寡，少用單選、多用下拉。</p>
+    <p><b>對應講義</b>：要用哪一種，看兩件事，到勾選框一段。</p>
+    <p><b>接下一張</b>：最後，做出「新增任務」那張畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b61 CH06-R0#b62 CH06-R0#b63 CH06-R0#b64">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">最後，做出「新增任務」那張畫面</h2>
+    <div class="body"><p class="body-zh">從第四章起，桌面上方就有一顆「新增任務」。可是到現在，按下去還沒有地方可以去。第八章，手機畫面也會多一顆浮動的「＋」，按下去也是新增任務。</p><p class="body-zh">這一章最後一節，先做手機版的新增任務畫面：標題、說明、期限、負責人、專案、提醒。</p><table class="tb small"><tr><th>一欄</th><th>講義的預設</th></tr><tr><td>期限</td><td>單選</td></tr><tr><td>負責人</td><td>勾選</td></tr><tr><td>專案</td><td>下拉</td></tr><tr><td>提醒</td><td>勾選框「到期前提醒我」</td></tr></table><p class="see">提醒也要按「建立任務」才算數，所以不用開關。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：桌面上方的新增任務按鈕到現在還沒有地方可去。這一章最後做手機版新增任務畫面，每一欄用哪一種零件由學員選，講義給預設。</p>
+    <p><b>對應講義</b>：最後，做出新增任務那張畫面，前三段。</p>
+    <p><b>接下一張</b>：照預設做，也可以換。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b65 CH06-R0#b66 CH06-R0#b67">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">照預設做，也可以換</h2>
+    <div class="body"><ul class="pts big"><li>你可以照預設做，也可以換。不管選哪一個，都在規則表寫一句為什麼。</li><li>「到期前提醒我」沒勾的時候，下面的「提醒時間」不能填，這就是文字欄第四種樣子用到的地方。</li><li>新增任務也會有一張錯誤的畫面：標題沒填就按建立，標題格變紅框，說明哪裡要補。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：不管選哪一種，都在規則表寫理由。提醒時間是文字欄第四種樣子不能填用到的地方；新增任務也有一張錯誤畫面。</p>
+    <p><b>對應講義</b>：最後，做出新增任務那張畫面，後三段。</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，你的畫面是你的品牌色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b68 CH06-R0#b69 CH06-R0#b70 CH06-R0#b71">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，你的畫面是你的品牌色</h2>
+    <div class="body"><ul class="pts big"><li>第五章第 6 節，你換上了自己的品牌色。從這一章起，講義的截圖還是工作室綠。</li><li>看截圖時，按鈕、選中的勾選框這些主色的綠，在你的畫面上就是你的主色。標籤上表示狀態的綠、紅、黃褐，不會換，和截圖一樣。</li><li>如果你是從第五章範例複製一份接著做的，那份檔案還是工作室綠。照第五章第 6 節，改色卡裡 Primary 那 4 個顏色，再用 Find and replace 改規則表，就接回你的品牌。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：提醒學員：截圖裡主色的綠，在自己畫面上就是自己的主色；狀態色不換。從第五章範例複製來的，照第五章第 6 節換回品牌。</p>
+    <p><b>對應講義</b>：講義的截圖是綠色，你的畫面是你的品牌色。</p>
+    <p><b>接下一張</b>：讀完開場、學完這一章。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b72 CH06-R0#b73">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">讀完開場、學完這一章</h2>
+    <div class="body"><div class="card-box"><div class="h-md">讀完開場</div><p class="body-zh">讀完開場，你會說得出：為什麼表單要告訴人「現在正在填哪一格」「哪裡填錯了」；也說得出勾選、單選、下拉、開關，各在什麼時候用。</p></div><div class="card-box"><div class="h-md">學完這一章</div><p class="body-zh">這一章學完，你會做出有四種樣子的文字欄元件；把登入畫面換成新的樣子，做出空白和錯誤兩張；會照「要不要馬上生效、能選幾個」挑讓人選的零件；最後做出新增任務的表單。</p></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：讀完開場說得出的兩件事，和學完這一章做得出的四件事。</p>
+    <p><b>對應講義</b>：這一章在學什麼的最後兩段。</p>
+    <p><b>接下一張</b>：五節，一節做一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b74 CH06-R0#b75 CH06-R0#b76 CH06-R0#b77">
+  <div class="frame">
+    <div class="kicker">開場｜第六章怎麼走</div>
+    <h2 class="h-xl">五節，一節做一件事</h2>
+    <div class="body"><p class="body-zh">和前幾章一樣，全部在同一份檔案、同一個「主線」裡接著做：</p><ul class="pts"><li>第 1 節：做出文字欄 Input，有三段字、四種樣子。色卡多一個 Focus Ring，文字樣式多一個 Type/Label small。</li><li>第 2 節：做出勾選框元件，把登入畫面換成新的樣子：上面是品牌區，下面是帳號、密碼、記住我和兩顆按鈕。</li><li>第 3 節：做出登入的空白和錯誤兩張畫面。規則表裡第一章的輸入框樣本，換成文字欄。</li><li>第 4 節：做出單選、下拉、開關三個元件，在規則表寫下怎麼選。</li><li>第 5 節：做出新增任務的畫面和它的錯誤畫面，每一欄的零件由你選。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五節各做什麼：文字欄、勾選框與登入畫面、空白與錯誤兩張、單選下拉開關、新增任務。</p>
+    <p><b>對應講義</b>：第六章怎麼走的前兩段與五節清單。</p>
+    <p><b>接下一張</b>：每一節都會留到成品展示裡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b78 CH06-R0#b79">
+  <div class="frame">
+    <div class="kicker">開場｜第六章怎麼走</div>
+    <h2 class="h-xl">每一節都會留到成品展示裡</h2>
+    <div class="body"><ul class="pts big"><li>每一節做的事情，都會留到成品展示裡。每一節也會教：做錯了，怎麼退回去。</li><li>規則表「元件、圓角與陰影」會多三行：第 1 節寫文字欄，第 4 節寫讓人選的零件怎麼選，第 5 節寫你自己選了哪一種和理由。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：每一節做的事都留到成品展示，也都教怎麼退回去。規則表會多三行：第 1、4、5 節各寫一行。</p>
+    <p><b>對應講義</b>：第六章怎麼走的最後兩段。</p>
+    <p><b>接下一張</b>：打開第六章範例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b80 CH06-R0#b81 CH06-R0#b82 CH06-R0#b83 CH06-R0#b84 CH06-R0#b85 CH06-R0#b86 CH06-R0#b87">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">打開第六章範例</h2>
+    <div class="body"><p class="body-zh">範例是第 1～5 節做完的樣子，只看不改。範例的主色是工作室綠。</p><p><a class="btn" href="https://www.figma.com/design/2ZbJS0JnF8bWDuBzEXobVI/" target="_blank" rel="noopener">打開第六章範例</a></p><p class="body-zh">找三個地方：</p><ul class="pts"><li>① 登入畫面：最左邊那張是新的樣子；空白、錯誤兩張排在上面那一排的右半，任務畫面後面。</li><li>② Components 區（登入畫面下面）：文字欄、勾選框、單選、下拉、開關。</li><li>③ 新增任務畫面和它的錯誤畫面：接在登入的空白、錯誤兩張後面，在最右邊。</li></ul><p class="see">找不到東西時，點右上角的百分比數字，選 Zoom to fit，整個主線會縮回畫面中央。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例只看不改，主色是工作室綠。帶學員找三個地方：登入畫面三張、Components 區、新增任務兩張。找不到就用 Zoom to fit。和自己檔案不一樣是正常的。</p>
+    <p><b>對應講義</b>：看範例。</p>
+    <p><b>接下一張</b>：試著不看講義，用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-R0#b88 CH06-R0#b89 CH06-R0#b90 CH06-R0#b91">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">試著不看講義，用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>文字欄的四種樣子各在告訴人什麼？用訂票時「只得到一行紅字」的經驗說說看。</li><li>登入的空白、錯誤、改好三種情況，為什麼要做成分開的畫面？</li><li>「付款方式」和「要不要訂電子報」，各該用哪一種零件？你是看哪兩件事決定的？</li></ol><p class="next">第 1 節回到你自己的檔案，做出文字欄 Input：先做一般的樣子，再加上正在打字、填錯了、不能填。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查，請學員用自己的話回答。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：做一個能填字的元件。</p>
+  </aside>
+</section>
+
+<!-- ===== CH06-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH06-L1#b01 CH06-L1#b02 CH06-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第六章｜第 1 節</div>
+    <h1 class="h-hero">做一個能填字的元件</h1>
+    <p class="lead">開場看過成品展示的文字欄：上面一行小字，中間一個格子，下面一句說明。這一節在你的檔案做出它，叫 Input。它有四種樣子：一般、正在打字、填錯了、不能填。第 2 節會把它放進登入畫面。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場看過的文字欄：上面一行小字、中間格子、下面一句說明。這一節做成元件 Input，四種樣子：一般、正在打字、填錯了、不能填。第 2 節會把它放進登入畫面。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 1 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b04">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">學完第 1 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出為什麼「正在填哪一格」要看得出來。</li><li>做一個有三段字屬性、四種樣子的元件。</li><li>讓說明字只在需要時出現，元件的高度跟著變。</li><li>加粗外框時，不讓格子裡的字跟著跳。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四個學習目標：說得出焦點為什麼要看得見、三段字屬性加四種樣子、說明字開關讓高度跟著變、外框加粗字不跳。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會。</p>
+    <p><b>接下一張</b>：正在填哪一格，要看得出來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b05 CH06-L1#b06 CH06-L1#b07 CH06-L1#b08 CH06-L1#b09 CH06-L1#b10 CH06-L1#b11">
+  <div class="frame">
+    <div class="kicker">第 1 節｜為什麼</div>
+    <h2 class="h-xl">正在填哪一格，要看得出來</h2>
+    <div class="body"><ul class="pts"><li>一張表單上，每一格都長得差不多。人要靠「哪一格不一樣」，才知道現在輪到哪一格。</li><li>在手機上點一下要填的格子，那一格的外框會變色，游標在裡面閃，鍵盤才跳出來。在電腦上按 Tab 鍵跳到下一格，也是靠那一圈外框，知道跳到了哪裡。</li><li>所以「正在打字」的樣子不是裝飾。它的外框比較深、比較粗，就是在說：游標在這裡。</li></ul><figure class="shot wide"><img src="assets/ch06/R0-2-DEMO文字欄三種.png" alt="成品展示的文字欄三種樣子：左邊灰色細外框，中間深色粗外框，右邊紅色粗外框"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接開場的挫折：以為在填電話，字卻打進地址。表單每一格長得差不多，要靠哪一格不一樣才知道輪到誰。正在打字的樣子不是裝飾，是在說游標在這裡。圖由左到右是一般、正在打字、填錯了。</p>
+    <p><b>對應講義</b>：正在填哪一格，要看得出來，含成品展示文字欄的圖。</p>
+    <p><b>接下一張</b>：一格 Input，由上到下三層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b12 CH06-L1#b13 CH06-L1#b14 CH06-L1#b15 CH06-L1#b16">
+  <div class="frame">
+    <div class="kicker">第 1 節｜結構</div>
+    <h2 class="h-xl">一格 Input，由上到下三層</h2>
+    <div class="body"><div class="grid-3c"><div class="card-box"><div class="h-md">標籤</div><p class="body-zh">最上面是標籤，說這一格要填什麼，例如「帳號」。它用一個新的文字樣式 Type/Label small：Medium、14，比按鈕上的 Type/Label 小一號。</p></div><div class="card-box"><div class="h-md">格子 Field</div><p class="body-zh">中間是格子，我們叫它 Field。裡面由左到右是圖示、填進去的字、一個眼睛。眼睛是給密碼格用的，按了可以看到打進去的字。</p></div><div class="card-box"><div class="h-md">說明字</div><p class="body-zh">最下面是說明字，用第五章的 Type/Caption，顏色是 Muted。</p></div></div><p class="see">三層排好，用 Shift+A 由上往下包起來，就是 Input。三段字在屬性裡的名字，照開場說的：Label、Value、Helper。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：由上到下三層：標籤用新樣式 Type/Label small，中間格子叫 Field，最下面說明字用 Type/Caption。三層用 Shift+A 包起來就是 Input。</p>
+    <p><b>對應講義</b>：一格 Input，由上到下三層。</p>
+    <p><b>接下一張</b>：圖示用 24。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b17 CH06-L1#b18 CH06-L1#b19">
+  <div class="frame">
+    <div class="kicker">第 1 節｜結構</div>
+    <h2 class="h-xl">圖示用 24</h2>
+    <div class="body"><ul class="pts big"><li>格子裡要 mail、lock、eye 三個圖示，一樣從課程的圖示元件檔複製。lock 第 2 節的密碼格才會用到。</li><li>圖示元件檔的圖示是 24 × 24，直接用就好。成品展示格子裡的圖示比較小，你的大一點，不是做錯。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：格子裡三個圖示一樣從圖示元件檔複製，直接用 24 × 24。成品展示的比較小，學員的大一點不是做錯。</p>
+    <p><b>對應講義</b>：圖示用 24。</p>
+    <p><b>接下一張</b>：正在打字的外框，用新的顏色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b20 CH06-L1#b21 CH06-L1#b22 CH06-L1#b23">
+  <div class="frame">
+    <div class="kicker">第 1 節｜顏色</div>
+    <h2 class="h-xl">正在打字的外框，用新的顏色</h2>
+    <div class="body"><p class="ratio-row"><span class="sw lg" style="background:#1E293B"></span><span class="lbl">Focus Ring</span><span class="val">1E293B</span></p><ul class="pts"><li>正在打字的外框，用一個新的顏色：Focus Ring，色碼 1E293B。它和內文的 Text 是同一個深色。</li><li>它不用主色，所以和你選了什麼品牌色無關：不管換成什麼主色，這圈深色外框在白色格子上都一樣清楚。成品展示的三個品牌，Focus Ring 也都和各自的 Text 同色。</li><li>所以第五章第 6 節換品牌時，Focus Ring 不用動。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Focus Ring 和內文 Text 同一個深色，不用主色，所以換品牌時不用動。</p>
+    <p><b>對應講義</b>：正在打字的外框，用新的顏色。</p>
+    <p><b>接下一張</b>：外框不算進排版。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b24 CH06-L1#b25 CH06-L1#b26 CH06-L1#b27 CH06-L1#b28">
+  <div class="frame">
+    <div class="kicker">第 1 節｜外框</div>
+    <h2 class="h-xl">外框不算進排版</h2>
+    <div class="body"><ul class="pts"><li>第五章第 2 節，次要按鈕的外框改成 Excluded，不算進排版。格子的外框也要這樣做，但這次是為了另一件事。</li><li>外框算進排版時，外框越粗，裡面的字就被推得越裡面。一般的外框粗 1，正在打字的粗 2，從一般切到正在打字，字會往右跳 1。</li><li>改成 Excluded，外框粗 1 或粗 2，字都停在同一個位置。切換樣子時，只有外框在變。</li></ul><p class="see">以後做任何「換樣子時外框會變粗」的元件，例如被選中時加粗外框的卡片，都先把外框改成 Excluded。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：外框算進排版時，粗 1 切到粗 2，字會往右跳 1。改成 Excluded，切換樣子時只有外框在變。之後換樣子會加粗外框的元件都先這樣做。</p>
+    <p><b>對應講義</b>：外框不算進排版。</p>
+    <p><b>接下一張</b>：四種樣子，差在哪裡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b29 CH06-L1#b30 CH06-L1#b31 CH06-L1#b32 CH06-L1#b33">
+  <div class="frame">
+    <div class="kicker">第 1 節｜四種樣子</div>
+    <h2 class="h-xl">四種樣子，差在哪裡</h2>
+    <div class="body"><p class="body-zh">四個版本的結構都一樣，只差在顏色和外框粗細：</p><table class="tb small"><tr><th>State</th><th>格子的外框</th><th>其他</th></tr><tr><td>Default（一般）</td><td>Control Border，粗 1</td><td>—</td></tr><tr><td>Focus（正在打字）</td><td>Focus Ring，粗 2</td><td>—</td></tr><tr><td>Error（填錯了）</td><td>Error，粗 2</td><td>說明字變成 Error 的紅</td></tr><tr><td>Disabled（不能填）</td><td>Control Border，粗 1</td><td>格子底色 Disabled；格子裡的字和圖示 Disabled Text</td></tr></table><ul class="pts"><li>不能填的樣子，用第五章停用按鈕的同一組顏色，一樣用 Selection colors 換。</li><li>這次只選格子 Field 來換，不選整個版本。這樣上面的標籤留著原本的深色，人還看得出這一格是什麼，只是現在不能填。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四個版本結構一樣，只差顏色和外框粗細。不能填的樣子只選 Field 換色，標籤留著深色，人還看得出這一格是什麼。</p>
+    <p><b>對應講義</b>：四種樣子，差在哪裡。</p>
+    <p><b>接下一張</b>：七個屬性。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b34 CH06-L1#b35 CH06-L1#b36 CH06-L1#b37">
+  <div class="frame">
+    <div class="kicker">第 1 節｜屬性</div>
+    <h2 class="h-xl">七個屬性</h2>
+    <div class="body"><p class="body-zh">Input 要在使用處填的、切的，都做成屬性。三段字和第五章第 3 節的 Label 一樣做；開關和換圖示，和第五章第 4 節一樣做。</p><table class="tb small"><tr><th>屬性</th><th>種類</th><th>接在哪</th><th>預設</th></tr><tr><td>Label</td><td>文字</td><td>上面的標籤</td><td>帳號</td></tr><tr><td>Value</td><td>文字</td><td>格子裡的字</td><td>xiaoqing@studio.tw</td></tr><tr><td>Helper</td><td>文字</td><td>下面的說明字</td><td>用工作室信箱登入</td></tr><tr><td>Show helper</td><td>開關</td><td>說明字要不要顯示</td><td>關</td></tr><tr><td>Icon</td><td>換圖示</td><td>格子左邊的圖示</td><td>mail</td></tr><tr><td>Show icon</td><td>開關</td><td>左邊的圖示要不要顯示</td><td>開</td></tr><tr><td>Show trailing</td><td>開關</td><td>右邊的眼睛要不要顯示</td><td>關</td></tr></table><p class="see">加上四種樣子的 State，選起元件組，Properties 一共八行，照建的先後排。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三段字做成文字屬性，三個開關和一個換圖示。加上 State，Properties 一共八行。</p>
+    <p><b>對應講義</b>：七個屬性的表格與表後一段。</p>
+    <p><b>接下一張</b>：三個開關的預設。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b38 CH06-L1#b39 CH06-L1#b40">
+  <div class="frame">
+    <div class="kicker">第 1 節｜屬性</div>
+    <h2 class="h-xl">三個開關的預設</h2>
+    <div class="body"><ul class="pts big"><li>說明字平常關著，填錯時才打開。</li><li>眼睛只有密碼格要，所以預設也關。</li><li>左邊的圖示，登入的兩格都要，所以預設開。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：說明字平常關、填錯才開；眼睛只有密碼格要，預設關；左邊圖示登入兩格都要，預設開。</p>
+    <p><b>對應講義</b>：七個屬性的最後三段。</p>
+    <p><b>接下一張</b>：說明字關著時，元件要變矮。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b41 CH06-L1#b42 CH06-L1#b43 CH06-L1#b44 CH06-L1#b45">
+  <div class="frame">
+    <div class="kicker">第 1 節｜高度</div>
+    <h2 class="h-xl">說明字關著時，元件要變矮</h2>
+    <div class="body"><ul class="pts"><li>說明字關著，Input 高 76；打開，變成 100。高度會自己變，是因為 Input 的高度是 Hug。</li><li>按 ⌥⌘K 做成主元件時，高度會維持 Hug。不要自己在 H 打數字，打了就變成固定高度，打開說明字也不會長高，說明字會被切掉。</li><li>還有一件事：在使用處的右側，Show helper 關著時，Helper 那一格不會出現。要先打開 Show helper，才找得到地方填說明字。</li><li>四個版本是照 100 高排的。建好 Show helper 之後，每個版本變矮成 76，版本之間會空出來，不影響使用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：高度會自己變，是因為 Input 的高度是 Hug；不要在 H 打數字。使用處要先打開 Show helper，才有地方填說明字。</p>
+    <p><b>對應講義</b>：說明字關著時，元件要變矮。</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b46 CH06-L1#b47 CH06-L1#b48 CH06-L1#b49 CH06-L1#b50 CH06-L1#b51">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做錯了怎麼退</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>Shift+A 包錯了，或排錯了方向，按 Cmd+Z（Windows 是 Ctrl+Z）退回去，排好再包。</li><li>版本多加了一個，先按 Esc，再在 Layers 點那個版本，按 Delete。新版本一出現，右側那一格就在等你打字，不先按 Esc，Delete 只會刪掉格子裡的字。</li><li>兩個版本打成同一個名字，右側會出現第五章第 1 節的衝突提醒，把其中一個改掉就好。</li><li>屬性建錯或接錯了，選起元件組，在 Properties 那一行點右邊的 −，刪掉再建。</li><li>說明字打開了卻看不到，或被切掉一半，先選起那個版本，看右側的 H 是不是 Hug。不是的話，照第三章的做法改回 Hug。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五種錯和退法。第二項：新版本出現時右側那一格在等打字，要先按 Esc 再刪。</p>
+    <p><b>對應講義</b>：做錯了怎麼退。</p>
+    <p><b>接下一張</b>：第 1 步：補 Focus Ring，加高 Components 和主線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b53">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>補 Focus Ring，加高 Components 和主線</h2>
+    <div class="body"><ul class="pts"><li>點最左邊那一排的 <b>Variables</b>，在 Studio 照第五章第 2 節建 Disabled 的做法，建下面這個顏色。建好點 File 回到 Layers。</li><li>在 Layers 點 <b>Components</b>，把右側的 H 改成 <b>1660</b>。</li><li>點 Layers 最上面的 <b>主線</b>，H 改成 <b>2640</b>。</li></ul><table class="tb small"><tr><th>名字</th><th>色碼</th></tr><tr><td><code>Focus Ring</code></td><td><code>1E293B</code></td></tr></table><p class="see">做完會看到：Studio 最下面多一行 Focus Ring，一共 20 個顏色。Components 的 Badge 下面多出一大片空白，外面那一大塊主線也跟著變長。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先在 Studio 補 Focus Ring 這個顏色，再把 Components 和主線加高，留位置給文字欄。</p>
+    <p><b>對應講義</b>：動手第 1 步：補 Focus Ring，加高 Components 和主線。</p>
+    <p><b>接下一張</b>：第 2 步：複製 mail、lock、eye 三個圖示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>複製 mail、lock、eye 三個圖示</h2>
+    <div class="body"><ul class="pts"><li>照第五章第 4 節第 1 步，打開<a href="https://www.figma.com/design/OjmVEpi94dzMzyZhyOGZQg/" rel="noopener" target="_blank">圖示元件檔</a>，在畫布上點 mail 的圖示，按住 Shift 點 lock 和 eye，複製。</li><li>回到你的檔案，在 Layers 點 Components，貼上。</li><li>在 Layers 點 <b>Icon / mail</b>，X 改 400、Y 改 200；<b>Icon / lock</b> 改成 400、248；<b>Icon / eye</b> 改成 400、296。</li><li>照第五章第 4 節第 2 步，三個一起選起來，在 Selection colors 把線條的色碼換成 <b>Text</b>。</li></ul><p class="see">做完會看到：Components 底下多了 Icon / mail、Icon / lock、Icon / eye 三個主元件，排在 check、plus 的下面。Selection colors 是 Text。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從圖示元件檔複製 mail、lock、eye 三個圖示，放到指定位置，線條換成 Text。</p>
+    <p><b>對應講義</b>：動手第 2 步：複製 mail、lock、eye 三個圖示。</p>
+    <p><b>接下一張</b>：第 3 步：擺好格子裡的三樣東西。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b55">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>擺好格子裡的三樣東西</h2>
+    <div class="body"><ul class="pts"><li>點最左邊那一排的 <b>Assets</b>，點 Created in this file，按住 <b>mail</b>，拖到畫布上 Badge 那一組紫色虛線框的下面，放開。</li><li>用文字工具在信封的右邊打下面這段字，按 Esc。在 Typography 選 <b>Type/Body</b>，Fill 選 <b>Text</b>。</li><li>從 Assets 按住 <b>eye</b>，拖到這段字的右邊放開。點 File 回到 Layers。</li><li>三樣東西如果沒有排成一列，拖一下，讓它們由左到右排在同一條線上。</li></ul><div class="copy">xiaoqing@studio.tw</div><p class="see">做完會看到：Badge 下面由左到右是信封、xiaoqing@studio.tw、眼睛。Layers 裡信封和眼睛前面是空心菱形，表示它們是圖示的使用處。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：在 Components 擺好格子裡的三樣東西：信封、示範帳號、眼睛。</p>
+    <p><b>對應講義</b>：動手第 3 步：擺好格子裡的三樣東西。</p>
+    <p><b>接下一張</b>：第 4 步：包成格子 Field。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>包成格子 Field</h2>
+    <div class="body"><ul class="pts"><li>點信封，按住 Shift 點字和眼睛，按 Shift+A。</li><li>名字改成 Field。</li><li>照第三章的做法，Gap 接 <b>Space/8</b>，左右的 Padding 接 <b>Space/16</b>，上下的 Padding 改成 0。</li><li>W 改成 <b>354</b>，H 改成 <b>48</b>。</li><li>點格子裡的字，在右側把 W 改成 <b>Fill</b>。</li></ul><p class="see">做完會看到：一個 354 × 48 的框，信封靠左，字在中間，眼睛被推到最右邊。三樣東西上下置中。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三樣包成 Field，接間距變數，尺寸 354 × 48；字改 Fill，把眼睛推到最右邊。</p>
+    <p><b>對應講義</b>：動手第 4 步：包成格子 Field。</p>
+    <p><b>接下一張</b>：第 5 步：格子的底色、圓角和外框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>格子的底色、圓角和外框</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>Field</b>，Fill 按 + 選 <b>Card</b>；Corner radius 接 <b>Radius/8</b>（第四章第 2 節）。</li><li>照第五章第 2 節第 4 步，Stroke 按 +，換成 <b>Control Border</b>。</li><li>照第五章第 2 節第 5 步，在 Auto layout 區點 Gap 右邊的設定圖示，在 Auto layout settings 把 Inside stroke 改成 <b>Excluded</b>，關掉視窗。</li></ul><p class="see">做完會看到：白底、灰色細外框、四角圓圓的格子。畫布上的尺寸還是 354 × 48。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：格子加白底、Radius/8、灰色細外框，外框改成 Excluded。</p>
+    <p><b>對應講義</b>：動手第 5 步：格子的底色、圓角和外框。</p>
+    <p><b>接下一張</b>：第 6 步：上面的標籤、下面的說明字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b58">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>上面的標籤、下面的說明字</h2>
+    <div class="body"><ul class="pts"><li>用文字工具在格子上方打「帳號」，按 Esc。</li><li>照第五章第 5 節第 2 步建 Type/Caption 的做法，先在 Typography 把自動套上的樣式斷開。</li><li>把字設成 Noto Sans TC、Medium、14，Line height 20。</li><li>存成文字樣式，名字打下面第二個。</li><li>Fill 選 <b>Text</b>。</li><li>在格子下方打「用工作室信箱登入」，按 Esc。在 Typography 選 <b>Type/Caption</b>，Fill 選 <b>Muted</b>。</li></ul><div class="copy">帳號</div><div class="copy">Type/Label small</div><div class="copy">用工作室信箱登入</div><p class="see">做完會看到：格子上面一行深色小字「帳號」，Typography 顯示 Type/Label small · 14/20。格子下面一行灰色小字「用工作室信箱登入」。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：加上方標籤和下方說明字，順手建新的文字樣式 Type/Label small。</p>
+    <p><b>對應講義</b>：動手第 6 步：上面的標籤、下面的說明字。</p>
+    <p><b>接下一張</b>：第 7 步：包成 Input，做成主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>包成 Input，做成主元件</h2>
+    <div class="body"><ul class="pts"><li>在畫布上點「帳號」，按住 Shift 點格子和說明字，按 Shift+A。</li><li>名字改成 Input，Gap 接 <b>Space/8</b>。</li><li>在 Layers 展開 Input 和 Field，照下面的表把五個圖層改名。</li><li>在 Layers 點 <b>Input</b>，X 改成 <b>40</b>，Y 改成 <b>1120</b>。</li><li>按 ⌥⌘K（Windows 是 Ctrl+Alt+K）做成主元件。</li></ul><table class="tb small"><tr><th>原本的名字</th><th>改成</th></tr><tr><td>帳號</td><td><code>Label</code></td></tr><tr><td>Icon / mail</td><td><code>Icon</code></td></tr><tr><td>xiaoqing@studio.tw</td><td><code>Value</code></td></tr><tr><td>Icon / eye</td><td><code>Trailing</code></td></tr><tr><td>用工作室信箱登入</td><td><code>Helper</code></td></tr></table><p class="see">做完會看到：Layers 裡 Input 前面是主元件的四菱形。畫布上的尺寸是 354 × 100 Hug，右側的 H 旁邊寫著 Hug。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三層包成 Input，照表改五個圖層名字，做成主元件；高度維持 Hug。</p>
+    <p><b>對應講義</b>：動手第 7 步：包成 Input，做成主元件。</p>
+    <p><b>接下一張</b>：第 8 步：加三個版本。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>加三個版本</h2>
+    <div class="body"><ul class="pts"><li>Input 還選著，點右側最上面、元件名稱右邊的菱形，就是第五章第 1 節的 <b>Add variant</b>。</li><li>右側 Property 1 那一格已經選起來，直接打 Focus，按 Enter。</li><li>點畫布上剛加的版本下面的紫色 <b>+</b>，打 Error，按 Enter。再按一次 +，打 Disabled，按 Enter。</li><li>按 Esc，在 Layers 點 Components 底下的 <b>Input</b>（元件組那一行）。照第五章第 1 節第 3 步，在右側 Properties 點「Property 1」那一行，打 State，按 Enter。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用 Add variant 加 Focus、Error、Disabled 三個版本，屬性名改成 State。</p>
+    <p><b>對應講義</b>：動手第 8 步：加三個版本。</p>
+    <p><b>接下一張</b>：第 8 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>加三個版本</h2>
+    <div class="body"><p class="see">做完會看到：紫色虛線框裡有四個一樣的 Input。原本那一個的值是 Default，Figma 自己取的。Layers 裡由上到下是 Disabled、Error、Focus、Default。</p><div class="pair fit"><figure class="shot"><img src="assets/ch06/L1-1-Add-variant.png" alt="右側最上面 Input 名稱的右邊，菱形的 Add variant 按鈕被框起來，標 ①；下面 Position 是 X 40、Y 1120"></figure><figure class="shot"><img src="assets/ch06/L1-2-加版本.png" alt="按下 Add variant 之後：右側 Property 1 那一格寫著 Focus，標 ① 打版本的名字；畫布上兩個 Input 被紫色虛線框在一起，下方紫色的 + 標 ② 下一個按 +"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 8 步：加三個版本的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 9 步：正在打字、填錯了的外框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b61">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>正在打字、填錯了的外框</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Input、Focus，點 <b>Field</b>。在 Stroke 點色塊，到 Libraries 搜尋 Focus，點 <b>Focus Ring</b>；右邊的 Weight 改成 <b>2</b>。</li><li>展開 Error，點 <b>Field</b>，外框照樣換成 <b>Error</b>，Weight 改成 <b>2</b>。</li><li>點 Error 底下的 <b>Helper</b>，Fill 換成 <b>Error</b>。</li></ul><p class="see">做完會看到：第二個版本是深色粗外框，第三個是紅色粗外框，第三個下面的說明字是紅的。四個格子裡的字都在同一個位置，沒有跳。</p></div><figure class="shot"><img src="assets/ch06/L1-3-Focus外框.png" alt="Layers 裡 Input、Focus 底下的 Field 被選起，標 ①；右側 Stroke 是 Focus Ring、Position Inside、Weight 2，標 ②；畫布上第二個版本是深色粗外框，第三個版本紅框，下面的說明字是紅的，標 ③"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Focus 外框換 Focus Ring、Error 換 Error，都粗 2；Error 的說明字變紅。</p>
+    <p><b>對應講義</b>：動手第 9 步：正在打字、填錯了的外框。</p>
+    <p><b>接下一張</b>：第 10 步：不能填的顏色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b62">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>不能填的顏色</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Input、Disabled，只點 <b>Field</b>。</li><li>往下捲到 Selection colors，有 Text、Control Border、Card 三格。</li><li>點 Text 的色塊，搜尋 Disabled，點第二行的 <b>Disabled Text</b>。下面 Simple Design System 那一區的不要選。</li><li>點 Card 的色塊，照樣搜尋，點第一行的 <b>Disabled</b>。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Disabled 只選 Field，用 Selection colors 換成停用的兩個顏色；標籤留深色。注意選這個檔的顏色。</p>
+    <p><b>對應講義</b>：動手第 10 步：不能填的顏色。</p>
+    <p><b>接下一張</b>：第 10 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b62">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>不能填的顏色</h2>
+    <div class="body"><p class="see">做完會看到：最下面那一格變成灰底，裡面的字和兩個圖示是灰的。上面的「帳號」和下面的說明字沒有變。</p><div class="pair fit"><figure class="shot"><img src="assets/ch06/L1-4-只選Field.png" alt="畫布上最下面一個版本的格子被選起，標 ① 只選 Field；右側 Selection colors 有 Text、Control Border、Card 三格，標 ② 三個顏色"></figure><figure class="shot"><img src="assets/ch06/L1-5-搜尋Disabled.png" alt="調色盤搜尋 Disabled：最上面是這個檔的 Disabled 和 Disabled Text，標 ① 選這個檔的兩個；下面是 Simple Design System 的灰色方塊，旁邊寫著不要選"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 10 步：不能填的顏色的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 11 步：三段字做成屬性。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b63">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>三段字做成屬性</h2>
+    <div class="body"><ul class="pts"><li>照第五章第 3 節第 1 步，在 Layers 點 <b>Input</b>（元件組那一行），點 Properties 右邊的 +，選 Text，照下表建三個屬性。</li><li>展開任何一個版本，點 <b>Label</b>，點畫面左上角的 Figma 圖示 → Edit → <b>Select matching layers</b>。右側最上面會寫 4 selected。</li><li>點右側 Content 那一格右邊的圖示，選 <b>Label</b>。</li><li><b>Value</b>、<b>Helper</b> 照前兩項做：Value 在 Field 底下，Helper 在最下面。</li></ul><table class="tb small"><tr><th>Name</th><th>Value</th></tr><tr><td><code>Label</code></td><td><code>帳號</code></td></tr><tr><td><code>Value</code></td><td><code>xiaoqing@studio.tw</code></td></tr><tr><td><code>Helper</code></td><td><code>用工作室信箱登入</code></td></tr></table><p class="see">做完會看到：選起 Input 元件組，Properties 有 State、Label、Value、Helper 四行，都沒有驚嘆號。畫布上的字沒有變。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三段字做成文字屬性，用 Select matching layers 一次選起四個版本的同一層來接。</p>
+    <p><b>對應講義</b>：動手第 11 步：三段字做成屬性。</p>
+    <p><b>接下一張</b>：第 12 步：說明字的開關。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b64">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>說明字的開關</h2>
+    <div class="body"><ul class="pts"><li>展開任何一個版本，點 <b>Helper</b>，Select matching layers。</li><li>照第五章第 4 節第 5 步，在 Appearance 那一行點眼睛右邊的圖示，點清單右上的 +。</li><li>Name 填下面這個名字，Value 改成 False（關），點 <b>Create property</b>。</li></ul><div class="copy">Show helper</div><p class="see">做完會看到：四個版本的說明字都不見了，每個版本變矮，版本之間空出來。Appearance 那一行是紫色的 Show helper。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：說明字建開關 Show helper，預設關；四個版本跟著變矮。</p>
+    <p><b>對應講義</b>：動手第 12 步：說明字的開關。</p>
+    <p><b>接下一張</b>：第 13 步：圖示的三個屬性。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b65">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>圖示的三個屬性</h2>
+    <div class="body"><ul class="pts"><li>展開任何一個版本和它的 Field，點 <b>Icon</b>，Select matching layers。</li><li>照第五章第 4 節第 6 步，點右側最上面、三個點左邊的菱形圖示，Name 填 Icon，Value 維持 mail，點 Create property。</li><li>四個圖示還選著，照上一步在 Appearance 建開關，Name 填 Show icon，Value 維持 True（開）。</li><li>點 Field 底下的 <b>Trailing</b>，Select matching layers，照樣建開關，Name 填 Show trailing，Value 改成 False。</li></ul><div class="copy">Icon</div><div class="copy">Show icon</div><div class="copy">Show trailing</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：圖示的三個屬性：換圖示 Icon、開關 Show icon、開關 Show trailing。</p>
+    <p><b>對應講義</b>：動手第 13 步：圖示的三個屬性。</p>
+    <p><b>接下一張</b>：第 13 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b65">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>圖示的三個屬性</h2>
+    <div class="body split img-r"><div><p class="see">做完會看到：四個格子右邊的眼睛不見了，左邊的信封還在。選起元件組，Properties 一共八行。</p></div><figure class="shot"><img src="assets/ch06/L1-6-四個版本與屬性.png" alt="選起 Input 元件組：右側 Properties 有 State、Label、Value、Helper、Show helper、Icon、Show icon、Show trailing 八行；畫布上四個版本由上到下是灰框、深色粗框、紅色粗框、灰底，都沒有眼睛和說明字"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 13 步：圖示的三個屬性的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 14 步：拖一個出來試。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b66">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>拖一個出來試</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>從 Assets 按住 <b>Input</b>，拖到畫布上 Input 元件組紫色虛線框的正下方，放開。</li><li>在右側打開 <b>Show helper</b>。</li><li>看完，在 Layers 點它，按 Delete 刪掉。</li></ul><p class="see">做完會看到：打開 Show helper 之前，右側沒有 Helper 那一格；打開之後，Value 下面多出 Helper，畫布上多一行說明字，尺寸從 354 × 76 變成 354 × 100 Hug。</p></div><figure class="shot"><img src="assets/ch06/L1-7-使用處的屬性.png" alt="拖到元件組正下方的使用處：右側 State、Label、Value、Helper、Show helper、Icon、Show icon、Show trailing，Show helper 打開，標著打開才有 Helper；畫布上它的下面多一行說明字，尺寸 354 × 100 Hug"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：拖一個使用處出來，打開 Show helper，看 Helper 那一格出現、高度跟著變。</p>
+    <p><b>對應講義</b>：動手第 14 步：拖一個出來試。</p>
+    <p><b>接下一張</b>：第 15 步：寫第 7 行：文字欄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b67">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>寫第 7 行：文字欄</h2>
+    <div class="body"><p class="body-zh">做法和第五章第 5 節寫第 6 行一樣。主線第 1 步已經加高，這次只加高規則表。</p><ul class="pts"><li>複製下面這一行。</li><li>在 Layers 展開 Rules，點「元件　主元件放在……」那一行，按 Shift+2。</li><li>在畫布上雙擊這段字，在第 6 行最後的「Type/Caption 12」後面點一下，按 Enter，貼上，按 Esc。</li><li>在 Layers 點 <b>Rules</b>，H 改成 <b>2400</b>。</li></ul><div class="copy">文字欄　標籤一直在格子上面｜State：Default 還沒填、Focus 正在填（Focus Ring 2，換品牌也不換）、Error 填錯（Error 2＋說明字變紅，寫哪裡錯、怎麼改）、Disabled 不能填（沒勾提醒時的提醒時間）｜回應：「登入失敗卻不知道原因最麻煩。至少要說資料不正確，讓人回去改」</div><p class="see">做完會看到：「元件、圓角與陰影」下面有七行，第 7 行是文字欄。選起 Rules，H 是 2400。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表寫第 7 行：文字欄。做法和第五章寫第 6 行一樣。</p>
+    <p><b>對應講義</b>：動手第 15 步：寫第 7 行：文字欄。</p>
+    <p><b>接下一張</b>：UX 常識：正在填哪一格，要看得見。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b68">
+  <div class="frame">
+    <div class="kicker">第 1 節｜UX 常識</div>
+    <h2 class="h-xl">UX 常識：正在填哪一格，要看得見</h2>
+    <div class="body"><ul class="pts"><li>W3C 訂的網頁無障礙規範 WCAG，有一條叫 Focus Visible，意思是「焦點看得見」。</li><li>它要求：能用鍵盤操作的畫面，要讓人看得到現在停在哪裡。目的是讓人知道，哪一個東西正等著他輸入。</li><li>受益的不只是只用鍵盤的人。填到一半被打斷，回來找不到填到哪一格的人，也靠它接回去。</li><li>Input 的 Focus 就是在做這件事：深色、粗 2 的外框，告訴人「現在填這一格」。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：WCAG 的 Focus Visible：能用鍵盤操作的畫面，要看得到現在停在哪裡。受益的不只是只用鍵盤的人。Input 的 Focus 就是在做這件事。</p>
+    <p><b>對應講義</b>：UX 常識：正在填哪一格，要看得見（UX 常識框）。</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b69 CH06-L1#b70">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>色卡 Studio 有 Focus Ring；文字樣式有 Type/Label small。</li><li>Components 裡有 Icon / mail、Icon / lock、Icon / eye 三個主元件，線條是 Text。</li><li>Input 元件組有 Default、Focus、Error、Disabled 四個版本；選起它，Properties 一共八行。</li><li>Focus 是深色粗外框，Error 是紅色粗外框，Disabled 是灰底；四格的字在同一個位置。</li><li>拖一個使用處出來，打開 Show helper，高度從 76 變成 100。</li><li>規則表「元件、圓角與陰影」第 7 行是文字欄。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：六項檢查：色卡和文字樣式、三個圖示、元件組四個版本八行屬性、外框與字的位置、說明字開關的高度、規則表第 7 行。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b71 CH06-L1#b72 CH06-L1#b73 CH06-L1#b74 CH06-L1#b75">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>打開 Show helper，說明字沒出現，或被切掉一半</td><td>主元件的高度不是 Hug。在 Layers 點 Input 底下的每個版本，看右側的 H，不是 Hug 就改回 Hug。</td></tr><tr><td>Select matching layers 之後，不是 4 selected</td><td>先點的不是版本裡的圖層。在 Layers 展開任何一個版本，點它底下的那一層，再做一次。</td></tr><tr><td>不能填的版本，連「帳號」也變灰了</td><td>換顏色時選到了整個版本，不是 Field。按 Cmd+Z 退回去，在 Layers 只點 Disabled 底下的 Field，再換一次。</td></tr><tr><td>在使用處找不到填說明字的地方</td><td>先打開 Show helper。關著時，右側不會出現 Helper 那一格。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四題常見問題。說明字沒出現或被切掉，是主元件的高度不是 Hug。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L1#b76 CH06-L1#b77 CH06-L1#b78">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>為什麼正在打字的那一格要看起來不一樣？Focus Ring 為什麼不用主色？</li><li>格子的外框為什麼要改成 Excluded？不改的話，切換樣子時會發生什麼？</li><li>說明字平常關著，打開時元件為什麼會自己長高？</li></ol><p class="next">文字欄做好了，但還沒有用在任何畫面上。第 2 節先做「記住我」用的勾選框，再把登入畫面換成新的樣子，帳號、密碼兩格都用這一節的 Input。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查，請學員用自己的話回答。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：登入畫面換新樣子。</p>
+  </aside>
+</section>
+
+<!-- ===== CH06-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH06-L2#b01 CH06-L2#b02 CH06-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第六章｜第 2 節</div>
+    <h1 class="h-hero">登入畫面換新樣子</h1>
+    <p class="lead">第 1 節做好了文字欄 Input。這一節先做「記住我」用的勾選框，再把登入畫面換成開場看過的新樣子：上面是品牌區，下面是表單，帳號、密碼兩格都用 Input。這一節只做填好的樣子，空白和填錯的兩張，第 3 節再做。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先做記住我用的勾選框，再把登入畫面換成開場看過的新樣子：上面品牌區，下面表單，兩格都用 Input。這一節只做填好的樣子，空白和填錯的兩張留到第 3 節。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 2 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b04">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">學完第 2 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>做一個用開關切換、有兩種樣子的勾選框。</li><li>把登入畫面排成上下兩塊，讓表單區往上疊住品牌區、只圓上面兩角。</li><li>說得出為什麼「帳號」「密碼」要寫在格子外面。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三個學習目標：用開關切換的勾選框、上下兩塊疊起來只圓上面兩角、說得出標籤為什麼寫在格子外面。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會。</p>
+    <p><b>接下一張</b>：新的登入畫面，上下兩塊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b05 CH06-L2#b06 CH06-L2#b07 CH06-L2#b08 CH06-L2#b09">
+  <div class="frame">
+    <div class="kicker">第 2 節｜新的登入畫面</div>
+    <h2 class="h-xl">新的登入畫面，上下兩塊</h2>
+    <div class="body split img-r"><div><div class="card-box"><div class="h-md">品牌區 Hero</div><p class="body-zh">上半部的綠色區塊是品牌區，我們叫它 Hero：放 App 的圖示、名字和一句話。</p></div><div style="height:2vh"></div><div class="card-box"><div class="h-md">表單區 Sheet</div><p class="body-zh">下半部的白色表單區，我們叫它 Sheet，像一張從下面拉上來的紙。它只有上面兩角是圓的，還往上蓋住品牌區一點點。</p></div></div><figure class="shot"><img src="assets/ch06/R0-1-DEMO登入畫面.png" alt="成品展示的登入畫面：上半部是綠色區塊，寫著 App 的名字「工作室任務」；下半部是白色的表單，① 帳號格、② 正在打字的密碼格、③ 記住我和忘記密碼、④ 登入和用公司帳號登入"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照成品展示：上半部品牌區叫 Hero，下半部白色表單區叫 Sheet，只圓上面兩角，還往上蓋住品牌區一點點。</p>
+    <p><b>對應講義</b>：新的登入畫面，上下兩塊，前四段。</p>
+    <p><b>接下一張</b>：名字在品牌區，標題在表單區。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b10 CH06-L2#b11 CH06-L2#b12 CH06-L2#b13">
+  <div class="frame">
+    <div class="kicker">第 2 節｜新的登入畫面</div>
+    <h2 class="h-xl">名字在品牌區，標題在表單區</h2>
+    <div class="body"><ul class="pts"><li>最上面的「工作室任務」是 App 的名字：登入是打開 App 的第一個畫面，先讓人認出打開的是哪一個 App。</li><li>這一頁是什麼，還是由表單區最上面的「登入工作室」回答。第二章第 2 節的道理照樣成立：它仍然是這一頁的標題，告訴人現在在哪裡。</li><li>它和下面的帳號、密碼兩格，都從左邊 24 開始，站在同一條線上。表單區左右內距 24，就是在做這件事。</li><li>密碼格用第 1 節的 Focus 樣子。這張畫面畫的是「正在填密碼」的那一刻，要看得出游標停在哪一格。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：最上面是 App 的名字，讓人認出是哪一個 App；這一頁的標題仍是表單區最上面那一行。標題和兩格都從左邊 24 開始。密碼格用 Focus，畫的是正在填密碼的那一刻。</p>
+    <p><b>對應講義</b>：新的登入畫面，上下兩塊，中間四段。</p>
+    <p><b>接下一張</b>：這一節做完的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b14 CH06-L2#b15">
+  <div class="frame">
+    <div class="kicker">第 2 節｜新的登入畫面</div>
+    <h2 class="h-xl">這一節做完的樣子</h2>
+    <div class="body split img-r"><div><p class="body-zh">這一節做完，你的登入畫面會是這樣（截圖關掉了格線；主色在你的畫面上是你的品牌色）：</p></div><figure class="shot"><img src="assets/ch06/L2-5-完成.png" alt="做完的登入畫面：上面綠色品牌區有白色的任務圖示、工作室任務、今天要交的，一眼就看到；下面白色表單區上面兩角圓圓的，有登入工作室、帳號格、深色外框的密碼格、勾起來的記住我和忘記密碼、登入按鈕、或、用公司帳號登入按鈕，最下面是還沒有帳號？聯絡管理員"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先讓學員看終點：品牌區、表單區、兩格、記住我、兩顆按鈕和最下面一行。截圖關掉了格線，主色換成自己的品牌色。</p>
+    <p><b>對應講義</b>：新的登入畫面一段的完成圖。</p>
+    <p><b>接下一張</b>：主色用在哪裡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b16 CH06-L2#b17 CH06-L2#b18 CH06-L2#b19">
+  <div class="frame">
+    <div class="kicker">第 2 節｜主色</div>
+    <h2 class="h-xl">主色用在哪裡</h2>
+    <div class="body"><ul class="pts big"><li>品牌區整塊用主色 Primary：打開 App，第一眼就認得出是哪一個 App。</li><li>Logo 的底色用 Primary Pressed，比主色深一點，只是讓白色圖示在綠色上更清楚，不代表「按下去」。</li><li>表單區裡，主色只用在點得下去的地方：登入按鈕、勾選框、「忘記密碼？」、「聯絡管理員」。整顆塗滿主色的按鈕，仍然只有「登入」一顆。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：品牌區整塊用主色；Logo 底色用 Primary Pressed 只是為了讓白色圖示更清楚。表單區的主色只用在點得下去的地方，塗滿主色的按鈕仍只有登入一顆。</p>
+    <p><b>對應講義</b>：主色用在哪裡。</p>
+    <p><b>接下一張</b>：由小包到大。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b20 CH06-L2#b21 CH06-L2#b22">
+  <div class="frame">
+    <div class="kicker">第 2 節｜由小包到大</div>
+    <h2 class="h-xl">由小包到大</h2>
+    <div class="body"><p class="body-zh">整張畫面，是一層一層包起來的。先排好最小的一組，按 Shift+A 包起來，再拿包好的幾組去包更大的一組，和第三章排隊伍的做法一樣。</p><table class="tb small"><tr><th>一塊</th><th>裡面有什麼（照順序）</th></tr><tr><td>Hero</td><td>Logo（圖示）、Brand text（名字、標語）</td></tr><tr><td>Sheet</td><td>Form、Footer（最下面那一行）</td></tr><tr><td>Form</td><td>Title（標題、說明）、Fields（兩格）、Options、Actions</td></tr><tr><td>Options</td><td>Remember me（勾選框、記住我）、忘記密碼？</td></tr><tr><td>Actions</td><td>登入按鈕、Divider（線、或、線）、公司帳號按鈕</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整張畫面一層一層包：先包最小的一組，再拿包好的去包大的。表格由大到小列出每一塊裡面有什麼。</p>
+    <p><b>對應講義</b>：由小包到大的第一段與表格。</p>
+    <p><b>接下一張</b>：包的時候，記得這三件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b23 CH06-L2#b24 CH06-L2#b25">
+  <div class="frame">
+    <div class="kicker">第 2 節｜由小包到大</div>
+    <h2 class="h-xl">包的時候，記得這三件事</h2>
+    <div class="body"><ul class="pts big"><li>Shift+A 包出來的間距和內距，是照你擺的距離算的，所以每個人一開始看到的數字都不一樣。不用管它，照講義改成要的數字就好。</li><li>這一節的東西都做在 Screen / Login 這個框裡：從 Assets 拖進框裡放開、用文字工具在框裡點一下再打字。Layers 裡，它們都會縮排在 Screen / Login 底下。</li><li>擺的時候不用整齊，大概由上到下排好就可以。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：包出來的數字每個人不一樣，照講義改就好；東西都做在 Screen / Login 框裡；擺的時候大概由上到下就可以。</p>
+    <p><b>對應講義</b>：由小包到大的表格後三段。</p>
+    <p><b>接下一張</b>：Shift+A 只包一個東西。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b26 CH06-L2#b27 CH06-L2#b28">
+  <div class="frame">
+    <div class="kicker">第 2 節｜由小包到大</div>
+    <h2 class="h-xl">Shift+A 只包一個東西</h2>
+    <div class="body"><ul class="pts big"><li>只選一個圖示按 Shift+A，也會包出一個 Auto layout 框，四邊內距 10。Logo 和勾選框都這樣做：包好，把內距、間距改成 0，再打固定的寬高，圖示就待在正中間。</li><li>第 13 步，選起整張 Screen / Login 按 Shift+A，和第三章第 4 節排 Screen / Tasks 一樣：這個框自己變成 Auto layout，底色和格線都留著。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：只選一個圖示按 Shift+A 也會包出框，Logo 和勾選框都這樣做。最後一步選整張 Screen / Login 按 Shift+A，和第三章排 Screen / Tasks 一樣。</p>
+    <p><b>對應講義</b>：Shift+A 只包一個東西。</p>
+    <p><b>接下一張</b>：勾選框：兩種樣子，一個開關。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b29 CH06-L2#b30 CH06-L2#b31 CH06-L2#b32">
+  <div class="frame">
+    <div class="kicker">第 2 節｜勾選框</div>
+    <h2 class="h-xl">勾選框：兩種樣子，一個開關</h2>
+    <div class="body"><ul class="pts big"><li>「記住我」前面的勾選框，做成元件 Checkbox。它有兩個版本：勾起來的是主色底、白色的勾；沒勾的是白底、灰色外框。</li><li>版本的屬性叫 Checked，兩個值打 true 和 false，就是「是」和「否」。</li><li>值是這兩個字時，使用處的右側不是第五章那種選單，而是一個開關：打開就勾，關掉就不勾。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：勾選框做成元件 Checkbox，屬性 Checked 的值打 true、false，使用處右側就變成開關。</p>
+    <p><b>對應講義</b>：勾選框：兩種樣子，一個開關。</p>
+    <p><b>接下一張</b>：品牌區和表單區疊 16。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b33 CH06-L2#b34 CH06-L2#b35 CH06-L2#b36">
+  <div class="frame">
+    <div class="kicker">第 2 節｜疊起來</div>
+    <h2 class="h-xl">品牌區和表單區疊 16</h2>
+    <div class="body"><ul class="pts big"><li>Gap 可以打負數。整張畫面排成隊伍後，間距打 −16，表單區就往上移 16，蓋住品牌區的下緣。品牌區的綠色，會從表單區的兩個圓角後面露出來。</li><li>排在後面的 Sheet 會蓋在 Hero 上面，不用另外調。</li><li>Space 變數只有正數，−16 接不了變數。除了 0 和 Auto，這是整張登入畫面唯一沒接 Space 的間距，所以最後要寫進規則表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Gap 可以打負數。−16 讓表單區往上蓋住品牌區，圓角後面露出綠色。除了 0 和 Auto，這是整張登入畫面唯一沒接 Space 的間距，所以要寫進規則表。</p>
+    <p><b>對應講義</b>：品牌區和表單區疊 16。</p>
+    <p><b>接下一張</b>：只有上面兩角是圓的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b37 CH06-L2#b38 CH06-L2#b39 CH06-L2#b40">
+  <div class="frame">
+    <div class="kicker">第 2 節｜圓角</div>
+    <h2 class="h-xl">只有上面兩角是圓的</h2>
+    <div class="body"><ul class="pts big"><li>表單區的下面貼著手機底部，不用圓。Corner radius 旁邊有一個按鈕叫 Individual corners，按了可以四個角分開打。</li><li>分開之後，每個角各自設定：上面兩角接 Radius/16，下面兩角留 0。</li><li>四格最右邊還有一個圖示，是 Corner smoothing（讓圓角更柔順），這一節不用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Individual corners 讓四個角分開打。上面兩角各接一次 Radius/16，下面兩角留 0。Corner smoothing 這一節不用。</p>
+    <p><b>對應講義</b>：只有上面兩角是圓的。</p>
+    <p><b>接下一張</b>：兩端對齊，都用 Fill。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b41 CH06-L2#b42 CH06-L2#b43 CH06-L2#b44 CH06-L2#b45 CH06-L2#b46">
+  <div class="frame">
+    <div class="kicker">第 2 節｜排列</div>
+    <h2 class="h-xl">兩端對齊，都用 Fill</h2>
+    <div class="body"><div class="split"><div class="card-box"><div class="h-md">兩端對齊</div><p class="body-zh">第四章第 2 節看過 Gap 顯示 Auto，意思是兩端對齊。這一節自己選：點 Gap 右邊的小箭頭，選 Auto。</p><p class="body-zh">用在兩個地方：「記住我」在左、「忘記密碼？」在右；表單在上、最下面那一行貼底。</p></div><div class="card-box"><div class="h-md">都用 Fill</div><p class="body-zh">品牌區、表單區、兩格、按鈕都用 Fill，畫面變寬時跟著變寬。</p><p class="body-zh">第二章用 Constraints 做拉寬；現在整張排成隊伍，改用 Fill。規則表「拉寬檢查」那一句，第 15 步會改。</p></div></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Gap 選 Auto 是兩端對齊，用在記住我與忘記密碼、表單與最下面一行。品牌區、表單區、兩格、按鈕都用 Fill，取代第二章的 Constraints。</p>
+    <p><b>對應講義</b>：兩端對齊與都用 Fill 兩段。</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b47 CH06-L2#b48 CH06-L2#b49 CH06-L2#b50 CH06-L2#b51 CH06-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做錯了怎麼退</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>Shift+A 包錯了，或排錯了方向，按 Cmd+Z（Windows 是 Ctrl+Z）退回去，排好再包。</li><li>按 Shift+A 後排的方向不對，或排成上下兩排的格子：點剛包好的框，在 Auto layout 區的 Flow 點由左往右那一個（由上往下排的組，點由上往下那一個），和第三章第 2 節一樣。</li><li>拖進來或打的字跑到 Screen / Login 外面，或掉進旁邊已經包好的組裡（Layers 縮排不對）：照第二章第 2 節，在 Layers 按住那一行，拖到 Screen / Login 那一行上放開。</li><li>最後一步包完，品牌區跑到表單區下面：按 Cmd+Z 退回去，把表單區拖到品牌區下面，再按一次 Shift+A。</li><li>做到一半看不懂，旁邊有第 1 步複製的舊畫面可以對照。新畫面做完、檢查過，才刪掉它。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五種退法。最後一項提醒：旁邊有第 1 步複製的舊畫面可以對照，新畫面做完、檢查過才刪。</p>
+    <p><b>對應講義</b>：做錯了怎麼退。</p>
+    <p><b>接下一張</b>：第 1 步：複製一份舊的，清空登入畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b54">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>複製一份舊的，清空登入畫面</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>Screen / Login</b>，按 Cmd+D（Windows 是 Ctrl+D），第四章第 4 節學過。</li><li>新的那一份已經選起來，名字改成下面這個。</li><li>在 Layers 展開原本的 <b>Screen / Login</b>，點 <b>Screen / Heading</b>，按住 Shift 點 <b>Login / Card</b>，按 Delete。</li></ul><div class="copy">Screen / Login 舊</div><p class="see">做完會看到：Screen / Tasks 右邊多一張舊的登入畫面，外面那一大塊主線自己變寬了，第 14 步會改回來。原本的 Screen / Login 剩下空白的框，底色和格線都還在。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先複製一份舊的登入畫面留著對照，再把原本的 Screen / Login 清空。</p>
+    <p><b>對應講義</b>：動手第 1 步：複製一份舊的，清空登入畫面。</p>
+    <p><b>接下一張</b>：第 2 步：複製 tasks、grid 兩個圖示，加高 Components。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b55">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>複製 tasks、grid 兩個圖示，加高 Components</h2>
+    <div class="body"><ul class="pts"><li>照第五章第 4 節第 1 步，打開<a href="https://www.figma.com/design/OjmVEpi94dzMzyZhyOGZQg/" rel="noopener" target="_blank">圖示元件檔</a>，點 tasks 的圖示，按住 Shift 點 grid，複製。</li><li>回到你的檔案，在 Layers 點 Components，貼上。</li><li>在 Layers 點 <b>Icon / tasks</b>，X 改 400、Y 改 344；<b>Icon / grid</b> 改成 400、392。</li><li>兩個一起選起來，照第五章第 4 節第 2 步，在 Selection colors 把線條換成 <b>Text</b>。</li><li>在 Layers 點 <b>Components</b>，H 改成 <b>1740</b>；點 <b>主線</b>，H 改成 <b>2720</b>。</li></ul><p class="see">做完會看到：Components 底下多了 Icon / tasks、Icon / grid，排在 eye 的下面。Input 元件組下面多出一段空白。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：複製 tasks、grid 兩個圖示，把 Components 和主線加高。</p>
+    <p><b>對應講義</b>：動手第 2 步：複製 tasks、grid 兩個圖示，加高 Components。</p>
+    <p><b>接下一張</b>：第 3 步：勾選框：勾起來的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b56">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>勾選框：勾起來的樣子</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 按住 <b>check</b>，拖到 Input 元件組紫色虛線框的正下方放開，按 Shift+A。點 File 回到 Layers。</li><li>名字改成 Checkbox。內距、間距都改成 0，W、H 都改成 <b>20</b>。</li><li>點它裡面的 <b>Icon / check</b>，W、H 都改成 <b>16</b>。</li><li>點 <b>Checkbox</b>，Fill 按 + 選 <b>Primary</b>，Corner radius 接 <b>Radius/4</b>。在 Selection colors 把 Text 換成 <b>On Primary</b>。</li><li>X 改成 <b>40</b>，Y 改成 <b>1640</b>，按 ⌥⌘K（Windows 是 Ctrl+Alt+K）做成主元件。</li></ul><p class="see">做完會看到：一個 20 × 20、主色底、白色勾的小方塊，勾在正中間。Layers 裡 Checkbox 前面是主元件的四菱形。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：勾選框勾起來的樣子：check 圖示包成 20 × 20 的框，主色底、白色勾，做成主元件。</p>
+    <p><b>對應講義</b>：動手第 3 步：勾選框：勾起來的樣子。</p>
+    <p><b>接下一張</b>：第 4 步：勾選框：沒勾的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b57">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>勾選框：沒勾的樣子</h2>
+    <div class="body"><ul class="pts"><li>點右側最上面的 <b>Add variant</b>（第 1 節第 8 步），Property 1 那一格直接打 false，按 Enter，再按 Esc。</li><li>在 Layers 點 Components 底下的 <b>Checkbox</b>（元件組那一行），在 Properties 點「Property 1」那一行，打 Checked，按 Enter。</li><li>在 Layers 展開元件組，點原本那個版本（值是 Default）。在右側最上面 Current variant 那一行，連點三下值的那一格（下拉箭頭的左邊），打 true，按 Enter。</li><li>展開 <b>Checked=false</b>，點裡面的 Icon / check，按 Delete。</li><li>點 <b>Checked=false</b>，Fill 換成 <b>Card</b>。照第五章第 2 節第 4 步，Stroke 按 +，換成 <b>Control Border</b>，Weight 改成 <b>1.5</b>。</li><li>從 Assets 拖一個 Checkbox 到元件組右邊，在右側切一下 Checked 看看。看完按 Delete 刪掉。</li></ul><div class="copy">false</div><div class="copy">Checked</div><div class="copy">true</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：加沒勾的版本，屬性名改成 Checked，兩個值改成 true、false；拖一個出來看右側是不是開關。</p>
+    <p><b>對應講義</b>：動手第 4 步：勾選框：沒勾的樣子。</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b57">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>勾選框：沒勾的樣子</h2>
+    <div class="body"><p class="see">做完會看到：紫色虛線框裡上下兩個勾選框，上面勾起來，下面白底灰框。拖出來的那一個，右側是一個 Checked 開關，不是選單。</p><div class="pair fit"><figure class="shot"><img src="assets/ch06/L2-7-Current-variant.png" alt="右側最上面 Current variant 那一行：Checked 右邊值的那一格寫著 Default，被框起來，標 ① 連點三下這一格；格子右邊是下拉箭頭"></figure><figure class="shot"><img src="assets/ch06/L2-1-Checked開關.png" alt="拖出來的勾選框使用處：右側最上面 Checked 是一個藍色的開關，標 ① 一個開關；左下紫色虛線框裡是元件組，上面勾起來、下面空白灰框"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：勾選框：沒勾的樣子的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 5 步：品牌區的圖示 Logo。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b58">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>品牌區的圖示 Logo</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 按住 <b>tasks</b>，拖到 Screen / Login 的左上方放開，按 Shift+A。點 File 回到 Layers。</li><li>名字改成 Logo。內距、間距都改成 0，W、H 都改成 <b>64</b>。</li><li>Fill 按 + 選 <b>Primary Pressed</b>，Corner radius 接 <b>Radius/16</b>。</li><li>點它裡面的 <b>Icon / tasks</b>，W、H 都改成 <b>32</b>。</li></ul><p class="see">做完會看到：一個深綠色的圓角方塊，任務圖示在正中間。圖示現在是深色，看不太清楚，第 6 步會變白。Layers 裡 Logo 縮排在 Screen / Login 底下。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：品牌區的 Logo：tasks 圖示包成 64 × 64 的深綠圓角方塊。</p>
+    <p><b>對應講義</b>：動手第 5 步：品牌區的圖示 Logo。</p>
+    <p><b>接下一張</b>：第 6 步：名字、標語，包成品牌區 Hero。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b59">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>名字、標語，包成品牌區 Hero</h2>
+    <div class="body"><ul class="pts"><li>用文字工具在 Logo 下面打第一行，按 Esc；再在它下面打第二行。照下表套文字樣式和顏色。</li><li>選起兩段字，按 Shift+A，名字改成 Brand text，Gap 接 <b>Space/4</b>。</li><li>點 Logo，按住 Shift 點 Brand text，按 Shift+A，名字改成 Hero。</li><li>上下的 Padding 接 <b>Space/48</b>，左右接 <b>Space/24</b>，Gap 接 <b>Space/16</b>。Fill 按 + 選 <b>Primary</b>。</li><li>在 Selection colors 把 Text 換成 <b>On Primary</b>。</li></ul><table class="tb small"><tr><th>字</th><th>文字樣式</th><th>顏色</th></tr><tr><td><code>工作室任務</code></td><td>Type/Page title</td><td>Text</td></tr><tr><td><code>今天要交的，一眼就看到。</code></td><td>Type/Body</td><td>Text</td></tr></table><p class="see">做完會看到：一塊綠色的品牌區，圖示、名字、標語都變成白色。標語被擠成兩行是正常的，第 13 步會恢復一行。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：打名字和標語，包成 Brand text，再和 Logo 包成品牌區 Hero，換成主色底、白字。</p>
+    <p><b>對應講義</b>：動手第 6 步：名字、標語，包成品牌區 Hero。</p>
+    <p><b>接下一張</b>：第 7 步：標題和兩格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b60">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>標題和兩格</h2>
+    <div class="body"><ul class="pts"><li>在品牌區下面打下表兩段字，選起兩段，按 Shift+A，名字改成 Title，Gap 接 <b>Space/4</b>。</li><li>從 Assets 拖兩個 <b>Input</b> 到 Title 下面，上下排。點 File 回到 Layers，上面那個名字改成 Input / 帳號，下面的改成 Input / 密碼。</li><li>點 Input / 密碼，在右側照下表改。Icon 點右邊的箭頭，選 <b>lock</b>。</li><li>選起兩格，按 Shift+A，名字改成 Fields，Gap 接 <b>Space/16</b>。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：標題、說明包成 Title；兩個 Input 改成帳號和密碼，密碼格用 Focus 和鎖頭，包成 Fields。</p>
+    <p><b>對應講義</b>：動手第 7 步：標題和兩格。</p>
+    <p><b>接下一張</b>：第 7 步要填的表和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b60">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>標題和兩格</h2>
+    <div class="body"><table class="tb small"><tr><th>字</th><th>文字樣式</th><th>顏色</th></tr><tr><td><code>登入工作室</code></td><td>Type/Page title</td><td>Text</td></tr><tr><td><code>登入後檢視待處理的任務。</code></td><td>Type/Body</td><td>Muted</td></tr></table><table class="tb small"><tr><th>密碼格的屬性</th><th>改成</th></tr><tr><td>State</td><td>Focus</td></tr><tr><td>Label</td><td><code>密碼</code></td></tr><tr><td>Value</td><td><code>••••••••••</code></td></tr><tr><td>Icon</td><td>lock</td></tr><tr><td>Show trailing</td><td>開</td></tr></table><p class="see">做完會看到：標題、說明下面是兩格，上面的帳號格灰框，下面的密碼格深色粗框，有鎖頭和眼睛。Layers 裡 Title、Fields 都縮排在 Screen / Login 底下。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照表填好，再對照做完會看到。</p>
+    <p><b>對應講義</b>：動手第 7 步：標題和兩格的表格與做完會看到。</p>
+    <p><b>接下一張</b>：第 8 步：記住我、忘記密碼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b61">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>記住我、忘記密碼</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 拖一個 <b>Checkbox</b> 到密碼格下面，點 File 回到 Layers。右側的 Checked 如果是關的，就打開。</li><li>在勾選框右邊、同一條線上打「記住我」。選起兩個，按 Shift+A，名字改成 Remember me，Gap 接 <b>Space/8</b>，Alignment 選正中間那一格。</li><li>在同一條線的右邊打「忘記密碼？」。</li><li>選起 Remember me 和「忘記密碼？」，按 Shift+A，名字改成 Options。Alignment 選正中間那一格，再點 Gap 右邊的小箭頭，選 <b>Auto</b>。</li></ul><table class="tb small"><tr><th>字</th><th>文字樣式</th><th>顏色</th></tr><tr><td><code>記住我</code></td><td>Type/Supporting</td><td>Text</td></tr><tr><td><code>忘記密碼？</code></td><td>Type/Label small</td><td>Primary</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：記住我和忘記密碼：勾選框加字包成 Remember me，再和忘記密碼包成 Options，Gap 選 Auto。</p>
+    <p><b>對應講義</b>：動手第 8 步：記住我、忘記密碼。</p>
+    <p><b>接下一張</b>：第 8 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b61">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>記住我、忘記密碼</h2>
+    <div class="body split img-r"><div><p class="see">做完會看到：勾起來的勾選框和「記住我」在左，「忘記密碼？」在右，三樣上下置中。現在兩邊還靠得很近，第 10 步包進表單後才會撐開。</p></div><figure class="shot"><img src="assets/ch06/L2-9-Gap選Auto.png" alt="點 Gap 右邊的小箭頭跳出的選單：最上面勾著現在的數字 40，下面是 Auto，被框起來，標 ① 選 Auto；最下面是 Apply variable"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 8 步：記住我、忘記密碼的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 9 步：分隔線和兩顆按鈕。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b62">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>分隔線和兩顆按鈕</h2>
+    <div class="body"><ul class="pts"><li>用 Frame 工具在 Options 下面拉一個框，W 改 <b>150</b>、H 改 <b>1</b>，Fill 換成 <b>Border</b>，名字改成 Line。</li><li>在這條線的右邊打「或」。</li><li>在「或」的右邊，照第 1 項再做一條 Line。</li><li>選起線、或、線，按 Shift+A，名字改成 Divider，Gap 接 <b>Space/12</b>，Alignment 選正中間那一格。</li><li>從 Assets 拖一個 <b>Button</b> 到 Divider 上面，再拖一個到 Divider 下面。點 File 回到 Layers，上面那顆名字改成 Button / 登入，下面那顆改成 Button / 公司帳號，右側照下表改。</li><li>選起登入按鈕、Divider、公司帳號按鈕，按 Shift+A，名字改成 Actions，Gap 接 <b>Space/16</b>。</li><li>選起兩顆按鈕，W 改成 <b>Fill</b>；展開 Divider，點兩條 Line，W 也改成 <b>Fill</b>。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做分隔線和兩顆按鈕，包成 Actions；公司帳號按鈕改成次要、開四格圖示。</p>
+    <p><b>對應講義</b>：動手第 9 步：分隔線和兩顆按鈕。</p>
+    <p><b>接下一張</b>：第 9 步要填的表和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b62">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>分隔線和兩顆按鈕</h2>
+    <div class="body"><table class="tb small"><tr><th>字</th><th>文字樣式</th><th>顏色</th></tr><tr><td><code>或</code></td><td>Type/Caption</td><td>Muted</td></tr></table><table class="tb small"><tr><th>公司帳號按鈕的屬性</th><th>改成</th></tr><tr><td>Type</td><td>Secondary</td></tr><tr><td>Label</td><td><code>用公司帳號登入</code></td></tr><tr><td>Show icon</td><td>開</td></tr><tr><td>Icon</td><td>grid</td></tr></table><p class="see">做完會看到：上面一顆主色的「登入」，中間一條細線夾著「或」，下面一顆白底外框、有四格圖示的「用公司帳號登入」。兩顆按鈕和分隔線一樣寬。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照表填好，再對照做完會看到。</p>
+    <p><b>對應講義</b>：動手第 9 步：分隔線和兩顆按鈕的表格與做完會看到。</p>
+    <p><b>接下一張</b>：第 10 步：最下面那一行，包成表單 Form。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b63">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>最下面那一行，包成表單 Form</h2>
+    <div class="body"><ul class="pts"><li>在畫面下方打「還沒有帳號？」，在它右邊打「聯絡管理員」。</li><li>選起兩段，按 Shift+A，名字改成 Footer，Gap 接 <b>Space/4</b>，Alignment 選正中間那一格。</li><li>在 Layers 點 <b>Title</b>，按住 Shift 點 <b>Fields</b>、<b>Options</b>、<b>Actions</b>，按 Shift+A，名字改成 Form，Gap 接 <b>Space/24</b>。</li><li>在 Layers 選起 Form 底下的四塊，W 改成 <b>Fill</b>。</li></ul><table class="tb small"><tr><th>字</th><th>文字樣式</th><th>顏色</th></tr><tr><td><code>還沒有帳號？</code></td><td>Type/Supporting</td><td>Muted</td></tr><tr><td><code>聯絡管理員</code></td><td>Type/Label small</td><td>Primary</td></tr></table><p class="see">做完會看到：標題、兩格、記住我、按鈕排成一直排，每一塊左右切齊，「忘記密碼？」被推到最右邊。Footer 的兩段字上下置中。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：最下面一行包成 Footer；Title、Fields、Options、Actions 包成 Form，四塊都用 Fill。</p>
+    <p><b>對應講義</b>：動手第 10 步：最下面那一行，包成表單 Form。</p>
+    <p><b>接下一張</b>：第 11 步：包成表單區 Sheet。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b64">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>包成表單區 Sheet</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>Form</b>，按住 Shift 點 <b>Footer</b>，按 Shift+A，名字改成 Sheet。</li><li>上下的 Padding 接 <b>Space/32</b>，左右接 <b>Space/24</b>。</li><li>Alignment 選正中間那一格，再點 Gap 右邊的小箭頭，選 <b>Auto</b>。</li><li>Fill 按 + 選 <b>Card</b>。</li></ul><p class="see">做完會看到：表單和最下面那一行包在一塊白底裡，Footer 在中間。Sheet 的高度現在是 Hug，最下面那一行還沒貼底，第 13 步才會。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Form 和 Footer 包成表單區 Sheet，加內距和白底，Gap 選 Auto。</p>
+    <p><b>對應講義</b>：動手第 11 步：包成表單區 Sheet。</p>
+    <p><b>接下一張</b>：第 12 步：表單區上面兩角。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b65">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>表單區上面兩角</h2>
+    <div class="body"><ul class="pts"><li>Sheet 還選著。在 Appearance 的 Corner radius 右邊，點 <b>Individual corners</b> 按鈕，出現四格。</li><li>上面兩格（左上、右上）打 <b>16</b>，下面兩格維持 0。</li><li>滑鼠停在左上那一格，點右邊出現的小圖示，搜尋 Radius，點 <b>16</b>。和第四章第 2 節接圓角的做法一樣。</li><li>右上那一格照樣接一次。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Sheet 用 Individual corners，上面兩角各接一次 Radius/16，下面兩角留 0。</p>
+    <p><b>對應講義</b>：動手第 12 步：表單區上面兩角。</p>
+    <p><b>接下一張</b>：第 12 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b65">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>表單區上面兩角</h2>
+    <div class="body"><p class="see">做完會看到：Sheet 上面兩角是圓的，下面兩角是直角。Corner radius 顯示 Mixed；滑到上面兩格，都會出現 Radius/16。</p><div class="grid-3c"><figure class="shot"><img src="assets/ch06/L2-8-角的變數圖示.png" alt="滑鼠停在左上那一格（16）時，格子右邊出現一個小圖示，被框起來，標 ① 小圖示"></figure><figure class="shot"><img src="assets/ch06/L2-4-接Radius.png" alt="點小圖示後跳出的變數清單：上面搜尋格打 Radius，標 ① 搜尋 Radius；清單有 4、8、16、Full，16 被框起來，標 ② 點 16"></figure><figure class="shot"><img src="assets/ch06/L2-3-上面兩角.png" alt="接好之後：Corner radius 顯示 Mixed，右邊的 Individual corners 按鈕被框起來，標 ①；左上、右上兩格都是 16，標 ② 上面兩格；滑到左上那一格，出現 Radius/16 的小提示"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 12 步：表單區上面兩角的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 13 步：整張畫面排成隊伍，疊 16。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b66">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>整張畫面排成隊伍，疊 16</h2>
+    <div class="body"><ul class="pts"><li>先看一下：Sheet 要在 Hero 的下面。不是的話，在畫布上把 Sheet 拖到 Hero 下面。</li><li>在 Layers 點 <b>Screen / Login</b>，按 Shift+A。</li><li>左右、上下的 Padding 都改成 0。</li><li>在 Gap 那一格連點三下，按 Backspace，打 <b>-16</b>，按 Tab。</li><li>點 Hero，W 改成 <b>Fill</b>。點 Sheet，W、H 都改成 <b>Fill</b>。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整張 Screen / Login 按 Shift+A 排成隊伍，Gap 打 -16，Hero 與 Sheet 用 Fill。</p>
+    <p><b>對應講義</b>：動手第 13 步：整張畫面排成隊伍，疊 16。</p>
+    <p><b>接下一張</b>：第 13 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b66">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>整張畫面排成隊伍，疊 16</h2>
+    <div class="body"><p class="see">做完會看到：品牌區貼齊畫面最上面，高 236，標語恢復一行。表單區從 220 開始、高 654，上面兩個圓角後面露出品牌區的綠色。「還沒有帳號？聯絡管理員」貼在最下面。</p><div class="pair fit"><figure class="shot"><img src="assets/ch06/L2-2-負間距.png" alt="選起 Screen / Login：右側 Auto layout 直向，Gap 是 -16，標 ① 間距 −16；下面兩格 Padding 都是 0，標 ② 內距 0；畫布上是排好的登入畫面"></figure><figure class="shot"><img src="assets/ch06/L2-6-蓋住16.png" alt="放大看品牌區和表單區接起來的地方：白色表單區的上緣和兩個圓角蓋在綠色品牌區上，圓角後面露出綠色，框起來標著表單區蓋住品牌區 16"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 13 步：整張畫面排成隊伍，疊 16的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 14 步：拉寬檢查，刪掉舊的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b67">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>拉寬檢查，刪掉舊的</h2>
+    <div class="body"><ul class="pts"><li>Screen / Login 還選著，W 改成 <b>440</b>，看一下，再改回 <b>402</b>。</li><li>在 Layers 點 <b>Screen / Login 舊</b>，按 Delete。</li><li>點 <b>主線</b>，W 改回 <b>3160</b>。</li></ul><p class="see">做完會看到：改成 440 時，品牌區、表單區跟著變寬，兩格和按鈕從 354 變成 392，最下面那一行還在中間；改回 402 就恢復。舊畫面不見了，主線右邊不再多一塊空白。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：拉寬到 440 檢查再改回 402，刪掉舊畫面，主線 W 改回。</p>
+    <p><b>對應講義</b>：動手第 14 步：拉寬檢查，刪掉舊的。</p>
+    <p><b>接下一張</b>：第 15 步：改規則表三句。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b68">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>改規則表三句</h2>
+    <div class="body"><p class="body-zh">做法和第五章第 6 節用 Find and replace 改規則表一樣。舊的登入卡片已經不在了，規則表裡寫到它的三句，換成新畫面的說法。最後一句寫下 −16，因為除了 0 和 Auto，它是唯一沒接 Space 的間距。</p><ul class="pts"><li>在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F）。</li><li>在搜尋格打下表第 1 行「找」的字，按 Enter。點搜尋格右邊的設定圖示，選 Replace。</li><li>在 Replace with 打第 1 行「換成」的字，點 Replace all。</li><li>第 2、3 行照做。做完點搜尋格右邊的 ×。</li></ul><table class="tb small"><tr><th></th><th>找</th><th>換成</th></tr><tr><td>1</td><td><code>卡片底色：登入卡片</code></td><td><code>卡片底色：登入的表單區</code></td></tr><tr><td>2</td><td><code>Screen / Heading、Login / Card、Screen / Tasks 的區塊用 Left + Right；Button / Draft 用 Center</code></td><td><code>Screen / Tasks 的區塊用 Left + Right；登入畫面排成隊伍，品牌區、表單區、兩格和按鈕都用 Fill</code></td></tr><tr><td>3</td><td><code>登入卡片相鄰內容 16</code></td><td><code>登入表單區左右與區塊之間 24、兩格之間 16、疊住品牌區 −16</code></td></tr></table><p class="see">做完會看到：每一行按 Replace all 後，畫面下方出現 Replaced 1 result on this page。規則表「色彩角色」「格線與版面」「間距與排列」各有一句換成新的，段落高度沒變。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：用 Find and replace 把規則表寫到舊登入卡片的三句，換成新畫面的說法，最後一句寫下 −16。</p>
+    <p><b>對應講義</b>：動手第 15 步：改規則表三句。</p>
+    <p><b>接下一張</b>：UX 常識：「這格填什麼」，一直看得到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b69">
+  <div class="frame">
+    <div class="kicker">第 2 節｜UX 常識</div>
+    <h2 class="h-xl">UX 常識：「這格填什麼」，一直看得到</h2>
+    <div class="body"><ul class="pts"><li>登入的兩格，「帳號」「密碼」寫在格子外面的上方，打了字也還在。</li><li>研究使用者經驗的 Nielsen Norman Group 寫過：只把「這格填什麼」寫在格子裡當提示字，一開始打字，它就不見了。</li><li>填的人得自己記住這格要填什麼；填到一半被打斷，回來看不出來；送出前想檢查，也看不出每一格該填的是什麼。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 的建議：標籤放在格子外面，一直看得到。只把提示字寫在格子裡，一打字就不見了。對照圖左右兩種做法。</p>
+    <p><b>對應講義</b>：UX 常識：「這格填什麼」，一直看得到（UX 常識框）前半。</p>
+    <p><b>接下一張</b>：同一個 UX 常識框的後半與出處。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b69">
+  <div class="frame">
+    <div class="kicker">第 2 節｜UX 常識</div>
+    <h2 class="h-xl">UX 常識：「這格填什麼」，一直看得到</h2>
+    <div class="body"><ul class="pts"><li>所以他們建議：標籤放在格子外面，清楚、一直看得到。第 1 節把 Label 放在格子上面，就是這個原因。</li></ul><figure class="shot wide"><img src="assets/ch06/L2-0-標籤在格子外面.png" alt="左右對照。左邊只有格子裡的提示字：還沒打字時，格子裡有灰色的「帳號」；打了字之後，格子裡只剩 xiaoqing@studio.tw，看不出這格是什麼。右邊標籤在格子外面：格子上方寫著「帳號」，還沒打字和打了字之後都看得到"></figure><p class="cap">出處：Katie Sherwin，〈Placeholders in Form Fields Are Harmful〉，Nielsen Norman Group。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：他們的建議與出處；圖左邊只有提示字，打了字就看不出這格是什麼；右邊標籤在外面，一直看得到。</p>
+    <p><b>對應講義</b>：UX 常識：「這格填什麼」，一直看得到（UX 常識框）後半與出處。</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b70 CH06-L2#b71">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Components 裡有 Icon / tasks、Icon / grid，和 Checkbox 元件組（Checked=true、Checked=false）。</li><li>Screen / Login 底下只有 Hero、Sheet 兩塊，舊的 Screen / Heading、Login / Card 不在了。</li><li>Layers 裡找不到 Screen / Login 舊。</li><li>選起 Screen / Login，Gap 是 −16；品牌區高 236，表單區從 220 開始、高 654。</li><li>表單區上面兩角各接 Radius/16，下面兩角是 0。</li><li>W 改 440 再改回 402，品牌區、表單區、兩格、按鈕都跟著變。</li><li>規則表三句換好；主線 W 是 3160。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：七項檢查：元件、畫面只剩兩塊、舊畫面刪掉、間距和高度、圓角、拉寬、規則表和主線寬度。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b72 CH06-L2#b73 CH06-L2#b74 CH06-L2#b75 CH06-L2#b76 CH06-L2#b77">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>品牌區的標語一直是兩行</td><td>Hero 的 W 還不是 Fill。照第 13 步，點 Hero，W 改成 Fill。</td></tr><tr><td>勾選框拖出來，右側是選單，不是開關</td><td>版本的值不是 true 和 false，例如原本那個還是 Default。照第 4 步第 3 項，把它的值改成 true。</td></tr><tr><td>Gap 打 -16，變成別的數字</td><td>原本的數字沒有先刪掉，打的字接在後面。連點三下選起原本的數字，按 Backspace 刪乾淨，再打 -16。</td></tr><tr><td>「還沒有帳號？聯絡管理員」沒有貼在最下面</td><td>Sheet 的 H 不是 Fill，或 Gap 不是 Auto。點 Sheet，照第 11 步和第 13 步檢查。</td></tr><tr><td>主線右邊多了一大塊空白</td><td>第 1 步複製舊畫面時，主線自己變寬了，刪掉舊畫面也不會縮回來。點主線，W 改回 3160。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題常見問題。勾選框右側是選單不是開關，是版本的值還不是 true 和 false。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L2#b78 CH06-L2#b79 CH06-L2#b80">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>品牌區和表單區為什麼疊 16？這個 −16 為什麼要寫進規則表？</li><li>勾選框的值打 true、false，使用處的右側會變成什麼？</li><li>為什麼「帳號」「密碼」要寫在格子外面，不只寫在格子裡？</li></ol><p class="next">現在的登入畫面，是兩格都填好的樣子。第 3 節做另外兩張：兩格都空著、「登入」還不能按的空白版，和填錯之後的錯誤版。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查，請學員用自己的話回答。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：填錯了、還沒填完。</p>
+  </aside>
+</section>
+
+<!-- ===== CH06-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH06-L3#b01 CH06-L3#b02 CH06-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第六章｜第 3 節</div>
+    <h1 class="h-hero">填錯了、還沒填完</h1>
+    <p class="lead">第 2 節做好的登入畫面，是兩格都填好、正在填密碼的那一刻。這一節把它複製兩份，做出兩格都還沒填的空白版，和填錯之後的錯誤版。最後，規則表裡第一章做的輸入框樣本，換成第 1 節的 Input。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節的登入畫面是兩格都填好的那一刻。這一節複製兩份，做空白版和錯誤版；最後把規則表第一章的輸入框樣本換成 Input。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 3 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b04">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">學完第 3 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>把同一頁的不同情況，做成名字看得出情況的幾張畫面。</li><li>只改使用處的屬性，讓格子變空、變紅框、出現說明字，讓按鈕停用。</li><li>說得出空白版為什麼不給按，錯誤版的說明為什麼這樣寫。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三個學習目標：同一頁不同情況做成幾張名字看得出情況的畫面、只改使用處的屬性、說得出空白版和錯誤版為什麼這樣做。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會。</p>
+    <p><b>接下一張</b>：同一頁，三種情況，三張畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b05 CH06-L3#b06 CH06-L3#b07">
+  <div class="frame">
+    <div class="kicker">第 3 節｜三張畫面</div>
+    <h2 class="h-xl">同一頁，三種情況，三張畫面</h2>
+    <div class="body"><p class="body-zh">開場說過，同一張登入畫面會遇到三種情況：還沒填、填錯了、改好了。這一節做完，三張排在一起是這樣：</p><figure class="shot wide"><img src="assets/ch06/L3-1-三張登入畫面.png" alt="三張登入畫面並排。左邊空白：帳號、密碼兩格都是空的，只有圖示，登入按鈕是灰色的。中間錯誤：帳號格有 xiaoqing@studio.tw，密碼格是紅色粗外框，下面一行紅字「帳號或密碼不正確，請檢查後再試一次」，登入按鈕是主色。右邊改好了：原本的 Screen / Login，密碼格是深色粗外框，登入按鈕是主色"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先看終點：左邊空白、中間錯誤、右邊改好了。</p>
+    <p><b>對應講義</b>：同一頁，三種情況，三張畫面，第一段與三張畫面圖。</p>
+    <p><b>接下一張</b>：改好的那張，就是原本的 Screen / Login。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b08 CH06-L3#b09 CH06-L3#b10 CH06-L3#b11">
+  <div class="frame">
+    <div class="kicker">第 3 節｜三張畫面</div>
+    <h2 class="h-xl">改好的那張，就是原本的 Screen / Login</h2>
+    <div class="body"><ul class="pts"><li>改好的那張，就是原本的 Screen / Login。第 2 節畫的是兩格都填好、正在填密碼的那一刻，填對了就是這個樣子，所以不另做。</li><li>另外兩張是複本。名字照開場說的，後面加一個點和一個詞，說出是哪一種情況：Screen / Login · 空白、Screen / Login · 錯誤。</li><li>開場說過為什麼要分開做：之後做可以點的原型，按下「登入」，會依情況走到不同的那一張。</li><li>三張畫面靠同一組元件連在一起：格子都是 Input，按鈕都是 Button。之後主元件改了什麼，三張會一起變。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改好了不另做；另外兩張是複本，名字後面加點和一個詞。三張靠同一組元件連在一起，主元件改了三張一起變。</p>
+    <p><b>對應講義</b>：同一頁，三種情況，三張畫面，圖後四段。</p>
+    <p><b>接下一張</b>：只改使用處，不動主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b12 CH06-L3#b13 CH06-L3#b14">
+  <div class="frame">
+    <div class="kicker">第 3 節｜只改使用處</div>
+    <h2 class="h-xl">只改使用處，不動主元件</h2>
+    <div class="body"><ul class="pts big"><li>兩張複本裡的格子和按鈕，都是使用處。這一節只在右側切 State、刪字、打字、開關，和第五章切按鈕的樣子一樣。</li><li>不要到 Components 去改 Input、Button 的主元件。主元件一改，三張畫面和規則表的樣本，全部會跟著變。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節只在右側切 State、刪字、打字、開關。去改主元件的話，三張畫面和規則表樣本會全部跟著變。</p>
+    <p><b>對應講義</b>：只改使用處，不動主元件。</p>
+    <p><b>接下一張</b>：空白：還差一步，先不給按。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b15 CH06-L3#b16 CH06-L3#b17 CH06-L3#b18 CH06-L3#b19">
+  <div class="frame">
+    <div class="kicker">第 3 節｜空白</div>
+    <h2 class="h-xl">空白：還差一步，先不給按</h2>
+    <div class="body"><ul class="pts"><li>兩格都是空的。Value 刪光，格子裡只剩圖示；上面的「帳號」「密碼」還在，人一看就知道要填什麼。這就是第 2 節說的：標籤寫在格子外面，空著也看得到。</li><li>密碼格回到一般的樣子 Default：還沒有人點它，沒有游標停在那裡。右邊的眼睛也關掉：還沒打字，沒有東西可以看。</li><li>「登入」換成第五章做的停用樣子 Disabled。第五章第 2 節說過：還不能按，就先別讓人按。兩格都填了，它才變回主色。</li><li>「用公司帳號登入」不用填這兩格，所以照樣可以按。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：空白版：兩格的字刪光、標籤還在；密碼格回到 Default、關掉眼睛；登入停用；公司帳號登入不用填這兩格，照樣能按。</p>
+    <p><b>對應講義</b>：空白：還差一步，先不給按。</p>
+    <p><b>接下一張</b>：錯誤：說出發生什麼，也說接下來怎麼做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b20 CH06-L3#b21 CH06-L3#b22 CH06-L3#b23">
+  <div class="frame">
+    <div class="kicker">第 3 節｜錯誤</div>
+    <h2 class="h-xl">錯誤：說出發生什麼，也說接下來怎麼做</h2>
+    <div class="body"><ul class="pts"><li>按下「登入」，帳號或密碼不對。密碼格換成 Error：紅色的粗外框。</li><li>打開 Show helper，說明字寫：「帳號或密碼不正確，請檢查後再試一次」。前半句說發生了什麼，後半句說接下來要做什麼。第一章第 12 節寫過：錯誤說明要講出哪裡錯、怎麼改，不能只靠紅色。</li><li>這句話不說是帳號錯還是密碼錯。開場說過原因：登入時說「密碼錯了」，等於告訴別人這個帳號真的存在。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：錯誤版：密碼格換 Error，打開說明字。前半句說發生什麼，後半句說接下來做什麼。不說哪一格錯的原因開場講過。</p>
+    <p><b>對應講義</b>：錯誤：說出發生什麼，也說接下來怎麼做，前三段。</p>
+    <p><b>接下一張</b>：說明字接在密碼格下面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b24 CH06-L3#b25 CH06-L3#b26">
+  <div class="frame">
+    <div class="kicker">第 3 節｜錯誤</div>
+    <h2 class="h-xl">說明字接在密碼格下面</h2>
+    <div class="body"><ul class="pts big"><li>說明字要接在一格的下面，就接在最後一格密碼格，最靠近「登入」。紅框只是標出說明字在哪裡：不管錯的是帳號還是密碼，錯誤版都長這樣。</li><li>字寫的是「帳號或密碼」，看的人知道兩格都要檢查。</li><li>帳號格的字留著，「登入」也照樣可以按：改好了，再按一次就好，不用整張重填。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：說明字接在最後一格、最靠近登入。紅框只是標出說明字的位置，不代表錯的是密碼。帳號留著、登入照樣能按，改好再按一次。</p>
+    <p><b>對應講義</b>：錯誤一段的後三段。</p>
+    <p><b>接下一張</b>：規則表的樣本，換成 Input。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b27 CH06-L3#b28 CH06-L3#b29 CH06-L3#b30">
+  <div class="frame">
+    <div class="kicker">第 3 節｜規則表</div>
+    <h2 class="h-xl">規則表的樣本，換成 Input</h2>
+    <div class="body"><ul class="pts"><li>第一章第 12 節，在規則表「狀態與邊框」做了三個樣本：一段紅字、一個用一般的框做的輸入框、一條分隔線。紅字和輸入框不是元件，Input 改了，它們也不會跟著變。</li><li>這一節照第五章第 1 節換按鈕樣本的做法，刪掉紅字和輸入框，換成兩個 Input 使用處：左邊是一般的樣子，右邊是填錯的樣子。分隔線留著。</li><li>兩個並排放，各 260 寬，剛好放進舊樣本空出來的地方，下面的內容不用移。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一章做的紅字和輸入框不是元件，Input 改了它們不會跟著變。照第五章換按鈕樣本的做法，換成兩個 Input 使用處，分隔線留著。</p>
+    <p><b>對應講義</b>：規則表的樣本，換成 Input，前三段。</p>
+    <p><b>接下一張</b>：樣本示範一般表單的錯誤說明。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b31 CH06-L3#b32">
+  <div class="frame">
+    <div class="kicker">第 3 節｜規則表</div>
+    <h2 class="h-xl">樣本示範一般表單的錯誤說明</h2>
+    <div class="body"><ul class="pts big"><li>填錯的那一個，示範一般表單的錯誤說明：指出是哪一格錯、要怎麼改。所以格子裡的字改成 xiaoqing，少了後面的信箱；說明寫「帳號格式不正確，請輸入完整的工作室信箱」。</li><li>登入失敗不說是哪一格，是登入才有的例外。訂票、新增任務這些表單，都要像這個樣本一樣，指出是哪一格。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表的錯誤樣本要指出是哪一格、怎麼改。登入不說是哪一格，是登入才有的例外。</p>
+    <p><b>對應講義</b>：規則表的樣本一段的後兩段。</p>
+    <p><b>接下一張</b>：規則表另外三句。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b33 CH06-L3#b34 CH06-L3#b35 CH06-L3#b36 CH06-L3#b37 CH06-L3#b38">
+  <div class="frame">
+    <div class="kicker">第 3 節｜規則表</div>
+    <h2 class="h-xl">規則表另外三句</h2>
+    <div class="body"><p class="body-zh">第 2 節換了登入畫面，規則表有三句寫的用處跟不上了。</p><ul class="pts"><li>「色彩角色」的 Text 寫「標題、說明」，但登入標題下面那一行灰字，現在用的是 Muted。</li><li>Muted 寫「提示」，那段提示字第 2 節已經刪了。</li><li>「文字樣式」的 Supporting 也寫「提示」，現在它用在「記住我」和任務卡上。</li></ul><p class="see">第 7 步用 Find and replace，把三句換成現在真正用到的地方。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：換了登入畫面後，規則表有三句用處跟不上：Text、Muted、Supporting 的說明。第 7 步用 Find and replace 換掉。</p>
+    <p><b>對應講義</b>：規則表另外三句。</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b39 CH06-L3#b40 CH06-L3#b41 CH06-L3#b42 CH06-L3#b43">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做錯了怎麼退</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>改到原本的 Screen / Login：按 Cmd+Z（Windows 是 Ctrl+Z）退回去。動手前先看 Layers，確認選起來的東西縮排在 Screen / Login · 空白或 · 錯誤底下。</li><li>三張畫面一起變了：改到了 Components 裡的主元件。按 Cmd+Z 退回去，回到畫面裡的使用處改。</li><li>Value 刪光後，右邊會多一個圓形箭頭的圖示。按了它，字會變回 xiaoqing@studio.tw；不小心按到，再刪一次就好。</li><li>複製出來的畫面疊在別張上面：照第 1 步，把 X、Y 改成講義的數字。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四種退法：改到原本的 Screen / Login、三張一起變、刪光的字跑回來、畫面疊在別張上面。動手前先看 Layers 縮排在哪一張底下。</p>
+    <p><b>對應講義</b>：做錯了怎麼退。</p>
+    <p><b>接下一張</b>：第 1 步：複製兩份登入畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b45">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>複製兩份登入畫面</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>Screen / Login</b>，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>新的那一份已經選起來，名字改成下表第一個，X 改成 <b>3160</b>，Y 改成 <b>0</b>。</li><li>在 Layers 點原本的 <b>Screen / Login</b>（名字後面沒有點的那一個），按 Cmd+D。</li><li>新的那一份名字改成下表第二個，X 改成 <b>3640</b>，Y 改成 <b>0</b>。</li><li>點 <b>主線</b>，W 改成 <b>4120</b>。</li></ul><div class="copy">Screen / Login · 空白</div><div class="copy">Screen / Login · 錯誤</div><p class="see">做完會看到：Screen / Tasks 右邊多了兩張一樣的登入畫面，排成一排。Layers 裡有 Screen / Login、Screen / Login · 空白、Screen / Login · 錯誤三行。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Screen / Login 複製兩份，改名、放到指定位置，主線加寬。</p>
+    <p><b>對應講義</b>：動手第 1 步：複製兩份登入畫面。</p>
+    <p><b>接下一張</b>：第 2 步：空白：兩格的字刪光。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b46">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>空白：兩格的字刪光</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 <b>Screen / Login · 空白</b>、Sheet、Form、Fields，點 <b>Input / 帳號</b>。</li><li>在右側點 <b>Value</b> 那一格，把字刪光，按 Enter。</li><li>點下面的 <b>Input / 密碼</b>，右側照下表改。</li></ul><table class="tb small"><tr><th>密碼格的屬性</th><th>改成</th></tr><tr><td>State</td><td>Default</td></tr><tr><td>Value</td><td>刪光</td></tr><tr><td>Show trailing</td><td>關</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：空白版：帳號、密碼兩格的字刪光，密碼格回到 Default、關掉眼睛。</p>
+    <p><b>對應講義</b>：動手第 2 步：空白：兩格的字刪光。</p>
+    <p><b>接下一張</b>：第 2 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b46">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>空白：兩格的字刪光</h2>
+    <div class="body"><p class="see">做完會看到：兩格裡只剩信封和鎖頭，上面的「帳號」「密碼」還在。密碼格變回灰色細外框，右邊的眼睛不見了。</p><div class="pair fit"><figure class="shot"><img src="assets/ch06/L3-2-點帳號格.png" alt="Layers 展開 Screen / Login · 空白、Sheet、Form、Fields，Input / 帳號被框起來，標 ① 在 Layers 點 Input / 帳號；右側屬性裡 Value 那一格寫著 xiaoqing@studio.tw，被框起來，標 ② Value 這一格"></figure><figure class="shot"><img src="assets/ch06/L3-3-清空Value.png" alt="刪光之後的右側：Value 那一格是空的，標 ① 清空了；右邊多了一個圓形箭頭的圖示，標 ② 按了會還原"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 2 步：空白：兩格的字刪光的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 3 步：空白：登入先停用。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b47">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>空白：登入先停用</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Screen / Login · 空白底下 Form 裡的 <b>Actions</b>，點 <b>Button / 登入</b>。</li><li>State 選 <b>Disabled</b>。</li></ul><p class="see">做完會看到：「登入」變成灰底灰字，和第五章停用的按鈕一樣。「用公司帳號登入」沒有變。整張和這一節開頭那張圖最左邊的畫面一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：空白版的登入按鈕 State 選 Disabled。</p>
+    <p><b>對應講義</b>：動手第 3 步：空白：登入先停用。</p>
+    <p><b>接下一張</b>：第 4 步：錯誤：密碼格變紅，說明字出現。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b48">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>錯誤：密碼格變紅，說明字出現</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 <b>Screen / Login · 錯誤</b>、Sheet、Form、Fields，點 <b>Input / 密碼</b>。</li><li>State 選 <b>Error</b>。</li><li>打開 <b>Show helper</b>。</li><li>Value 下面多出 <b>Helper</b> 那一格。把裡面的字換成下面這句，按 Enter。</li></ul><div class="copy">帳號或密碼不正確，請檢查後再試一次</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：錯誤版：密碼格選 Error，打開 Show helper，換上錯誤說明。</p>
+    <p><b>對應講義</b>：動手第 4 步：錯誤：密碼格變紅，說明字出現。</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b48">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>錯誤：密碼格變紅，說明字出現</h2>
+    <div class="body"><p class="see">做完會看到：密碼格是紅色粗外框，下面一行紅字「帳號或密碼不正確，請檢查後再試一次」。密碼格從 76 高變成 100 高，下面的內容往下移，「還沒有帳號？聯絡管理員」仍然貼在最下面。</p><div class="pair fit"><figure class="shot"><img src="assets/ch06/L3-4-State與說明字開關.png" alt="選起錯誤版的密碼格，右側屬性：State 那一格是 Error，被框起來，標 ① 選 Error；Show helper 的開關是關的，被框起來，標 ② 打開"></figure><figure class="shot"><img src="assets/ch06/L3-5-Helper出現.png" alt="打開 Show helper 之後，Value 下面多了一行 Helper，裡面是原本的「用工作室信箱登入」，被框起來，標 ③ 打開後才出現 Helper"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：錯誤：密碼格變紅，說明字出現的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 5 步：規則表：刪掉兩個舊樣本。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b49">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>規則表：刪掉兩個舊樣本</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 <b>Rules</b>，往下捲，點 <b>Sample / Input</b>，按住 Shift 點它正下面那一行紅字。那一行的名字是「帳號格式不正確，請輸入工作室帳號」；從範例複製來的檔案，可能叫 Sample / Error。</li><li>按 Delete。</li></ul><p class="see">做完會看到：「狀態與邊框」五行說明下面空出一塊，下面的分隔線還在。Layers 裡 Sample / Divider 還在。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表刪掉第一章的輸入框樣本和那一行紅字，分隔線留著。</p>
+    <p><b>對應講義</b>：動手第 5 步：規則表：刪掉兩個舊樣本。</p>
+    <p><b>接下一張</b>：第 6 步：規則表：放兩個 Input。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b50">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>規則表：放兩個 Input</h2>
+    <div class="body"><ul class="pts"><li>點最左邊那一排的 <b>Assets</b>，點 <b>Created in this file</b>，按住 <b>Input</b>，拖到規則表剛空出來的地方放開。點 <b>File</b> 回到 Layers。</li><li>X 改成 <b>32</b>，Y 改成 <b>1292</b>，W 改成 <b>260</b>。</li><li>照第 1 項再拖一個，X 改成 <b>308</b>，Y 改成 <b>1292</b>，W 改成 <b>260</b>。</li><li>這一個在右側照下表改。</li></ul><table class="tb small"><tr><th>右邊那一個的屬性</th><th>改成</th></tr><tr><td>State</td><td>Error</td></tr><tr><td>Show helper</td><td>開</td></tr><tr><td>Value</td><td><code>xiaoqing</code></td></tr><tr><td>Helper</td><td><code>帳號格式不正確，請輸入完整的工作室信箱</code></td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表放兩個 Input 使用處並排，右邊那個改成填錯的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：規則表：放兩個 Input。</p>
+    <p><b>接下一張</b>：第 6 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b50">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>規則表：放兩個 Input</h2>
+    <div class="body"><p class="see">做完會看到：兩格並排在五行說明下面，右邊那格的紅字底下就是分隔線。Layers 裡 Rules 最上面多了兩行 Input，前面是空心菱形。</p><figure class="shot wide"><img src="assets/ch06/L3-6-規則表樣本.png" alt="規則表「狀態與邊框」：五行說明下面，兩格 Input 並排。左邊灰色細外框，裡面是 xiaoqing@studio.tw；右邊紅色粗外框，裡面是 xiaoqing，下面一行紅字「帳號格式不正確，請輸入完整的工作室信箱」；再下面是淡淡的分隔線"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：規則表：放兩個 Input的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 7 步：規則表：改三句。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b51">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>規則表：改三句</h2>
+    <div class="body"><ul class="pts"><li>照第 2 節第 15 步，在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F），打下表第 1 行「找」的字，按 Enter，點設定圖示選 Replace。</li><li>在 Replace with 打第 1 行「換成」的字，點 Replace all。</li><li>第 2、3 行照做。做完點搜尋格右邊的 ×。</li></ul><table class="tb small"><tr><th></th><th>找</th><th>換成</th></tr><tr><td>1</td><td><code>主要文字：標題、說明</code></td><td><code>主要文字：標題、標籤、填進去的字</code></td></tr><tr><td>2</td><td><code>次要文字：提示</code></td><td><code>次要文字：說明和補充的字</code></td></tr><tr><td>3</td><td><code>提示、輔助資訊</code></td><td><code>輔助資訊、記住我、任務的說明和期限</code></td></tr></table><p class="see">做完會看到：每一行按 Replace all 後，畫面下方出現 Replaced 1 result on this page。「色彩角色」的 Text、Muted 兩行和「文字樣式」的 Supporting 那一行換成新的，段落高度沒變。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照第 2 節第 15 步，用 Find and replace 把規則表三句換成現在真正用到的地方。</p>
+    <p><b>對應講義</b>：動手第 7 步：規則表：改三句。</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b52 CH06-L3#b53">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Layers 裡有 Screen / Login、Screen / Login · 空白、Screen / Login · 錯誤三張；兩張新的 X 是 3160、3640，主線 W 是 4120。</li><li>原本的 Screen / Login 沒有變：密碼格還是深色粗外框，「登入」還是主色。</li><li>空白版：兩格的 Value 是空的，密碼格是 Default、沒有眼睛；Button / 登入的 State 是 Disabled。</li><li>錯誤版：密碼格是 Error，Show helper 打開，說明是「帳號或密碼不正確，請檢查後再試一次」；「登入」是主色。</li><li>規則表「狀態與邊框」：兩格 Input 並排，左邊一般、右邊填錯；舊的紅字和 Sample / Input 不在了，Sample / Divider 還在。</li><li>規則表三句換好。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：六項檢查：三張畫面與位置、原本那張沒變、空白版、錯誤版、規則表樣本、規則表三句。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b54 CH06-L3#b55 CH06-L3#b56 CH06-L3#b57 CH06-L3#b58 CH06-L3#b59 CH06-L3#b60">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>刪光的字又跑回來了</td><td>按到了 Value 右邊的圓形箭頭，它會把字變回原本的。點 Value 那一格，再刪一次。</td></tr><tr><td>三張登入畫面一起變了</td><td>改到了 Components 裡的主元件，不是畫面裡的使用處。按 Cmd+Z 退回去，在 Layers 從 Screen / Login · 空白或 · 錯誤展開，點裡面的格子或按鈕再改。</td></tr><tr><td>找不到 Helper 那一格</td><td>Show helper 還關著。先打開 Show helper，Helper 才會出現在 Value 下面。</td></tr><tr><td>打開 Show helper，說明字被切掉一半</td><td>Input 主元件的高度不是 Hug。照第 1 節常見問題，把每個版本的 H 改回 Hug。</td></tr><tr><td>Find and replace 找不到（0 results）</td><td>找的字和你的規則表差一個字或標點。從講義的表格複製貼上，不要自己打；還是找不到，就在畫布上雙擊那一行，直接改字。</td></tr><tr><td>拖出來的 Input 沒有進到規則表</td><td>看 Layers：Input 要縮排在 Rules 底下。不是的話，在 Layers 按住它，拖到 Rules 那一行上面放開，再改 X、Y。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：六題常見問題。刪光的字跑回來，是按到了 Value 右邊的圓形箭頭。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L3#b61 CH06-L3#b62 CH06-L3#b63">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>改好的樣子，為什麼不用另外做一張？三張畫面之後會怎麼用？</li><li>空白版的「登入」為什麼停用？「用公司帳號登入」為什麼不用停用？</li><li>登入的錯誤說明不說是哪一格錯，規則表的樣本卻說了，為什麼不一樣？</li></ol><p class="next">文字欄的四種樣子，畫面上已經用了一般、正在打字、填錯了三種；不能填的那一種，第 5 節的新增任務才會用到。第 4 節先做讓人選的零件：單選、下拉、開關三個元件，並在規則表寫下什麼時候用哪一種。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查，請學員用自己的話回答。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：勾選、單選、下拉、開關怎麼選。</p>
+  </aside>
+</section>
+
+<!-- ===== CH06-L4 ===== -->
+<section class="slide dark hero divider" data-source="CH06-L4#b01 CH06-L4#b02 CH06-L4#b03">
+  <div class="frame center-v">
+    <div class="kicker">第六章｜第 4 節</div>
+    <h1 class="h-hero">勾選、單選、下拉、開關怎麼選</h1>
+    <p class="lead">第 5 節要做新增任務的畫面：期限要挑一個，負責人要勾人，專案要從很多個裡選一個。這些都要讓人選。第 2 節已經做了勾選框；這一節把另外三個讓人選的零件做出來：單選、開關、下拉。做完，在規則表寫下第 8 行：遇到要讓人選的地方，用哪一種。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 5 節的新增任務要讓人挑期限、勾人、選專案。第 2 節做了勾選框，這一節做單選、開關、下拉，最後在規則表寫第 8 行。</p>
+    <p><b>對應講義</b>：第 4 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 4 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b04">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">學完第 4 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>照「切了要不要馬上生效」「能選幾個」兩件事，挑出該用哪一種零件。</li><li>用 Ellipse 畫圓，做出單選和開關。</li><li>把圖示轉個方向，做出下拉的箭頭。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三個學習目標：照兩件事挑零件、用 Ellipse 畫圓做單選和開關、把圖示轉方向做下拉箭頭。</p>
+    <p><b>對應講義</b>：學完第 4 節，你會。</p>
+    <p><b>接下一張</b>：四種零件，排在一起。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b05 CH06-L4#b06 CH06-L4#b07">
+  <div class="frame">
+    <div class="kicker">第 4 節｜四種零件</div>
+    <h2 class="h-xl">四種零件，排在一起</h2>
+    <div class="body"><p class="body-zh">這一節做完，Components 裡讓人選的零件會有四種：</p><figure class="shot wide"><img src="assets/ch06/L4-1-四種零件.png" alt="四種零件排在一起。左上勾選：上面主色底白勾、下面白底灰框的小方塊，寫著「每一項各自勾不勾」。中間單選：上面主色外圈、中間主色圓點，下面灰色外圈，寫著「只能選一個，選項少」。右上開關：上面主色的長條、白色圓鈕在右邊，下面灰色長條、圓鈕在左邊，寫著「切了馬上生效」。下面一整排是下拉：上面一行「專案」，下面一個格子寫著「官網改版」，最右邊是向下的箭頭，寫著「只能選一個，選項多」"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先看終點：勾選、單選、開關、下拉四種零件，圖上各寫了什麼時候用。</p>
+    <p><b>對應講義</b>：四種零件，排在一起，含四種零件的圖。</p>
+    <p><b>接下一張</b>：先問生效，再問能選幾個。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b08 CH06-L4#b09">
+  <div class="frame">
+    <div class="kicker">第 4 節｜怎麼挑</div>
+    <h2 class="h-xl">先問生效，再問能選幾個</h2>
+    <div class="body"><ul class="pts big"><li>開場講過怎麼挑。先問：切了要不要馬上生效？要的話，用開關。</li><li>其他三種，都要按「送出」才算數。再問能選幾個：每一項各自決定勾不勾，用勾選，只有一項也算；只能選一個，選項少用單選，選項多用下拉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：複習開場的兩個問題：先問切了要不要馬上生效，要就用開關；其他三種再看能選幾個。</p>
+    <p><b>對應講義</b>：四種零件一段，圖後兩段。</p>
+    <p><b>接下一張</b>：套到這一章的畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b10 CH06-L4#b11 CH06-L4#b12">
+  <div class="frame">
+    <div class="kicker">第 4 節｜怎麼挑</div>
+    <h2 class="h-xl">套到這一章的畫面</h2>
+    <div class="body"><p class="body-zh">套到這一章的畫面，是這樣挑的：</p><table class="tb small"><tr><th>要讓人選的地方</th><th>先問：切了就生效？</th><th>再問：能選幾個</th><th>用</th></tr><tr><td>登入的「記住我」</td><td>不是，按「登入」才算</td><td>一項，自己決定勾不勾</td><td>勾選</td></tr><tr><td>新增任務的「到期前提醒我」</td><td>不是，按「建立任務」才算</td><td>一項，自己決定勾不勾</td><td>勾選</td></tr><tr><td>負責人：小晴、小安、小宇</td><td>不是</td><td>可以好幾位</td><td>勾選</td></tr><tr><td>期限：今天、明天、本週</td><td>不是</td><td>只能一個，三個選項</td><td>單選</td></tr><tr><td>專案</td><td>不是</td><td>只能一個，專案很多個</td><td>下拉</td></tr><tr><td>手機設定裡的 Wi-Fi</td><td>是</td><td></td><td>開關</td></tr></table><p class="see">這兩個問題，就是第 11 步要寫進規則表的第 8 行。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐行套用：記住我、到期前提醒我、負責人、期限、專案，最後一行 Wi-Fi 是開關的例子。這兩個問題就是規則表第 8 行。</p>
+    <p><b>對應講義</b>：四種零件一段的表格與表後一段。</p>
+    <p><b>接下一張</b>：單選：圓的，選中的中間有一個點。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b13 CH06-L4#b14 CH06-L4#b15 CH06-L4#b16 CH06-L4#b17">
+  <div class="frame">
+    <div class="kicker">第 4 節｜單選</div>
+    <h2 class="h-xl">單選：圓的，選中的中間有一個點</h2>
+    <div class="body"><ul class="pts"><li>勾選是方的，單選是圓的。人看到方的，知道可以勾好幾個；看到圓的，知道只能挑一個。這是大家用慣的樣子，換掉，人就猜不到。</li><li>單選做成元件 Radio，兩個版本，和勾選框一樣：選中的是白底、主色外圈，中間一個主色的圓點；沒選中的是白底、灰色外圈。</li><li>版本的屬性叫 Selected，值打 true 和 false。使用處的右側，也會是一個開關。</li><li>中間的圓點，圖層名字叫 Dot。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：方的可以勾好幾個、圓的只能挑一個，這是大家用慣的樣子。Radio 兩個版本，屬性 Selected，中間的圓點叫 Dot。</p>
+    <p><b>對應講義</b>：單選：圓的，選中的中間有一個點。</p>
+    <p><b>接下一張</b>：畫圓：Ellipse 工具。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b18 CH06-L4#b19 CH06-L4#b20 CH06-L4#b21 CH06-L4#b22">
+  <div class="frame">
+    <div class="kicker">第 4 節｜單選</div>
+    <h2 class="h-xl">畫圓：Ellipse 工具</h2>
+    <div class="body"><ul class="pts"><li>圓點、開關的圓鈕，用 Ellipse 工具畫。Ellipse 就是橢圓，在工具列的形狀那一格，快捷鍵是 O。</li><li>按 O，在畫布上點一下，會出現一個 100 × 100 的灰色圓。在右側把 W、H 改成要的大小，就是一個正圓。用過一次，工具列那一格的圖示會變成圓形。</li><li>圓本身就是圓的，不用像框一樣接 Radius/Full。頭像、狀態旁的小圓點，需要一個實心的圓時，都可以這樣畫。</li><li>點錯地方、多畫了一個圓：選起它，按 Delete。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Ellipse 工具快捷鍵 O，點一下出現灰色圓，改寬高就是正圓。圓本身就是圓的，不用接 Radius/Full。</p>
+    <p><b>對應講義</b>：畫圓：Ellipse 工具。</p>
+    <p><b>接下一張</b>：包一個圓，要自己點正中間。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b23 CH06-L4#b24 CH06-L4#b25 CH06-L4#b26">
+  <div class="frame">
+    <div class="kicker">第 4 節｜單選</div>
+    <h2 class="h-xl">包一個圓，要自己點正中間</h2>
+    <div class="body"><ul class="pts big"><li>第 2 節說過，只選一個東西按 Shift+A，也會包出一個框，四邊內距 10。</li><li>包圓點時，框的對齊是靠左、上下置中。內距改成 0、寬高打 20 之後，圓點會貼在左邊。</li><li>所以包好之後，Alignment 要選正中間那一格，圓點才會待在圈圈的中心。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：只包一個東西時，對齊是靠左、上下置中；內距改 0、寬高打 20 之後圓點會貼左邊，所以要選正中間那一格。</p>
+    <p><b>對應講義</b>：包一個圓，要自己點正中間。</p>
+    <p><b>接下一張</b>：開關：一條長條，一顆圓鈕。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b27 CH06-L4#b28 CH06-L4#b29 CH06-L4#b30 CH06-L4#b31 CH06-L4#b32">
+  <div class="frame">
+    <div class="kicker">第 4 節｜開關</div>
+    <h2 class="h-xl">開關：一條長條，一顆圓鈕</h2>
+    <div class="body"><ul class="pts"><li>開關做成元件 Toggle：一條兩頭圓的長條，裡面一顆白色圓鈕。圓鈕的圖層名字叫 Knob。</li><li>開著是主色長條、圓鈕在右邊；關著是灰色長條、圓鈕在左邊。屬性叫 On，值打 true 和 false。</li><li>圓鈕會換邊，靠的是 Auto layout 的對齊：開著的版本選右中，關著的版本選左中。圓鈕不用自己拖。</li><li>大小只要打一個數字：長條的寬 48。</li><li>高度不用打。圓鈕 20，上下內距各接 Space/4，加起來就是 28。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Toggle：長條加圓鈕 Knob，屬性 On。圓鈕換邊靠 Auto layout 的對齊，不用自己拖。只要打寬 48，高度由圓鈕和內距算出 28。</p>
+    <p><b>對應講義</b>：開關：一條長條，一顆圓鈕，前五段。</p>
+    <p><b>接下一張</b>：這一章的畫面，不會用到開關。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b33 CH06-L4#b34">
+  <div class="frame">
+    <div class="kicker">第 4 節｜開關</div>
+    <h2 class="h-xl">這一章的畫面，不會用到開關</h2>
+    <div class="body"><ul class="pts big"><li>這一章的畫面，不會用到開關。這一章的表單，都要按送出才算數。</li><li>開關留給一切就算數的設定，像手機設定裡的 Wi-Fi、通知。這一節先把它做好，在規則表寫下什麼時候用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一章的表單都要按送出才算數，所以不用開關。開關留給一切就算數的設定，先做好、寫進規則表。</p>
+    <p><b>對應講義</b>：開關一段的最後兩段。</p>
+    <p><b>接下一張</b>：下拉：長得像文字欄，尾端一個向下的箭頭。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b35 CH06-L4#b36 CH06-L4#b37 CH06-L4#b38">
+  <div class="frame">
+    <div class="kicker">第 4 節｜下拉</div>
+    <h2 class="h-xl">下拉：長得像文字欄，尾端一個向下的箭頭</h2>
+    <div class="body"><ul class="pts"><li>下拉收起來的時候，看起來就是一個格子：上面一行標籤，格子裡是選好的那一項，最右邊一個向下的箭頭。箭頭告訴人：點下去，有別的可以選。</li><li>下拉做成元件 Select，就是「選擇」。做法和第 1 節的 Input 一樣：字和圖示包成 Field，上面加 Label，包成主元件。不一樣的是，它只有一個樣子，不用加版本。</li><li>格子裡的字和上面的標籤，做成兩個文字屬性 Label、Value，和 Input 一樣在右側填。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：收起來的下拉就是一個格子加向下箭頭。做法和 Input 一樣，但只有一個樣子，不加版本；兩段字做成屬性 Label、Value。</p>
+    <p><b>對應講義</b>：下拉一段的前三段。</p>
+    <p><b>接下一張</b>：下拉：只做收起來的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b39 CH06-L4#b40">
+  <div class="frame">
+    <div class="kicker">第 4 節｜下拉</div>
+    <h2 class="h-xl">下拉：只做收起來的樣子</h2>
+    <div class="body"><ul class="pts big"><li>點開之後列出選項的樣子，這一節不做。新增任務那張畫面，用的是收起來的樣子。</li><li>新增任務的專案用下拉，是因為專案很多個，全部攤開會佔掉半張畫面。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：點開列出選項的樣子這一節不做。專案用下拉，是因為專案很多個，攤開會佔掉半張畫面。</p>
+    <p><b>對應講義</b>：下拉一段的最後兩段。</p>
+    <p><b>接下一張</b>：箭頭：把 back 轉 90 度。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b41 CH06-L4#b42 CH06-L4#b43 CH06-L4#b44 CH06-L4#b45">
+  <div class="frame">
+    <div class="kicker">第 4 節｜下拉</div>
+    <h2 class="h-xl">箭頭：把 back 轉 90 度</h2>
+    <div class="body"><ul class="pts"><li>圖示元件檔沒有向下的箭頭。有一個 back，是朝左的箭頭，原本是「回上一頁」用的。</li><li>點選它，在右側 Position 區的 Rotation 打 90，它就會轉成朝下。Rotation 是旋轉的角度，打正的數字往逆時針轉。</li><li>任何圖層都能這樣轉。想轉回原來的樣子，Rotation 打 0。</li><li>圖示元件檔裡，back 旁邊還有一個 arrow，是朝右、帶一條直線的箭號，不要拿錯。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：圖示元件檔沒有向下的箭頭，拿朝左的 back，Rotation 打 90。不要拿成朝右帶直線的 arrow。</p>
+    <p><b>對應講義</b>：箭頭：把 back 轉 90 度。</p>
+    <p><b>接下一張</b>：規則表第 8 行，回應主管哪一句。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b46 CH06-L4#b47 CH06-L4#b48">
+  <div class="frame">
+    <div class="kicker">第 4 節｜規則表</div>
+    <h2 class="h-xl">規則表第 8 行，回應主管哪一句</h2>
+    <div class="body"><ul class="pts big"><li>這個 App 做好之後，平常是工作室的行政人員在管，不是設計師。所以主管在訪談裡也提過：名稱和操作要一看就懂。</li><li>零件選對了，人一看就知道怎麼操作：圓的挑一個，方的各自勾，開關一切就算數。選錯了，就得另外寫說明教人怎麼用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：App 平常是行政人員在管，主管要名稱和操作一看就懂。零件選對了，人一看就知道怎麼操作。</p>
+    <p><b>對應講義</b>：規則表第 8 行，回應主管哪一句。</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b49 CH06-L4#b50 CH06-L4#b51 CH06-L4#b52 CH06-L4#b53 CH06-L4#b54">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做錯了怎麼退</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>Shift+A 包錯了，或不想包：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，重新選再包。</li><li>圓點、圓鈕沒在中間：點外面那個框，Alignment 重選一次。</li><li>開關兩個版本，圓鈕在同一邊：點 On=false，Alignment 選左中那一格。</li><li>箭頭方向不對：點格子裡的 Icon / back，Rotation 重打 90。打 0 會轉回原本朝左。</li><li>版本的值打錯、拖出來右側是選單不是開關：照第 2 節常見問題，把值改成 true 和 false。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五種退法：包錯、圓不在中間、開關兩版圓鈕同一邊、箭頭方向錯、版本的值打錯。</p>
+    <p><b>對應講義</b>：做錯了怎麼退。</p>
+    <p><b>接下一張</b>：第 1 步：複製 back 圖示，加高 Components 和主線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b56">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>複製 back 圖示，加高 Components 和主線</h2>
+    <div class="body"><ul class="pts"><li>照第五章第 4 節第 1 步，打開<a href="https://www.figma.com/design/OjmVEpi94dzMzyZhyOGZQg/" rel="noopener" target="_blank">圖示元件檔</a>，點下面寫著 back 的那個圖示，複製。</li><li>回到你的檔案，在 Layers 點 Components，貼上。</li><li>在 Layers 點 <b>Icon / back</b>，X 改 <b>400</b>、Y 改 <b>440</b>。照第五章第 4 節第 2 步，在 Selection colors 把線條換成 <b>Text</b>。</li><li>在 Layers 點 <b>Components</b>，H 改成 <b>1860</b>；點 <b>主線</b>，H 改成 <b>2840</b>。</li></ul><p class="see">做完會看到：Components 底下多了 Icon / back，排在 grid 的下面，是一個朝左的箭頭。勾選框下面多出一段空白。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：複製 back 圖示，Components 和主線加高。</p>
+    <p><b>對應講義</b>：動手第 1 步：複製 back 圖示，加高 Components 和主線。</p>
+    <p><b>接下一張</b>：第 2 步：單選：中間的圓點。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b57">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>單選：中間的圓點</h2>
+    <div class="body"><ul class="pts"><li>按 <b>O</b>，在 Checkbox 紫色虛線框的右邊點一下。</li><li>右側 W、H 都改成 <b>10</b>。</li><li>Fill 換成 <b>Primary</b>，名字改成 <b>Dot</b>。</li></ul><p class="see">做完會看到：勾選框右邊一個主色的小圓點。Layers 裡 Dot 縮排在 Components 底下，前面是圓形的圖示。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按 O 畫單選中間的圓點 Dot，主色、10 × 10。</p>
+    <p><b>對應講義</b>：動手第 2 步：單選：中間的圓點。</p>
+    <p><b>接下一張</b>：第 3 步：單選：外圈，做成主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b58">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>單選：外圈，做成主元件</h2>
+    <div class="body"><ul class="pts"><li>Dot 還選著，按 Shift+A。名字改成 <b>Radio</b>。</li><li>內距、間距都改成 0，W、H 都改成 <b>20</b>。Alignment 選正中間那一格。</li><li>Fill 按 + 選 <b>Card</b>，Corner radius 接 <b>Radius/Full</b>。</li><li>照第五章第 2 節第 4 步，Stroke 按 +，換成 <b>Primary</b>，Weight 改成 <b>2</b>。</li><li>X 改成 <b>120</b>，Y 改成 <b>1640</b>，按 ⌥⌘K（Windows 是 Ctrl+Alt+K）做成主元件。</li></ul><p class="see">做完會看到：一個 20 × 20 的圓，白底、主色外圈，主色圓點在正中間。Layers 裡 Radio 前面是主元件的四菱形。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：圓點包成 Radio：20 × 20、正中間對齊、白底主色外圈，做成主元件。</p>
+    <p><b>對應講義</b>：動手第 3 步：單選：外圈，做成主元件。</p>
+    <p><b>接下一張</b>：第 4 步：單選：沒選中的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b59">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>單選：沒選中的樣子</h2>
+    <div class="body"><ul class="pts"><li>Radio 還選著，照第 2 節第 4 步第 1 項，點右側最上面的 Add variant，新版本的值打 <b>false</b>，按 Enter，再按 Esc。</li><li>照第 2 節第 4 步第 2 項，在 Layers 點 Radio（元件組那一行），屬性名改成 <b>Selected</b>。</li><li>照第 2 節第 4 步第 3 項，點原本那個版本，在 Current variant 把值改成 <b>true</b>。</li><li>展開 <b>Selected=false</b>，點裡面的 Dot，按 Delete。</li><li>點 Selected=false，Stroke 換成 <b>Control Border</b>，Weight 改成 <b>1.5</b>。</li></ul><p class="see">做完會看到：紫色虛線框裡上下兩個圓，上面有主色圓點，下面是空的灰色外圈。Layers 裡 Radio 底下有 Selected=true、Selected=false。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：加沒選中的版本，屬性名改 Selected，值改成 true、false，刪掉沒選中那一個的圓點。</p>
+    <p><b>對應講義</b>：動手第 4 步：單選：沒選中的樣子。</p>
+    <p><b>接下一張</b>：第 5 步：開關：開著的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b60">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>開關：開著的樣子</h2>
+    <div class="body"><ul class="pts"><li>按 <b>O</b>，在 Radio 紫色虛線框的右邊點一下。W、H 都改成 <b>20</b>，Fill 換成 <b>Card</b>，名字改成 <b>Knob</b>。</li><li>按 Shift+A。名字改成 <b>Toggle</b>。</li><li>上下、左右的 Padding 都接 <b>Space/4</b>，間距改成 0。W 改成 <b>48</b>。</li><li>Alignment 選右邊中間那一格。</li><li>Fill 按 + 選 <b>Primary</b>，Corner radius 接 <b>Radius/Full</b>。</li><li>X 改成 <b>200</b>，Y 改成 <b>1640</b>，按 ⌥⌘K 做成主元件。</li></ul><p class="see">做完會看到：一條 48 × 28、兩頭圓的主色長條，白色圓鈕在右邊。右側 H 旁邊寫著 Hug。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開關開著的樣子：畫圓鈕 Knob，包成 Toggle，內距接 Space/4、寬 48、對齊選右中，做成主元件。</p>
+    <p><b>對應講義</b>：動手第 5 步：開關：開著的樣子。</p>
+    <p><b>接下一張</b>：第 6 步：開關：關著的樣子，拖一個出來試。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b61">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>開關：關著的樣子，拖一個出來試</h2>
+    <div class="body"><ul class="pts"><li>Toggle 還選著，點右側最上面的 Add variant，新版本的值打 <b>false</b>，按 Enter，再按 Esc。</li><li>在 Layers 點 Toggle（元件組那一行），屬性名改成 <b>On</b>。</li><li>點原本那個版本，在 Current variant 把值改成 <b>true</b>。</li><li>點 <b>On=false</b>，Alignment 選左邊中間那一格，Fill 換成 <b>Control Border</b>。</li><li>從 Assets 拖一個 Toggle 到元件組右邊，在右側切一下 On 看看。看完按 Delete 刪掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：加關著的版本，屬性名改 On；關著的對齊選左中、灰色，拖一個出來切切看。</p>
+    <p><b>對應講義</b>：動手第 6 步：開關：關著的樣子，拖一個出來試。</p>
+    <p><b>接下一張</b>：第 6 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b61">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>開關：關著的樣子，拖一個出來試</h2>
+    <div class="body split img-r"><div><p class="see">做完會看到：紫色虛線框裡上下兩個開關，上面主色、圓鈕在右；下面灰色、圓鈕在左。拖出來的那一個，切 On 時圓鈕會換邊、顏色跟著變。</p></div><figure class="shot"><img src="assets/ch06/L4-2-開關關著.png" alt="選起 On=false 的右側：最上面 Current variant 的 On 值是 false，被框起來，標 ① 值是 false；下面 Auto layout 的 Alignment 九宮格，左邊中間那一格是藍色的，被框起來，標 ② 左中那一格。畫布上下面那個開關被框起來，是灰色長條、圓鈕在左邊"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：開關：關著的樣子，拖一個出來試的截圖與做完會看到。</p>
+    <p><b>接下一張</b>：第 7 步：下拉：格子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b62">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>下拉：格子</h2>
+    <div class="body"><ul class="pts"><li>用文字工具在勾選框下面的空白處打下面這段字，按 Esc。在 Typography 選 <b>Type/Body</b>，Fill 選 <b>Text</b>。</li><li>從 Assets 按住 <b>back</b>，拖到這段字的右邊放開。點 File 回到 Layers。</li><li>點這段字，按住 Shift 點箭頭，按 Shift+A。名字改成 <b>Field</b>。</li><li>照第 1 節第 4 步：Gap 接 <b>Space/8</b>，左右的 Padding 接 <b>Space/16</b>，上下改成 0；W 改成 <b>354</b>，H 改成 <b>48</b>；字的 W 改成 Fill。</li><li>照第 1 節第 5 步，加上 Card 底色、Radius/8、Control Border 外框，外框改成 Excluded。</li></ul><div class="copy">官網改版</div><p class="see">做完會看到：一個 354 × 48 的白底格子，灰色細外框，「官網改版」靠左，朝左的箭頭在最右邊。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：下拉的格子：字加 back 圖示包成 Field，照 Input 的做法加底色、圓角、外框。</p>
+    <p><b>對應講義</b>：動手第 7 步：下拉：格子。</p>
+    <p><b>接下一張</b>：第 8 步：下拉：箭頭轉成朝下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b63">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>下拉：箭頭轉成朝下</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Field，點 <b>Icon / back</b>。</li><li>右側 Position 區的 <b>Rotation</b> 打 <b>90</b>，按 Enter。</li></ul><p class="see">做完會看到：格子最右邊的箭頭朝下，位置沒有變。</p></div><figure class="shot"><img src="assets/ch06/L4-3-Rotation.png" alt="選起格子裡的 Icon / back：畫布上格子最右邊的箭頭被框起來，標 ① 點格子裡的 Icon / back；右側 Position 區 Rotation 那一格寫著 90°，被框起來，標 ② Rotation 打 90"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：格子裡的 back 圖示 Rotation 打 90，轉成朝下。</p>
+    <p><b>對應講義</b>：動手第 8 步：下拉：箭頭轉成朝下。</p>
+    <p><b>接下一張</b>：第 9 步：下拉：標籤，做成主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b64">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>下拉：標籤，做成主元件</h2>
+    <div class="body"><ul class="pts"><li>用文字工具在格子上方打「專案」，按 Esc。Typography 選 <b>Type/Label small</b>，Fill 選 <b>Text</b>。</li><li>點「專案」，按住 Shift 點格子，按 Shift+A。名字改成 <b>Select</b>，Gap 接 <b>Space/8</b>。</li><li>在 Layers 展開 Select 和 Field，「專案」改名 <b>Label</b>，「官網改版」改名 <b>Value</b>。</li><li>點 Select，X 改成 <b>40</b>，Y 改成 <b>1760</b>，按 ⌥⌘K 做成主元件。</li></ul><p class="see">做完會看到：勾選框下面一個 354 × 76 的下拉，上面「專案」，格子裡「官網改版」和朝下的箭頭。Layers 裡 Select 前面是主元件的四菱形。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：加上方標籤，包成 Select，兩層改名，做成主元件。</p>
+    <p><b>對應講義</b>：動手第 9 步：下拉：標籤，做成主元件。</p>
+    <p><b>接下一張</b>：第 10 步：下拉：兩段字做成屬性。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b65">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>下拉：兩段字做成屬性</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>Select</b>，點右側 Properties 右邊的 +，選 Text，照下表建兩個屬性。</li><li>點 Select 底下的 <b>Label</b>，點右側 Content 那一格右邊的圖示，選 Label。</li><li>點 Field 底下的 <b>Value</b>，照上一項選 Value。</li></ul><table class="tb small"><tr><th>Name</th><th>Value</th></tr><tr><td>Label</td><td>專案</td></tr><tr><td>Value</td><td>官網改版</td></tr></table><p class="see">做完會看到：選起 Select，Properties 有 Label、Value 兩行，都沒有驚嘆號。Select 只有一個樣子，不用 Select matching layers。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Select 的兩段字做成文字屬性 Label、Value。</p>
+    <p><b>對應講義</b>：動手第 10 步：下拉：兩段字做成屬性。</p>
+    <p><b>接下一張</b>：第 11 步：寫第 8 行：讓人選的零件怎麼選。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b66">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>寫第 8 行：讓人選的零件怎麼選</h2>
+    <div class="body"><ul class="pts"><li>複製下面這一行。</li><li>照第 1 節第 15 步，在 Layers 展開 Rules，點「元件　主元件放在……」那一行，按 Shift+2。</li><li>在畫布上雙擊這段字，在第 7 行最後的「讓人回去改」」後面點一下，按 Enter，貼上，按 Esc。</li><li>在 Layers 點 <b>Rules</b>，H 改成 <b>2480</b>。</li></ul><div class="copy">讓人選的零件怎麼選　切了要馬上生效 → 開關；其他按送出才算數，再看能選幾個：每一項各自勾不勾（只有一項也算）→ 勾選；只能選一個，選項少 → 單選、選項多 → 下拉｜回應：「名稱和操作要一看就懂」</div><p class="see">做完會看到：「元件、圓角與陰影」下面有八行，第 8 行是讓人選的零件怎麼選。選起 Rules，H 是 2480。</p><figure class="shot wide"><img src="assets/ch06/L4-4-規則表第8行.png" alt="規則表「元件、圓角與陰影」最下面兩行：第 7 行文字欄，第 8 行「讓人選的零件怎麼選　切了要馬上生效 → 開關；其他按送出才算數……回應：「名稱和操作要一看就懂」」"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表寫第 8 行：讓人選的零件怎麼選。</p>
+    <p><b>對應講義</b>：動手第 11 步：寫第 8 行：讓人選的零件怎麼選。</p>
+    <p><b>接下一張</b>：UX 常識：圓的挑一個，方的各自勾，開關一切就算數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b67">
+  <div class="frame">
+    <div class="kicker">第 4 節｜UX 常識</div>
+    <h2 class="h-xl">UX 常識：圓的挑一個，方的各自勾，開關一切就算數</h2>
+    <div class="body"><ul class="pts"><li>研究使用者經驗的 Nielsen Norman Group 寫過兩篇文章，講這幾種零件。</li><li>第一篇說：單選是一組裡只能挑一個；勾選是每一項各自決定，可以都不勾，也可以全勾。單選要做成小圓圈，勾選要做成小方塊，人才認得出來。</li><li>同一篇也說：能把選項攤開，就用單選，少用下拉。攤開的選項一眼看得到，不用點開才知道有哪些。空間不夠時，有時只好用下拉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 第一篇：單選是只挑一個，做成小圓圈；勾選各自決定，做成小方塊。能攤開就用單選，少用下拉。</p>
+    <p><b>對應講義</b>：UX 常識：圓的挑一個，方的各自勾，開關一切就算數（UX 常識框）前半。</p>
+    <p><b>接下一張</b>：同一個 UX 常識框的後半與出處。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b67">
+  <div class="frame">
+    <div class="kicker">第 4 節｜UX 常識</div>
+    <h2 class="h-xl">UX 常識：圓的挑一個，方的各自勾，開關一切就算數</h2>
+    <div class="body"><ul class="pts"><li>第二篇講開關：開關要切了馬上生效，不用再按儲存或送出。如果要按送出才算數，就改用勾選框或單選。</li><li>新增任務的「提醒」，要按「建立任務」才算數，所以用勾選框，不用開關。</li></ul><p class="cap">出處：Jakob Nielsen，〈Checkboxes vs. Radio Buttons〉；Alita Kendrick，〈Toggle-Switch Guidelines〉，Nielsen Norman Group。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第二篇講開關：切了馬上生效；要按送出才算數就改用勾選框或單選。新增任務的提醒就是這樣決定的。</p>
+    <p><b>對應講義</b>：UX 常識：圓的挑一個，方的各自勾，開關一切就算數（UX 常識框）後半與出處。</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b68 CH06-L4#b69">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Components 裡有 Icon / back，線條是 Text；Components H 1860，主線 H 2840。</li><li>Radio 元件組有 Selected=true、Selected=false 兩個版本；選中的圓點在正中間。</li><li>Toggle 元件組有 On=true、On=false 兩個版本；開著圓鈕在右、主色，關著圓鈕在左、灰色。</li><li>Select 是一個主元件，箭頭朝下；Properties 有 Label、Value 兩行。</li><li>拖出來的 Toggle，右側是 On 開關，不是選單。</li><li>規則表「元件、圓角與陰影」第 8 行是讓人選的零件怎麼選；Rules H 2480。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：六項檢查：back 圖示與高度、Radio、Toggle、Select、拖出來的 Toggle 是開關、規則表第 8 行。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b70 CH06-L4#b71 CH06-L4#b72 CH06-L4#b73 CH06-L4#b74">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>包好之後圓點貼在左邊</td><td>Alignment 還是靠左。點外面那個框，Alignment 選正中間那一格。</td></tr><tr><td>圖示元件檔裡找不到 back</td><td>每個圖示下面都有一行小字寫它的名字。找寫著 back 的那一個，朝左、沒有直線；寫著 arrow 的是朝右的箭號。</td></tr><tr><td>箭頭轉錯方向</td><td>Rotation 打 0，箭頭回到原本朝左，再打 90。</td></tr><tr><td>拖出來的開關，切 On 圓鈕不會換邊</td><td>兩個版本的 Alignment 一樣。點 On=false，Alignment 選左邊中間那一格。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四題常見問題。拖出來的開關切了圓鈕不換邊，是兩個版本的對齊一樣。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L4#b75 CH06-L4#b76 CH06-L4#b77">
+  <div class="frame">
+    <div class="kicker">第 4 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>挑讓人選的零件，先問哪一件事，再問哪一件事？</li><li>新增任務的「提醒」為什麼用勾選框，不用開關？</li><li>單選和下拉都只能選一個，什麼時候用下拉？</li></ol><p class="next">四種讓人選的零件都做好了。第 5 節做新增任務的畫面：標題、說明、期限、負責人、專案、提醒，每一欄選一種零件放上去。「到期前提醒我」沒勾的時候，「提醒時間」那一格用文字欄不能填的樣子。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查，請學員用自己的話回答。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：新增任務表單。</p>
+  </aside>
+</section>
+
+<!-- ===== CH06-L5 ===== -->
+<section class="slide dark hero divider" data-source="CH06-L5#b01 CH06-L5#b02 CH06-L5#b03">
+  <div class="frame center-v">
+    <div class="kicker">第六章｜第 5 節</div>
+    <h1 class="h-hero">新增任務表單</h1>
+    <p class="lead">從第四章起，桌面上方就有一顆「新增任務」，按下去還沒有地方可以去。這一節做出手機版的新增任務畫面，前四節做的文字欄、勾選框、單選、下拉都會用上。也做一張錯誤版：標題沒填就按「建立任務」的樣子。最後在規則表寫下，每一欄你選了哪一種零件。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：桌面上方的新增任務按下去還沒有地方去。這一節做手機版新增任務畫面，前四節的零件都會用上；再做一張標題沒填的錯誤版，最後在規則表寫下自己選了哪一種零件。</p>
+    <p><b>對應講義</b>：第 5 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 5 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b04">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">學完第 5 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>替一張表單的每一欄挑出該用的零件，並說得出理由。</li><li>讓一欄要等另一欄勾了才能填時，先畫成不能填的樣子。</li><li>說得出新增任務為什麼不先停用「建立任務」，和登入的空白版不一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三個學習目標：替每一欄挑零件並說得出理由、一欄等另一欄勾了才能填時先畫成不能填、說得出建立任務為什麼不先停用。</p>
+    <p><b>對應講義</b>：學完第 5 節，你會。</p>
+    <p><b>接下一張</b>：這一節做完的兩張畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b05 CH06-L5#b06 CH06-L5#b07">
+  <div class="frame">
+    <div class="kicker">第 5 節｜兩張畫面</div>
+    <h2 class="h-xl">這一節做完的兩張畫面</h2>
+    <div class="body split img-r"><div><p class="body-zh">從上到下：返回列、七欄要填或要選的、底部兩顆按鈕。七欄裡，標題、說明、提醒時間是第 1 節的文字欄；期限、負責人、專案、提醒，是第 2、4 節做的零件。</p></div><figure class="shot"><img src="assets/ch06/L5-1-新增任務兩張.png" alt="兩張手機畫面並排。左邊 Screen / New Task：最上面一個朝左的箭頭和「新增任務」；下面依序是標題「首頁橫幅換成冬季版」、說明「尺寸照官網規格，週五前交初稿」、期限三個圓（今天、明天、本週，明天選中）、負責人三個方框（小晴、小安勾起來，小宇沒勾）、專案下拉「官網改版」、提醒一個沒勾的方框「到期前提醒我」、提醒時間灰底「到期前 1 天」；最下面白底一列兩顆按鈕「取消」「建立任務」。右邊 Screen / New Task · 錯誤：一樣的畫面，只有標題格是空的紅色粗外框，下面一行紅字「請填寫任務標題」"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先看終點：左邊新增任務畫面，右邊標題沒填的錯誤版。由上到下是返回列、七欄、底部兩顆按鈕。</p>
+    <p><b>對應講義</b>：這一節做完的兩張畫面。</p>
+    <p><b>接下一張</b>：每一欄用哪一種，由你選。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b08 CH06-L5#b09 CH06-L5#b10 CH06-L5#b11">
+  <div class="frame">
+    <div class="kicker">第 5 節｜由你選</div>
+    <h2 class="h-xl">每一欄用哪一種，由你選</h2>
+    <div class="body"><ul class="pts"><li>第 4 節的兩個問題，套到這張表單上，講義的預設是這樣：期限三選一，用單選；負責人可以好幾位，用勾選；專案很多個，用下拉；提醒要按「建立任務」才算數，用勾選框。</li><li>你可以照預設做，也可以換。例如你覺得期限的選項會越來越多，就換成下拉。不管選哪一種，都在規則表第 9 行寫一句為什麼。</li><li>步驟照預設寫。換了的那一欄，從 Assets 拖你選的那個零件，放在同一個位置。例如期限換成下拉：第 4、5 步改成拖一個 Select，Label 改成「期限」，Value 改成「明天」。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義給預設：期限單選、負責人勾選、專案下拉、提醒勾選框。學員可以換，不管選哪一種都在規則表第 9 行寫理由。換了的那一欄從 Assets 拖自己選的零件放在同一個位置。</p>
+    <p><b>對應講義</b>：每一欄用哪一種，由你選。</p>
+    <p><b>接下一張</b>：只問現在需要的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b12 CH06-L5#b13 CH06-L5#b14">
+  <div class="frame">
+    <div class="kicker">第 5 節｜只問現在需要的</div>
+    <h2 class="h-xl">只問現在需要的</h2>
+    <div class="body"><ul class="pts big"><li>主管在訪談裡說過，一筆工作最好也有負責人、客戶資料、附件、留言、工時和優先順序。他也說，負責人有時只寫暱稱，附件散在雲端，工時還沒開始記，那些資料之後再整理也可以。</li><li>所以附件、工時這些先不放。新增任務只問六樣：標題、說明、期限、負責人、專案、提醒。提醒分成勾選框和提醒時間兩欄，畫面上一共七欄。少一欄，填的人就少一件要想的事。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：主管訪談提過想要的很多欄，也說有些資料之後再整理也可以。所以新增任務只問六樣，畫面上七欄。</p>
+    <p><b>對應講義</b>：只問現在需要的，前兩段。</p>
+    <p><b>接下一張</b>：每多放一欄，都要說得出它現在就用得到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b15 CH06-L5#b16 CH06-L5#b17">
+  <div class="frame">
+    <div class="kicker">第 5 節｜只問現在需要的</div>
+    <h2 class="h-xl">每多放一欄，都要說得出它現在就用得到</h2>
+    <div class="body"><ul class="pts"><li>專案和提醒，主管在訪談裡沒有提，是這張表單的設計：工作室同時有好幾個案子，要分得出一件事屬於哪一個；期限快到時，有人提醒才不會忘。</li><li>表單填起來太累，大家又會回到群組貼一句了事。所以每多放一欄，都要說得出它現在就用得到。</li><li>負責人留著，因為不寫是誰的事，就又回到主管說的「大家往上找自己要做什麼」。這裡從成員名單勾，不用打名字，也就不會有暱稱的問題。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：專案和提醒是這張表單的設計，不是主管說的。表單太累，大家又會回群組。負責人留著，而且從名單勾，不用打名字。</p>
+    <p><b>對應講義</b>：只問現在需要的，後三段。</p>
+    <p><b>接下一張</b>：一個選項，是一列。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b18 CH06-L5#b19 CH06-L5#b20 CH06-L5#b21">
+  <div class="frame">
+    <div class="kicker">第 5 節｜一個選項一列</div>
+    <h2 class="h-xl">一個選項，是一列</h2>
+    <div class="body"><ul class="pts"><li>期限、負責人的每一個選項，是一個圓或方框，加旁邊的字，包成一列，叫 Option（選項）。</li><li>Option 上下各留 12，一列 48 高，和文字欄的格子一樣高。手機上是用手指點的，太矮的一列容易點錯。</li><li>同一題的幾個 Option，再包成橫排的 Options，間距 24，選項之間分得開。上面加一行標籤，「期限」「負責人」，寫法和文字欄的標籤一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：圓或方框加字包成一列 Option，上下各留 12，一列 48 高，和文字欄格子一樣高，手指才點得準。幾個 Option 包成橫排 Options，上面加標籤。</p>
+    <p><b>對應講義</b>：一個選項，是一列，前三段。</p>
+    <p><b>接下一張</b>：一整題，和整張畫面的三塊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b22 CH06-L5#b23 CH06-L5#b24">
+  <div class="frame">
+    <div class="kicker">第 5 節｜一個選項一列</div>
+    <h2 class="h-xl">一整題，和整張畫面的三塊</h2>
+    <div class="body"><ul class="pts"><li>標籤和 Options 再包一層，就是一整題。期限這一題叫 Due，負責人叫 Assignees，提醒叫 Reminder，都是英文的原意。</li><li>整張畫面分三塊：最上面的返回列叫 Nav bar，中間放七欄的叫 Content，最下面的按鈕列叫 Buttons。</li><li>第一個 Option 做好、包進 Options 之後，選起它按 Cmd+D。第四章第 4 節在待處理清單試過：在排好的隊伍裡複製，新的那一份緊接在後面。那次是直排，新的在下面；這裡是橫排，新的就在右邊，改字就好。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：標籤加 Options 是一整題：Due、Assignees、Reminder。整張畫面分 Nav bar、Content、Buttons。複製選項用 Cmd+D，橫排時新的一份在右邊。</p>
+    <p><b>對應講義</b>：一個選項，是一列，後三段。</p>
+    <p><b>接下一張</b>：提醒時間：不能填的樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b25 CH06-L5#b26 CH06-L5#b27">
+  <div class="frame">
+    <div class="kicker">第 5 節｜不能填</div>
+    <h2 class="h-xl">提醒時間：不能填的樣子</h2>
+    <div class="body"><ul class="pts big"><li>「到期前提醒我」沒勾，就不會提醒，「提醒時間」填了也沒用。所以這一格用第 1 節做的第四種樣子 Disabled：灰底、淡字，看得出現在不能填。</li><li>勾了之後，它就變回一般的樣子。這張畫面畫的是還沒勾的時候。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：沒勾提醒，提醒時間填了也沒用，所以用文字欄第四種樣子 Disabled。這張畫的是還沒勾的時候。</p>
+    <p><b>對應講義</b>：提醒時間：不能填的樣子。</p>
+    <p><b>接下一張</b>：「建立任務」平常就能按。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b28 CH06-L5#b29 CH06-L5#b30 CH06-L5#b31">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯誤版</div>
+    <h2 class="h-xl">「建立任務」平常就能按</h2>
+    <div class="body"><ul class="pts"><li>第 3 節，登入兩格都空著時，「登入」先停用。新增任務不一樣：「建立任務」一直可以按。</li><li>登入只有兩格，都要填，人一看就知道還差什麼。新增任務有七欄，必填的只有標題。如果按鈕是灰的，填的人得一欄一欄找，是哪一格沒填。</li><li>所以讓人按。按下去，標題沒填，標題格就變紅框，下面寫「請填寫任務標題」：說出哪一格、要做什麼，和第 3 節規則表的樣本一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和登入空白版對照：登入只有兩格、都要填，停用看得出還差什麼；新增任務有七欄、必填只有標題，按鈕灰掉的話要一欄一欄找。所以讓人按，再指出哪一格要補。</p>
+    <p><b>對應講義</b>：建立任務平常就能按，前三段。</p>
+    <p><b>接下一張</b>：錯誤版只改標題那一格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b32 CH06-L5#b33 CH06-L5#b34">
+  <div class="frame">
+    <div class="kicker">第 5 節｜錯誤版</div>
+    <h2 class="h-xl">錯誤版只改標題那一格</h2>
+    <div class="body"><ul class="pts"><li>錯誤版是複製一份，只改標題那一格，做法和第 3 節做登入錯誤版一樣。名字照開場，後面加「 · 錯誤」。</li><li>改好的樣子不用另外做：標題填好再按，就是原本那一張 Screen / New Task。</li><li>手機上從哪裡打開這張畫面、桌面上的「新增任務」怎麼接過來，等之後把畫面串成可以點的原型時再接。到時候，按「建立任務」卻沒填標題，就接到錯誤版。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：錯誤版的做法和登入錯誤版一樣。改好的樣子就是原本那張。畫面怎麼打開、怎麼接到錯誤版，等串原型時再接。</p>
+    <p><b>對應講義</b>：建立任務平常就能按，後三段。</p>
+    <p><b>接下一張</b>：規則表第 9 行，回應主管哪一句。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b35 CH06-L5#b36 CH06-L5#b37">
+  <div class="frame">
+    <div class="kicker">第 5 節｜規則表</div>
+    <h2 class="h-xl">規則表第 9 行，回應主管哪一句</h2>
+    <div class="body"><ul class="pts big"><li>第 9 行寫的是你自己的選擇。行尾回應的，是主管在第一章開場說的：早上把事情貼在群組，大家往上找自己要做什麼，訊息一多就被洗掉，最後還是來問他。</li><li>新增任務做出來，一件事就不是群組裡的一則訊息，而是有標題、期限、負責人的一筆任務，不會被洗掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 9 行寫的是學員自己的選擇，行尾回應主管在第一章開場說的群組問題：有了新增任務，一件事就是一筆不會被洗掉的任務。</p>
+    <p><b>對應講義</b>：規則表第 9 行，回應主管哪一句。</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b38 CH06-L5#b39 CH06-L5#b40 CH06-L5#b41 CH06-L5#b42 CH06-L5#b43">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做錯了怎麼退</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>拉框拉到主線外面，Layers 裡新的框沒有縮排在主線底下：按 Delete，確認主線已經改成 5080 寬，再拉一次。</li><li>Shift+A 包錯了，或排成了格子：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，把東西排整齊再包。包成了格子，也可以照第 2 節「做錯了怎麼退」，在 Flow 點由上往下或由左往右那一個。</li><li>最後一步包整張畫面後，順序不對：在 Layers 按住那一行，拖到對的位置放開。</li><li>Cmd+D 複製到整個 Options 或整題：按 Cmd+Z 退回去。在 Layers 確認選起來的是 Option 那一行，再按一次。</li><li>錯誤版改到原本那一張：按 Cmd+Z 退回去，在 Layers 從 Screen / New Task · 錯誤展開再改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五種退法。第一項：新的框沒有縮排在主線底下，先確認主線已經改成 5080 寬再拉。</p>
+    <p><b>對應講義</b>：做錯了怎麼退。</p>
+    <p><b>接下一張</b>：第 1 步：新畫面：拉一個框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b45">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>新畫面：拉一個框</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>主線</b>，W 改成 <b>5080</b>。</li><li>照第一章第 5 節，選 Frame 工具，在 Screen / Login · 錯誤右邊、主線新空出來的地方拉一個框。</li><li>名字改成 <b>Screen / New Task</b>，W 改 <b>402</b>、H 改 <b>874</b>，X 改 <b>4120</b>、Y 改 <b>0</b>。</li><li>Fill 換成 <b>Surface</b>。</li></ul><p class="see">做完會看到：登入的錯誤版右邊，多一張空白的手機畫面。Layers 裡 Screen / New Task 縮排在主線底下。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：主線加寬，在登入錯誤版右邊拉一個新框 Screen / New Task。</p>
+    <p><b>對應講義</b>：動手第 1 步：新畫面：拉一個框。</p>
+    <p><b>接下一張</b>：第 2 步：返回列。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b46">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>返回列</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 按住 <b>back</b>，拖到 Screen / New Task 的左上方放開。點 File 回到 Layers。</li><li>用文字工具在箭頭右邊打「新增任務」，按 Esc。Typography 選 <b>Type/Section title</b>，Fill 選 <b>Text</b>。</li><li>點箭頭，按住 Shift 點「新增任務」，按 Shift+A。名字改成 <b>Nav bar</b>。</li><li>Gap 接 <b>Space/12</b>，左右的 Padding 接 <b>Space/24</b>，上下改成 0。H 改成 <b>64</b>。Alignment 選左邊中間那一格。</li></ul><p class="see">做完會看到：畫面左上方一個朝左的箭頭，右邊「新增任務」。Layers 裡 Nav bar 縮排在 Screen / New Task 底下。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：返回列：back 箭頭加新增任務，包成 Nav bar。</p>
+    <p><b>對應講義</b>：動手第 2 步：返回列。</p>
+    <p><b>接下一張</b>：第 3 步：標題、說明兩格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b47">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>標題、說明兩格</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 拖一個 <b>Input</b> 到返回列下面，右側照下表第一欄改。</li><li>再拖一個到它下面，照下表第二欄改。</li></ul><table class="tb small"><tr><th>屬性</th><th>第一格</th><th>第二格</th></tr><tr><td>Label</td><td><code>標題</code></td><td><code>說明</code></td></tr><tr><td>Value</td><td><code>首頁橫幅換成冬季版</code></td><td><code>尺寸照官網規格，週五前交初稿</code></td></tr><tr><td>Show icon</td><td>關</td><td>關</td></tr></table><p class="see">做完會看到：返回列下面兩格，標籤是「標題」「說明」，格子裡沒有圖示。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：拖兩個 Input，改成標題和說明，關掉圖示。</p>
+    <p><b>對應講義</b>：動手第 3 步：標題、說明兩格。</p>
+    <p><b>接下一張</b>：第 4 步：期限：第一個選項。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b48">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>期限：第一個選項</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 拖一個 <b>Radio</b> 到「說明」那一格下面。用文字工具在它右邊打「今天」，按 Esc。Typography 選 <b>Type/Body</b>，Fill 選 <b>Text</b>。</li><li>點圓，按住 Shift 點「今天」，按 Shift+A。名字改成 <b>Option</b>。</li><li>Gap 接 <b>Space/8</b>，上下的 Padding 接 <b>Space/12</b>，左右改成 0。Alignment 選左邊中間那一格。</li><li>在 Layers 展開 Option，點裡面的 Radio，Selected 關掉。</li></ul><p class="see">做完會看到：一個空心的圓，右邊「今天」。選起 Option，右側 H 是 48。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：期限的第一個選項：Radio 加字包成 Option，上下內距接 Space/12，一列 48 高。</p>
+    <p><b>對應講義</b>：動手第 4 步：期限：第一個選項。</p>
+    <p><b>接下一張</b>：第 5 步：期限：三個選項，加上標籤。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b49">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>期限：三個選項，加上標籤</h2>
+    <div class="body"><ul class="pts"><li>點 Option，按 Shift+A。名字改成 <b>Options</b>，Gap 接 <b>Space/24</b>，四邊的 Padding 改成 0。Flow 要是由左往右那一個；不是的話，點它。</li><li>在 Layers 點 Options 底下的 <b>Option</b>，按 Cmd+D（Windows 是 Ctrl+D）兩次。</li><li>在 Layers 展開第二個 Option，雙擊裡面的字那一行，改成「明天」。第三個照樣改成「本週」。</li><li>在 Layers 展開「明天」那一個 Option，點裡面的 Radio，Selected 打開。</li><li>用文字工具在三個選項上方打「期限」，按 Esc。Typography 選 <b>Type/Label small</b>，Fill 選 <b>Text</b>。</li><li>點「期限」，按住 Shift 點 Options，按 Shift+A。名字改成 <b>Due</b>，Gap 接 <b>Space/8</b>。</li></ul><p class="see">做完會看到：「期限」下面一排三個圓：今天、明天、本週，只有明天選中。Layers 裡 Due 底下是期限的字和 Options，Options 底下三行 Option。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Option 包成橫排 Options，Cmd+D 複製兩個改字，明天選中；加上標籤，包成 Due。</p>
+    <p><b>對應講義</b>：動手第 5 步：期限：三個選項，加上標籤。</p>
+    <p><b>接下一張</b>：第 6 步：負責人：三個勾選框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b50">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>負責人：三個勾選框</h2>
+    <div class="body"><ul class="pts"><li>照第 4、5 步，在期限下面再做一題。第 4、5 步裡的這些，照下面第一張表換掉。</li><li>三個選項的字、勾不勾，照下面第二張表。</li></ul><table class="tb small"><tr><th>第 4、5 步寫的</th><th>這一題換成</th></tr><tr><td>拖 Radio</td><td>拖 <b>Checkbox</b></td></tr><tr><td>Selected</td><td>Checked</td></tr><tr><td>標籤「期限」</td><td>標籤「負責人」</td></tr><tr><td>名字 Due</td><td>名字 <b>Assignees</b></td></tr></table><table class="tb small"><tr><th>選項</th><th>字</th><th>Checked</th></tr><tr><td>第一個</td><td>小晴</td><td>開</td></tr><tr><td>第二個</td><td>小安</td><td>開</td></tr><tr><td>第三個</td><td>小宇</td><td>關</td></tr></table><p class="see">做完會看到：「負責人」下面一排三個方框，小晴、小安勾起來，小宇沒勾。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照第 4、5 步做負責人，Radio 換成 Checkbox；小晴、小安勾起來。</p>
+    <p><b>對應講義</b>：動手第 6 步：負責人：三個勾選框。</p>
+    <p><b>接下一張</b>：第 7 步：專案、提醒、提醒時間。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b51">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>專案、提醒、提醒時間</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 拖一個 <b>Select</b> 到負責人下面。字不用改，就是「專案」「官網改版」。</li><li>在專案下面，照第 4 步做一個 Option：拖的是 <b>Checkbox</b>，字打「到期前提醒我」，Checked 關掉。這一個不用再包 Options。</li><li>在它上方打「提醒」（Type/Label small、Text）。點「提醒」，按住 Shift 點 Option，按 Shift+A。名字改成 <b>Reminder</b>，Gap 接 <b>Space/8</b>。</li><li>從 Assets 拖一個 <b>Input</b> 到提醒下面，右側照下表改。</li></ul><table class="tb small"><tr><th>屬性</th><th>改成</th></tr><tr><td>State</td><td>Disabled</td></tr><tr><td>Label</td><td><code>提醒時間</code></td></tr><tr><td>Value</td><td><code>到期前 1 天</code></td></tr><tr><td>Show icon</td><td>關</td></tr></table><p class="see">做完會看到：專案的下拉、一個沒勾的「到期前提醒我」、一格灰底的「提醒時間」。從上到下一共七欄。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：專案拖一個 Select；提醒做一個沒勾的勾選框選項包成 Reminder；提醒時間是 Disabled 的 Input。</p>
+    <p><b>對應講義</b>：動手第 7 步：專案、提醒、提醒時間。</p>
+    <p><b>接下一張</b>：第 8 步：七欄包成 Content。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b52">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>七欄包成 Content</h2>
+    <div class="body"><ul class="pts"><li>在畫布上點「標題」那一格，按住 Shift 依序點說明、Due、Assignees、專案、Reminder、提醒時間，按 Shift+A。名字改成 <b>Content</b>。</li><li>Gap 接 <b>Space/24</b>。左右的 Padding 接 <b>Space/24</b>，上面接 <b>Space/8</b>，下面接 <b>Space/24</b>。</li></ul><p class="see">做完會看到：七欄由上往下排好，欄和欄之間一樣寬的空白。Layers 裡 Content 底下七行，順序和畫面一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：七欄依序包成 Content，接間距與內距。</p>
+    <p><b>對應講義</b>：動手第 8 步：七欄包成 Content。</p>
+    <p><b>接下一張</b>：第 9 步：底部兩顆按鈕。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b53">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>底部兩顆按鈕</h2>
+    <div class="body"><ul class="pts"><li>從 Assets 拖兩個 <b>Button</b> 到 Content 下面，左右排。右側照下表改。</li><li>點左邊那顆，按住 Shift 點右邊那顆，按 Shift+A。名字改成 <b>Buttons</b>。</li><li>Gap 接 <b>Space/12</b>。左右的 Padding 接 <b>Space/24</b>，上面接 <b>Space/16</b>，下面接 <b>Space/32</b>。Fill 按 + 選 <b>Card</b>。</li></ul><table class="tb small"><tr><th>屬性</th><th>左邊</th><th>右邊</th></tr><tr><td>Type</td><td>Secondary</td><td>Primary</td></tr><tr><td>Label</td><td><code>取消</code></td><td><code>建立任務</code></td></tr><tr><td>Show icon</td><td>關</td><td>關</td></tr></table><p class="see">做完會看到：一塊白底，左邊白底框線的「取消」，右邊主色的「建立任務」。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：底部兩顆按鈕：取消用次要、建立任務用主要，包成 Buttons，白底。</p>
+    <p><b>對應講義</b>：動手第 9 步：底部兩顆按鈕。</p>
+    <p><b>接下一張</b>：第 10 步：整張排成隊伍。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b54">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>整張排成隊伍</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 <b>Screen / New Task</b>，按 Shift+A，和第 2 節第 13 步一樣，這個框自己變成 Auto layout。</li><li>Gap 改成 0，四邊的 Padding 改成 0。</li><li>點 Nav bar，W 改成 Fill。點 Buttons，W 改成 Fill。</li><li>點 Content，W、H 都改成 Fill。</li><li>點 Buttons 裡的兩顆按鈕，W 都改成 Fill。</li></ul><p class="see">做完會看到：返回列貼在最上面，按鈕那一塊貼在最下面，兩顆按鈕並排撐滿那一列。七欄的左邊對齊，左右各留 24；最後一格「提醒時間」和按鈕之間還有空白，畫面仍是 874 高。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整張排成隊伍，Content 撐滿中間，按鈕列貼在最下面。</p>
+    <p><b>對應講義</b>：動手第 10 步：整張排成隊伍。</p>
+    <p><b>接下一張</b>：第 11 步：錯誤版：標題沒填。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b55">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>錯誤版：標題沒填</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Screen / New Task，按 Cmd+D。新的一份名字改成下面這個，X 改 <b>4600</b>、Y 改 <b>0</b>。</li><li>在 Layers 展開它、Content，點最上面那一行 <b>Input</b>（標題那一格）。右側照第 3 節第 2、4 步：Value 刪光，State 選 <b>Error</b>，打開 <b>Show helper</b>，Helper 換成下面這句。</li></ul><div class="copy">Screen / New Task · 錯誤</div><div class="copy">請填寫任務標題</div><p class="see">做完會看到：右邊多一張一樣的畫面，只有標題格是紅色粗外框，下面一行紅字「請填寫任務標題」，下面的欄位往下移了一點。「建立任務」還是主色。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：複製一份做錯誤版：標題格清空、選 Error、打開說明字。</p>
+    <p><b>對應講義</b>：動手第 11 步：錯誤版：標題沒填。</p>
+    <p><b>接下一張</b>：第 12 步：寫第 9 行：我選的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b56">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>寫第 9 行：我選的</h2>
+    <div class="body"><ul class="pts"><li>複製下面這一行。如果你換了某一欄的零件，就把那一欄箭頭後面的零件、前面的理由改成你的。</li><li>照第 4 節第 11 步找到規則表那一段字，在畫布上雙擊它。在第 8 行最後的「一看就懂」」後面點一下，按 Enter，貼上，按 Esc。</li><li>在 Layers 點 <b>Rules</b>，H 改成 <b>2544</b>。</li></ul><div class="copy">我選的　新增任務：期限三選一 → 單選｜負責人可以好幾位 → 勾選｜專案很多個 → 下拉｜提醒要按建立任務才算數 → 勾選｜回應：「我早上把事情貼在群組…訊息一多就被洗掉，最後還是來問我」</div><p class="see">做完會看到：「元件、圓角與陰影」下面有九行，第 9 行是我選的。選起 Rules，H 是 2544。</p><figure class="shot wide"><img src="assets/ch06/L5-2-規則表我選的.png" alt="規則表「元件、圓角與陰影」最下面一行：「我選的　新增任務：期限三選一 → 單選｜負責人可以好幾位 → 勾選｜專案很多個 → 下拉｜提醒要按建立任務才算數 → 勾選｜回應：「我早上把事情貼在群組…訊息一多就被洗掉，最後還是來問我」」"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表寫第 9 行：我選的。換了零件的人，把那一欄改成自己的選擇和理由。</p>
+    <p><b>對應講義</b>：動手第 12 步：寫第 9 行：我選的。</p>
+    <p><b>接下一張</b>：UX 常識：每少一欄，就多一些人填完。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b57">
+  <div class="frame">
+    <div class="kicker">第 5 節｜UX 常識</div>
+    <h2 class="h-xl">UX 常識：每少一欄，就多一些人填完</h2>
+    <div class="body"><ul class="pts"><li>研究使用者經驗的 Nielsen Norman Group，整理過網站表單的十條建議。第一條就是：表單越短越好。</li><li>他們說，每從表單拿掉一欄、一個問題，願意填完送出的人就會變多。</li><li>拿掉一欄之前要多想一下：這個資料能不能從別的地方知道、能不能之後再問、是不是根本不用問。花這些時間值得，因為填的人省力，填完的人也變多。</li><li>新增任務只放六樣，附件、工時留到資料整理好再說，就是這個道理。</li></ul><p class="cap">出處：Kathryn Whitenton，〈Website Forms Usability: Top 10 Recommendations〉，Nielsen Norman Group。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 表單十條建議的第一條：表單越短越好，每拿掉一欄，填完的人就變多。新增任務只放六樣就是這個道理。</p>
+    <p><b>對應講義</b>：UX 常識：每少一欄，就多一些人填完（UX 常識框）。</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b58 CH06-L5#b59">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>主線 W 是 5080；Screen / New Task 在 X 4120，Screen / New Task · 錯誤在 X 4600，都是 402 × 874。</li><li>Layers 裡 Screen / New Task 底下依序是 Nav bar、Content、Buttons；Content 底下七行。</li><li>期限、負責人的每一個 Option 都是 48 高；期限只選一個，負責人勾兩個。</li><li>「到期前提醒我」沒勾，「提醒時間」是 Disabled。</li><li>錯誤版：標題格是 Error，說明「請填寫任務標題」；「建立任務」是主色，不是停用。</li><li>規則表「元件、圓角與陰影」第 9 行是我選的；Rules H 2544。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：六項檢查：兩張畫面的位置與大小、三塊順序、選項高度、提醒時間停用、錯誤版、規則表第 9 行。</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b60 CH06-L5#b61 CH06-L5#b62 CH06-L5#b63 CH06-L5#b64 CH06-L5#b65">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>拉出來的框不在主線裡</td><td>主線還沒加寬，框拉在主線外面。按 Delete 刪掉，先把主線 W 改成 5080，再拉一次。</td></tr><tr><td>三個選項都選中，或都沒選</td><td>單選要一個一個改。點每一列裡的 Radio，只有「明天」那一個打開 Selected。</td></tr><tr><td>包成 Content 後，順序和畫面不一樣</td><td>在 Layers 按住排錯的那一行，拖到對的位置放開。</td></tr><tr><td>按鈕列沒有貼在最下面</td><td>Content 的 H 還是 Hug。點 Content，H 改成 Fill，它會撐滿中間，按鈕就被推到最下面。</td></tr><tr><td>錯誤版的說明沒出現</td><td>Show helper 還關著。照第 3 節，先打開 Show helper，Helper 才會出現。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題常見問題。按鈕列沒貼底，是 Content 的高度還是 Hug。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH06-L5#b66 CH06-L5#b67 CH06-L5#b68">
+  <div class="frame">
+    <div class="kicker">第 5 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>新增任務的每一欄，你選了哪一種零件？為什麼？</li><li>「提醒時間」為什麼是不能填的樣子？什麼時候會變回一般的樣子？</li><li>登入的空白版停用「登入」，新增任務卻讓「建立任務」一直能按，為什麼？</li></ol><p class="next">第六章的零件和兩張表單都做好了：能填字的格子、四種讓人選的零件，登入和新增任務各有錯誤的樣子。第七章回到待處理清單：放進真的任務，可以篩選、可以增刪，一筆都沒有時也有該有的樣子；再做點一筆進去看的詳情畫面。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三題自我檢查。最後預告第七章：回到待處理清單，放進真的任務、篩選、增刪、空狀態，再做詳情畫面。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
