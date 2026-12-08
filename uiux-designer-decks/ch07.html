@@ -7,7 +7,7 @@
 <title>第七章｜清單會長高、能增刪，空了也知道下一步｜UI/UX 設計師｜講師投影片</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
@@ -209,6 +209,39 @@
   html.mobile-reader table.tb{display:block;overflow-x:auto}
   html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
   html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
 </style>
 </head>
 <body>
@@ -248,7 +281,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-R0#b05 CH07-R0#b06 CH07-R0#b07 CH07-R0#b08 CH07-R0#b09 CH07-R0#b10 CH07-R0#b11 CH07-R0#b12 CH07-R0#b13 CH07-R0#b14">
+<section class="slide compact light" data-source="CH07-R0#b05 CH07-R0#b06 CH07-R0#b07 CH07-R0#b08 CH07-R0#b09 CH07-R0#b10 CH07-R0#b11 CH07-R0#b12 CH07-R0#b13 CH07-R0#b14">
   <div class="frame">
     <div class="kicker">開場｜故事</div>
     <h2 class="h-xl">待處理畫面，還看不出要先做哪一件</h2>
@@ -899,7 +932,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L1#b67">
+<section class="slide compact light" data-source="CH07-L1#b67">
   <div class="frame">
     <div class="kicker">第 1 節｜動手</div>
     <h2 class="h-xl"><span class="num">11</span>兩個頭像，疊 −8</h2>
@@ -1029,7 +1062,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L1#b71">
+<section class="slide compact light" data-source="CH07-L1#b71">
   <div class="frame">
     <div class="kicker">第 1 節｜動手</div>
     <h2 class="h-xl"><span class="num">15</span>切成「已完成」，再退回去</h2>
@@ -1563,7 +1596,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L2#b52">
+<section class="slide compact light" data-source="CH07-L2#b52">
   <div class="frame">
     <div class="kicker">第 2 節｜動手</div>
     <h2 class="h-xl"><span class="num">10</span>刪掉它，看下面的補上來</h2>
@@ -2162,7 +2195,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L3#b72">
+<section class="slide compact light" data-source="CH07-L3#b72">
   <div class="frame">
     <div class="kicker">第 3 節｜動手</div>
     <h2 class="h-xl"><span class="num">11</span>沒選中的樣子</h2>
@@ -3035,7 +3068,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L5#b45">
+<section class="slide compact light" data-source="CH07-L5#b45">
   <div class="frame">
     <div class="kicker">第 5 節｜動手</div>
     <h2 class="h-xl"><span class="num">3</span>標籤和編號</h2>
@@ -3074,7 +3107,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L5#b46">
+<section class="slide compact light" data-source="CH07-L5#b46">
   <div class="frame">
     <div class="kicker">第 5 節｜動手</div>
     <h2 class="h-xl"><span class="num">4</span>標題和說明</h2>
@@ -3256,7 +3289,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L5#b52">
+<section class="slide compact light" data-source="CH07-L5#b52">
   <div class="frame">
     <div class="kicker">第 5 節｜動手</div>
     <h2 class="h-xl"><span class="num">10</span>負責人：兩個頭像和名字</h2>
@@ -3621,7 +3654,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L6#b59">
+<section class="slide compact light" data-source="CH07-L6#b59">
   <div class="frame">
     <div class="kicker">第 6 節｜動手</div>
     <h2 class="h-xl"><span class="num">3</span>進度條</h2>
@@ -3647,7 +3680,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L6#b60">
+<section class="slide compact light" data-source="CH07-L6#b60">
   <div class="frame">
     <div class="kicker">第 6 節｜動手</div>
     <h2 class="h-xl"><span class="num">4</span>第一項：勾選框和字</h2>
@@ -3686,7 +3719,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L6#b61">
+<section class="slide compact light" data-source="CH07-L6#b61">
   <div class="frame">
     <div class="kicker">第 6 節｜動手</div>
     <h2 class="h-xl"><span class="num">5</span>複製成四項，改字</h2>
@@ -3699,7 +3732,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L6#b61">
+<section class="slide compact light" data-source="CH07-L6#b61">
   <div class="frame">
     <div class="kicker">第 6 節｜動手</div>
     <h2 class="h-xl"><span class="num">5</span>複製成四項，改字</h2>
@@ -3803,7 +3836,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L6#b66">
+<section class="slide compact light" data-source="CH07-L6#b66">
   <div class="frame">
     <div class="kicker">第 6 節｜動手</div>
     <h2 class="h-xl"><span class="num">10</span>包成貼底列</h2>
@@ -3907,7 +3940,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH07-L6#b71">
+<section class="slide compact light" data-source="CH07-L6#b71">
   <div class="frame">
     <div class="kicker">第 6 節｜動手</div>
     <h2 class="h-xl"><span class="num">15</span>刪掉「清單卡」那一行，拉高規則表和主線</h2>

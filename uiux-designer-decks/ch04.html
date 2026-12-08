@@ -7,7 +7,7 @@
 <title>第四章｜改一次來源，讓多個按鈕一起更新｜UI/UX 設計師｜講師投影片</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
@@ -209,6 +209,39 @@
   html.mobile-reader table.tb{display:block;overflow-x:auto}
   html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
   html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
 </style>
 </head>
 <body>
@@ -271,7 +304,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-R0#b12 CH04-R0#b13 CH04-R0#b14 CH04-R0#b15 CH04-R0#b16">
+<section class="slide compact light" data-source="CH04-R0#b12 CH04-R0#b13 CH04-R0#b14 CH04-R0#b15 CH04-R0#b16">
   <div class="frame">
     <div class="kicker">開場｜故事</div>
     <h2 class="h-xl">還有一個地方也不一樣：圓角</h2>
@@ -395,7 +428,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-R0#b37 CH04-R0#b38 CH04-R0#b39 CH04-R0#b40">
+<section class="slide compact light" data-source="CH04-R0#b37 CH04-R0#b38 CH04-R0#b39 CH04-R0#b40">
   <div class="frame">
     <div class="kicker">開場｜這一章在學什麼</div>
     <h2 class="h-xl">成品展示就是這樣做的</h2>
@@ -800,12 +833,12 @@
         <tr><td>使用處掉到卡片外面</td><td>在 Layers 把它拖到 Login / Card 那一行上面放開</td></tr>
       </table>
       <p class="see">右鍵選單和右側都沒有「把主元件變回一般的框」的選項，所以建錯了，越早按 Cmd+Z（Windows 是 Ctrl+Z）越好。</p>
-      <p class="cap">Cmd+Z（Windows 是 Ctrl+Z）是最通用的退法：剛做錯，就先按它。下面第 2 步會先故意建錯一次，再退回來。</p>
-    </div>
+          </div>
   </div>
   <aside class="notes">
     <p><b>講什麼</b>：三種錯：建錯元件、放錯地方、使用處掉到卡片外面。特別強調建錯元件沒有選項可以變回一般的框，越早按 Cmd+Z 越好。第 2 步會故意建錯一次。</p>
-    <p><b>對應講義</b>：做錯了怎麼辦。</p>
+    <p><b>補充（畫面上不放，口頭說）</b>：Cmd+Z（Windows 是 Ctrl+Z）是最通用的退法：剛做錯，就先按它。下面第 2 步會先故意建錯一次，再退回來。</p>
+<p><b>對應講義</b>：做錯了怎麼辦。</p>
     <p><b>接下一張</b>：動手第 1 步：新增 Components 區。</p>
   </aside>
 </section>
@@ -1416,13 +1449,13 @@
         <li>展開 Screen / Desktop、Desktop / Body、Desktop / Greeting，點 Button / Primary，按 <b>Shift+2</b>，看它的角。</li>
         <li>展開 Rules，點 <b>Button / Hover</b>，按 <b>Shift+2</b>，看它的角。</li>
       </ul>
-      <p class="cap">Shift+2 是第二章學過的：畫面放大到選到的東西。</p>
-      <p class="see">做完會看到：登入卡片和問候列的按鈕，都變成兩端圓圓的。規則表的 Button / Hover 還是原本的圓角。和上面「改一次，兩顆一起變」那張圖一樣。</p>
+            <p class="see">做完會看到：登入卡片和問候列的按鈕，都變成兩端圓圓的。規則表的 Button / Hover 還是原本的圓角。和上面「改一次，兩顆一起變」那張圖一樣。</p>
     </div>
   </div>
   <aside class="notes">
     <p><b>講什麼</b>：用 Shift+2 一顆一顆看：兩個使用處變圓，Button / Hover 沒變。結果和前面的對照圖一樣。</p>
-    <p><b>對應講義</b>：動手第 3 步的後三項與做完會看到。</p>
+    <p><b>補充（畫面上不放，口頭說）</b>：Shift+2 是第二章學過的：畫面放大到選到的東西。</p>
+<p><b>對應講義</b>：動手第 3 步的後三項與做完會看到。</p>
     <p><b>接下一張</b>：第 4 步：建四個圓角變數。</p>
   </aside>
 </section>
@@ -1530,8 +1563,7 @@
           <li>點同一層的 <b>Reference / Detail Card</b>，一樣接 16。</li>
           <li>展開 Desktop / Stats，點 <b>Stat / 1</b>，按住 Shift 點 <b>Stat / 4</b>，4 張一起選好，再一起接 16。</li>
         </ul>
-        <p class="cap">一次選好幾樣再接變數，選到的全部一起接上。這和第三章一次選 4 張統計卡改 Fill 是同一種做法。</p>
-      </div>
+              </div>
       <div>
         <figure class="shot"><img src="assets/ch04/L2-5v-卡片圓角16.png" alt="登入卡片、桌面 4 張統計卡、清單卡和詳情卡，四個角都是一樣的圓角 16"></figure>
         <p class="see">做完會看到：登入卡片、4 張統計卡、清單卡和詳情卡，角都一樣圓。登入卡片裡的按鈕，還是比較小的圓角 8。</p>
@@ -1540,7 +1572,8 @@
   </div>
   <aside class="notes">
     <p><b>講什麼</b>：四種卡片都接 16；統計卡一次選 4 張一起接。做完卡片的角都一樣圓，按鈕還是 8。</p>
-    <p><b>對應講義</b>：動手第 6 步。</p>
+    <p><b>補充（畫面上不放，口頭說）</b>：一次選好幾樣再接變數，選到的全部一起接上。這和第三章一次選 4 張統計卡改 Fill 是同一種做法。</p>
+<p><b>對應講義</b>：動手第 6 步。</p>
     <p><b>接下一張</b>：第 7 步：規則表新增一區。</p>
   </aside>
 </section>
@@ -1887,7 +1920,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-L3#b31">
+<section class="slide compact light" data-source="CH04-L3#b31">
   <div class="frame">
     <div class="kicker">第 3 節｜動手</div>
     <h2 class="h-xl"><span class="num">3</span>改主元件的字，看覆寫有沒有被蓋掉</h2>
@@ -2154,7 +2187,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-L4#b09 CH04-L4#b10 CH04-L4#b11 CH04-L4#b12">
+<section class="slide compact light" data-source="CH04-L4#b09 CH04-L4#b10 CH04-L4#b11 CH04-L4#b12">
   <div class="frame">
     <div class="kicker">第 4 節｜清單卡為什麼也要做成元件</div>
     <h2 class="h-xl">任務卡全部來自同一個任務卡元件</h2>
@@ -2466,7 +2499,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-L4#b39">
+<section class="slide compact light" data-source="CH04-L4#b39">
   <div class="frame">
     <div class="kicker">第 4 節｜動手</div>
     <h2 class="h-xl"><span class="num">6</span>第 2 張改成另一件工作</h2>
@@ -2651,7 +2684,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-L5#b06 CH04-L5#b07 CH04-L5#b08 CH04-L5#b09 CH04-L5#b10">
+<section class="slide compact light" data-source="CH04-L5#b06 CH04-L5#b07 CH04-L5#b08 CH04-L5#b09 CH04-L5#b10">
   <div class="frame">
     <div class="kicker">第 5 節｜陰影：讓卡片從背景浮起來</div>
     <h2 class="h-xl">陰影：讓卡片從背景浮起來</h2>
@@ -2713,7 +2746,7 @@
   </aside>
 </section>
 
-<section class="slide light" data-source="CH04-L5#b17 CH04-L5#b18 CH04-L5#b19 CH04-L5#b20 CH04-L5#b21">
+<section class="slide compact light" data-source="CH04-L5#b17 CH04-L5#b18 CH04-L5#b19 CH04-L5#b20 CH04-L5#b21">
   <div class="frame">
     <div class="kicker">第 5 節｜你在網頁上一定看過</div>
     <h2 class="h-xl">你在網頁上一定看過</h2>
