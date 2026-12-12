@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<!-- 來源：CH11-R0 開場＋CH11-L1～L3 修飾稿（R0-開場 v2 m1、L1-替連線選換法 v2 m1、L2-卡片原地變成已完成 v2 m1、L3-配不起來先查名字 v2 m1）。段落編號依 共學專案/工具/定稿檢查.py --編號（修飾稿與同版定稿區塊相同）。外殼（樣式、翻頁程式）沿用 ch10.html（同 ch08、ch09：2026-12-08 閱讀性調整、圖片延後載入）。第十一章沒有目錄頁，封面章名取自開場標題（CH11-R0#b02），去掉「開場：」。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第十一章｜畫面怎麼換，也在告訴人去了哪裡｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 示意圖裡的截圖、並排兩張圖放在半邊欄時，限制在欄內 */
+  .demo figure img{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto}
+  .split .pair img{max-width:calc(50% - 1vw)}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排、兩張圖並排縮進欄內 */
+  figure.shot.wide img{max-height:52vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:30vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:52vh}
+  .callout + .callout{margin-top:1vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+  html.mobile-reader .pair.fit{grid-template-columns:1fr}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
+  html:not(.mobile-reader) .slide.img-sm figure.shot img{max-height:min(38vh,calc(100vh - 400px))}
+  html:not(.mobile-reader) .slide.img-sm .pair img{max-height:32vh}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第十一章｜畫面怎麼換，也在告訴人去了哪裡<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH11-R0 開場＋L1～L3 修飾稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH11-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH11-R0#b01 CH11-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第十一章｜畫面怎麼換，也在告訴人去了哪裡</h1>
+    
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。第十章結束的時候，你的原型點得動了，出錯的路也接得通。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；第十一章沒有目錄頁，章名取自開場標題。</p>
+    <p><b>接下一張</b>：開場：畫面怎麼換，也在告訴人去了哪裡。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH11-R0#b02 CH11-R0#b03 CH11-R0#b04 CH11-R0#b05">
+  <div class="frame center-v">
+    <div class="kicker">第十一章</div>
+    <h1 class="h-hero">開場：畫面怎麼換，也在告訴人去了哪裡</h1>
+    <p class="lead">第十章結束的時候，你的原型點得動了，出錯的路也接得通。可是每按一下，畫面都是一下子就換過去。這一章替每一條連線選一種換法，讓看的人不用多想，就知道自己往裡走了、退回來了，還是換到別的地方。最後讓一張任務卡，在清單上原地變成已完成。</p><p class="meta-row">這一章還在第三個階段「串成原型」。第一章開場的表上，這個階段的第三步就是「切換動畫」。</p><p class="meta-row">開場不用改你的檔案。中間會請你再點一次成品展示的原型，這次要看的是畫面「怎麼」換過去。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章結束的時候，你的原型點得動了，出錯的路也接得通。這一章還在第三個階段「串成原型」。開場不用改你的檔案。</p>
+    <p><b>對應講義</b>：開場的導言與後面兩段。</p>
+    <p><b>接下一張</b>：第一章說過：做得安心。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b06 CH11-R0#b07 CH11-R0#b08 CH11-R0#b09 CH11-R0#b10 CH11-R0#b11">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">第一章說過：做得安心</h2>
+    <div class="body"><p class="body-zh">第一章開場用三把尺判斷一個東西好不好用。第三把是這樣寫的：</p><div class="callout q">「做得安心：按下去知道有沒有成功，用完不覺得挫折」<br><span class="cap">第一章開場</span></div><ul class="pts"><li>第十章接好的原型，每一條連線的 Animation 都是 Instant，按下去，整張畫面一閃就換了。看的人要再看一眼標題，才知道自己到了哪裡。按返回也是一閃，剛剛那一張是不是回來了，也要自己對一下。</li><li>用的人不會說「這裡少了動畫」。他只會覺得有點跟不上，每換一張都要多花一點力氣確認。這一章要讓他省下這一點力氣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一章開場用三把尺判斷一個東西好不好用。「做得安心：按下去知道有沒有成功，用完不覺得挫折」第十章接好的原型，每一條連線的 Animation 都是 Instant，按下去，整張畫面一閃就換了。用的人不會說「這裡少了動畫」。</p>
+    <p><b>對應講義</b>：故事／第一章說過：做得安心</p>
+    <p><b>接下一張</b>：這一章要做的，對得到需求摘要。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b12 CH11-R0#b13 CH11-R0#b14 CH11-R0#b15">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章要做的，對得到需求摘要</h2>
+    <div class="body"><p class="body-zh">第九章第 1 節的需求摘要，必做有六行。這一章沒有新的需求要回應，做的是讓已經接好的路走起來更清楚。對得到的是這三行：</p><table class="tb small"><tr><th>必做</th><th>這一章哪裡做</th></tr><tr><td>待處理清單：用手機很快找到自己的工作</td><td>第 1 節：從清單進詳情、再退回清單，方向一看就懂</td></tr><tr><td>任務詳情：標題、說明、期限、是不是完成</td><td>第 1 節：同上</td></tr><tr><td>標記完成：先確認一次；沒成功要有提示，不能看起來像成功</td><td>第 2 節：完成的那一刻，那張卡在清單上原地變成已完成</td></tr></table><p class="body-zh">「標記完成」的確認對話框還是第十二章接。這一章先把確認之後的那一下做好：清單回來的時候，看的人親眼看到那張卡變了。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第九章第 1 節的需求摘要，必做有六行。「標記完成」的確認對話框還是第十二章接。</p>
+    <p><b>對應講義</b>：故事／這一章要做的，對得到需求摘要</p>
+    <p><b>接下一張</b>：轉場：從這一張換到下一張的那一下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b16 CH11-R0#b17 CH11-R0#b18 CH11-R0#b19 CH11-R0#b20 CH11-R0#b21 CH11-R0#b22">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">轉場：從這一張換到下一張的那一下</h2>
+    <div class="body"><ul class="pts"><li>從一張畫面換到下一張的那一下，叫做轉場。它通常只有零點幾秒，你每天都在看，只是很少注意到。</li><li>打開手機的「設定」，點「通知」，新的一頁從右邊推進來，蓋在原本那一頁上。按左上角的返回，它往右退出去，原本那一頁又露出來。你不用看標題，也知道自己往裡走了一層，又退了回來。</li><li>在郵件 App 裡刪掉一封信，那一列會收起來，下面的信往上補。你看得到不見的是哪一封，不會以為整個信箱換了一頁。</li><li>在相簿裡點一張照片，照片從小格子放大到整個畫面。關掉的時候，它縮回原本那一格，你也就知道剛剛看的是哪一張。</li><li>這三個例子的轉場都在說同一件事：東西從哪裡來、到哪裡去，和原本的畫面是什麼關係。轉場是用來說明這個關係的，不是讓畫面看起來比較花俏。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從一張畫面換到下一張的那一下，叫做轉場。打開手機的「設定」，點「通知」，新的一頁從右邊推進來，蓋在原本那一頁上。在郵件 App 裡刪掉一封信，那一列會收起來，下面的信往上補。在相簿裡點一張照片，照片從小格子放大到整個畫面。這三個例子的轉場都在說同一件事：東西從哪裡來、到哪裡去，和原本的畫面是什麼關係。</p>
+    <p><b>對應講義</b>：這一章在學什麼／轉場：從這一張換到下一張的那一下</p>
+    <p><b>接下一張</b>：UX 常識：動畫要有用途，而且要短。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b23">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">UX 常識：動畫要有用途，而且要短</h2>
+    <div class="body"><ul class="pts"><li>第三章介紹過 Nielsen Norman Group，它是研究使用者體驗的機構。它有一篇文章專門談介面裡的動畫該用在哪裡。</li><li>文章列出的用途包括：讓人知道剛剛那一下有被收到、讓人看出東西的狀態變了，以及讓人知道自己在畫面之間往前還是往後走。結帳流程裡往前一步、往後一步時，畫面左右滑動，就是它舉的例子。</li><li>它也提醒，介面裡的動畫要不搶戲、短、輕微。只為了好看而加的動畫，第一次看覺得有趣，看多了就讓人分心、覺得煩。</li></ul><p class="cap">出處：Page Laubheimer，〈The Role of Animation and Motion in UX〉，Nielsen Norman Group，2020，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第三章介紹過 Nielsen Norman Group，它是研究使用者體驗的機構。文章列出的用途包括：讓人知道剛剛那一下有被收到、讓人看出東西的狀態變了，以及讓人知道自己在畫面之間往前還是往後走。它也提醒，介面裡的動畫要不搶戲、短、輕微。</p>
+    <p><b>對應講義</b>：UX 常識：動畫要有用途，而且要短（重點框）。</p>
+    <p><b>接下一張</b>：點一次成品展示，看三種換法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b24 CH11-R0#b25 CH11-R0#b26">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">點一次成品展示，看三種換法</h2>
+    <div class="body"><p class="body-zh">點下面的按鈕，打開成品展示的原型，照第十章開場的順序點：按「登入」，點第一張卡，再按左上角的〈。這次眼睛盯著畫面換過去的那一下。</p><p><a class="btn" href="https://www.figma.com/proto/AZdV6OYZINL8KPDWmssroK/?node-id=20-455&starting-point-node-id=20-455&scaling=scale-down" target="_blank" rel="noopener">點點看成品展示的原型</a></p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：點下面的按鈕，打開成品展示的原型，照第十章開場的順序點：按「登入」，點第一張卡，再按左上角的〈。</p>
+    <p><b>對應講義</b>：這一章在學什麼／點一次成品展示，看三種換法（1／3）</p>
+    <p><b>接下一張</b>：點一次成品展示，看三種換法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b27 CH11-R0#b28 CH11-R0#b29 CH11-R0#b30 CH11-R0#b31">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">點一次成品展示，看三種換法</h2>
+    <div class="body split img-r"><div><p class="body-zh">每一下只有 0.3 秒，一眨眼就過去了。下面三張圖是把那一下停在中間拍下來的：</p><ul class="pts"><li>① 按「登入」，登入畫面淡出，待處理清單淡入。清單不是登入畫面「裡面」的東西，登入完也不會再退回登入，兩張是不同的地方，所以用不分方向的淡入淡出。這種換法叫做 Dissolve。</li><li>② 點第一張卡，詳情從右邊推進來，蓋在清單上。詳情是這張卡「裡面」的內容，從右邊推進來，就是往裡走了一層。這種換法叫做 Move in，意思是移進來。</li><li>③ 按〈，詳情往右退出去，清單又露出來。方向和進來時剛好相反，看的人知道自己回到了剛剛那一張。</li></ul></div><figure class="shot"><img src="assets/ch11/R0-1-三種換法.png" alt="成品展示的原型，三張換到一半的手機畫面並排。① 登入 → 待處理：登入畫面和待處理清單疊在一起，一張淡出、一張淡入。② 點卡片 → 詳情：清單不動，詳情從右邊推進來蓋在上面，紅色箭頭指向左。③ 按〈 返回：詳情往右退出去，露出下面的清單，紅色箭頭指向右" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：每一下只有 0.3 秒，一眨眼就過去了。① 按「登入」，登入畫面淡出，待處理清單淡入。② 點第一張卡，詳情從右邊推進來，蓋在清單上。③ 按〈，詳情往右退出去，清單又露出來。</p>
+    <p><b>對應講義</b>：這一章在學什麼／點一次成品展示，看三種換法（2／3）</p>
+    <p><b>接下一張</b>：點一次成品展示，看三種換法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b32 CH11-R0#b33">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">點一次成品展示，看三種換法</h2>
+    <div class="body"><ul class="pts big"><li>第十章第 2 節接返回的時候用的 Back，小視窗裡沒有 Animation 那一格，成品展示的返回也沒有另外設。可是播放的時候，詳情照進來的路反過來退出去了。其他連線的返回會不會也這樣，第 1 節再一條一條看。</li><li>想對照的話，打開自己的檔，點右上角的播放按鈕，照同樣的順序點一次。你的原型每一下都是一閃就換了，和成品展示放在一起看，差別最清楚。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章第 2 節接返回的時候用的 Back，小視窗裡沒有 Animation 那一格，成品展示的返回也沒有另外設。想對照的話，打開自己的檔，點右上角的播放按鈕，照同樣的順序點一次。</p>
+    <p><b>對應講義</b>：這一章在學什麼／點一次成品展示，看三種換法（3／3）</p>
+    <p><b>接下一張</b>：四種用途，四種換法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b34 CH11-R0#b35 CH11-R0#b36 CH11-R0#b37 CH11-R0#b38">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">四種用途，四種換法</h2>
+    <div class="body"><p class="body-zh">畫面換過去，不外乎下面四種情況。每一種要說的關係不一樣，換法也就不一樣：</p><table class="tb small"><tr><th>情況</th><th>這個原型裡的例子</th><th>換法</th></tr><tr><td>往裡走一層</td><td>清單 → 詳情</td><td>從右邊推進來</td></tr><tr><td>退回剛剛那一張</td><td>詳情的返回</td><td>往右退出去，和進來時相反</td></tr><tr><td>換到另一個地方</td><td>登入 → 清單</td><td>淡入淡出</td></tr><tr><td>同一張畫面，只有一部分變了</td><td>完成的那一刻，那張卡變成已完成</td><td>只動變了的那一塊</td></tr></table><ul class="pts"><li>前三種，第 1 節替第十章接好的連線一條一條選。表上的例子，第 1 節會先示範；新增任務、已完成清單這些，請你自己判斷是哪一種情況。</li><li>第十章接的出錯那幾條，也是同一張畫面變了一部分。第 1 節會說為什麼它們維持一下子換過去。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：畫面換過去，不外乎下面四種情況。前三種，第 1 節替第十章接好的連線一條一條選。第十章接的出錯那幾條，也是同一張畫面變了一部分。</p>
+    <p><b>對應講義</b>：這一章在學什麼／四種用途，四種換法</p>
+    <p><b>接下一張</b>：Smart Animate：只動變了的那一塊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b39 CH11-R0#b40 CH11-R0#b41">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">Smart Animate：只動變了的那一塊</h2>
+    <div class="body"><ul class="pts big"><li>第四種情況，用的是 Figma 的 Smart Animate，意思是聰明地做動畫。它拿前後兩張畫面來比，兩邊都有的圖層，就從前面的樣子慢慢變成後面的樣子，沒變的就不動。它不在官方列為付費的那幾樣裡，免費方案也能用。</li><li>Figma 認同一個圖層，看的是兩件事：圖層的名字，和它放在哪一層裡面。第 2 節會用它讓清單上的那張卡，從待處理原地變成已完成；第 3 節再看配不起來時長什麼樣子、怎麼找出原因。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第四種情況，用的是 Figma 的 Smart Animate，意思是聰明地做動畫。Figma 認同一個圖層，看的是兩件事：圖層的名字，和它放在哪一層裡面。</p>
+    <p><b>對應講義</b>：這一章在學什麼／Smart Animate：只動變了的那一塊</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b42 CH11-R0#b43 CH11-R0#b44 CH11-R0#b45 CH11-R0#b46 CH11-R0#b47 CH11-R0#b48">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts"><li>講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。</li><li>截圖裡的任務是講義預設的工作室任務。你在第七章換成自己的了，字和截圖不一樣是正常的。</li><li>如果你是從第十章範例複製一份接著做的，那份檔案還是工作室綠。照第五章第 6 節，改色卡裡 Primary 那 4 個顏色，再用 Find and replace 改規則表，就接回你的品牌。</li><li>任務內容，照第七章第 2 節換成你自己的。第二張卡的詳情，照你自己的第二張卡改。</li><li>需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</li><li>讀完開場，你會說得出：轉場在說明什麼；往裡走、退回來、換到另一個地方、同一張變了一部分，各用哪一種換法；Smart Animate 靠什麼認出同一個圖層。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。截圖裡的任務是講義預設的工作室任務。如果你是從第十章範例複製一份接著做的，那份檔案還是工作室綠。任務內容，照第七章第 2 節換成你自己的。需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</p>
+    <p><b>對應講義</b>：這一章在學什麼／講義的截圖是綠色，內容是工作室的任務（1／2）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b49">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts big"><li>這一章學完，你會替每一條連線選對換法，讓進去和回來的方向對得上；會用 Smart Animate 讓一張卡原地變成已完成；配不起來時，知道先查名字、再查它放在哪一層。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一章學完，你會替每一條連線選對換法，讓進去和回來的方向對得上；會用 Smart Animate 讓一張卡原地變成已完成；配不起來時，知道先查名字、再查它放在哪一層。</p>
+    <p><b>對應講義</b>：這一章在學什麼／講義的截圖是綠色，內容是工作室的任務（2／2）</p>
+    <p><b>接下一張</b>：三節，一節做一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b50 CH11-R0#b51 CH11-R0#b52 CH11-R0#b53 CH11-R0#b54">
+  <div class="frame">
+    <div class="kicker">開場｜第十一章怎麼走</div>
+    <h2 class="h-xl">三節，一節做一件事</h2>
+    <div class="body"><p class="body-zh">和前幾章一樣，在同一份檔案裡接著做。這一章幾乎不畫新東西，改的是畫面之間的那一下。</p><ul class="pts"><li>第 1 節：替第十章接好的連線選換法，也決定它要多快。</li><li>第 2 節：用 Smart Animate 讓那張卡在清單上原地變成已完成。</li><li>第 3 節：故意讓 Smart Animate 配不起來，找出原因、改回來，再把換法寫進規則表。</li></ul><p class="body-zh">每一節也會教：選錯了，怎麼改回來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和前幾章一樣，在同一份檔案裡接著做。第 1 節：替第十章接好的連線選換法，也決定它要多快。每一節也會教：選錯了，怎麼改回來。</p>
+    <p><b>對應講義</b>：第十一章怎麼走／三節，一節做一件事</p>
+    <p><b>接下一張</b>：打開第十一章範例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b55 CH11-R0#b56 CH11-R0#b57 CH11-R0#b58 CH11-R0#b59 CH11-R0#b60 CH11-R0#b61 CH11-R0#b62">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">打開第十一章範例</h2>
+    <div class="body"><p class="body-zh">範例是第 1～3 節做完的樣子，只看不改。範例的主色是工作室綠。</p><p><a class="btn" href="https://www.figma.com/design/mFHEzwNmoKyQOBdKgcwFhB/" target="_blank" rel="noopener">打開第十一章範例</a></p><p class="body-zh">找三個地方：</p><ul class="pts"><li>① 主線裡多了一張和待處理清單一模一樣的畫面，第 2 節會說它做什麼用。</li><li>② 規則表「原型」那一區，多了一行換法。</li><li>③ 播放：點右上角播放按鈕旁邊的小箭頭，選 Present。在新分頁左上角打開側欄，列出四個起點，第四個「完成任務」是第 2 節加的。點它，看那張卡怎麼變。</li></ul><ul class="pts"><li>找不到東西的時候，點右上角的百分比數字，選 Zoom to fit，整個畫布會縮回畫面中央。</li><li>範例和你現在的檔案不一樣的地方，都是接下來要做的，現在不一樣是正常的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例是第 1～3 節做完的樣子，只看不改。① 主線裡多了一張和待處理清單一模一樣的畫面，第 2 節會說它做什麼用。找不到東西的時候，點右上角的百分比數字，選 Zoom to fit，整個畫布會縮回畫面中央。範例和你現在的檔案不一樣的地方，都是接下來要做的，現在不一樣是正常的。</p>
+    <p><b>對應講義</b>：看範例／打開第十一章範例</p>
+    <p><b>接下一張</b>：試著不看講義，用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-R0#b63 CH11-R0#b64 CH11-R0#b65 CH11-R0#b66">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">試著不看講義，用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>第十章的原型每一下都是一閃就換了。少了轉場，用的人會遇到什麼？</li><li>成品展示裡，點卡片進詳情，和按「登入」進清單，換法有什麼不一樣？為什麼？</li><li>按返回時，詳情往哪裡退出去？為什麼不用另外設？</li><li>Smart Animate 靠哪兩件事認出兩張畫面裡的同一個圖層？</li><li>四種情況裡，哪一種用 Smart Animate？它和另外三種換法有什麼不一樣？</li></ol><p class="next">第 1 節替第十章接好的連線選換法：先看清單進詳情、再退回來這一組，再請你自己判斷剩下的。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 1 節替第十章接好的連線選換法：先看清單進詳情、再退回來這一組，再請你自己判斷剩下的。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：替每一條連線選換法。</p>
+  </aside>
+</section>
+
+<!-- ===== CH11-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH11-L1#b01 CH11-L1#b02 CH11-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十一章｜第 1 節</div>
+    <h1 class="h-hero">替每一條連線選換法</h1>
+    <p class="lead">開場在成品展示裡看了三種換法。這一節回到你自己的檔，替第十章接好的連線，一條一條選畫面怎麼換。先示範三條：點卡片進詳情、按「登入」進清單、在填好的新增任務按「取消」回清單。剩下的，請你看它是哪一種情況，自己選。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場在成品展示裡看了三種換法。這一節回到你自己的檔，替第十章接好的連線，一條一條選畫面怎麼換。先示範三條：點卡片進詳情、按「登入」進清單、在填好的新增任務按「取消」回清單。剩下的，請你看它是哪一種情況，自己選。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 1 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b04">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">學完第 1 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>看出一條連線是往裡走、退回來，還是換到另一個地方，選出對應的換法</li><li>知道 Back 會自己反過來播，用 Navigate to 退回的要自己設方向</li><li>說得出為什麼整個檔都用同一組快慢。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會。</p>
+    <p><b>接下一張</b>：第十章留下的那一格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b05 CH11-L1#b06 CH11-L1#b07">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">第十章留下的那一格</h2>
+    <div class="body"><ul class="pts big"><li>第十章第 1 節接第一條連線的時候，小視窗多了一行 Animation（動畫），寫著 Instant。那時說先不改，換畫面的動畫第十一章再教。這一節改的就是這一格。</li><li>Animation 決定畫面怎麼換過去。Instant 是一下子換過去，沒有動畫。第十章接的每一條，現在都是 Instant。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章第 1 節接第一條連線的時候，小視窗多了一行 Animation（動畫），寫著 Instant。Animation 決定畫面怎麼換過去。</p>
+    <p><b>對應講義</b>：第十章留下的那一格</p>
+    <p><b>接下一張</b>：先看是哪一種情況，再選換法。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b08 CH11-L1#b09 CH11-L1#b10 CH11-L1#b11 CH11-L1#b12">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">先看是哪一種情況，再選換法</h2>
+    <div class="body"><ul class="pts"><li>開場把畫面換過去分成四種情況。第四種「同一張畫面，只有一部分變了」留到第 2 節，這一節處理前三種。</li><li>退回剛剛那一張，在你的檔裡有兩種接法：第十章第 2 節的 Back，和第 3 節指定回清單的 Navigate to。兩種要做的事不一樣，表上分成兩列。</li></ul><table class="tb small"><tr><th>情況</th><th>這一節示範的例子</th><th>Animation 選什麼</th></tr><tr><td>往裡走一層</td><td>點第一張卡 → 詳情</td><td>Move in，方向 ←</td></tr><tr><td>換到另一個地方</td><td>按「登入」→ 清單</td><td>Dissolve</td></tr><tr><td>退回剛剛那一張（用 Back 接的）</td><td>詳情的返回</td><td>不用設</td></tr><tr><td>退回剛剛那一張（用 Navigate to 接的）</td><td>填好的新增任務按「取消」</td><td>Move out，方向改成 →</td></tr></table><p class="body-zh">下面一種一種說為什麼。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場把畫面換過去分成四種情況。退回剛剛那一張，在你的檔裡有兩種接法：第十章第 2 節的 Back，和第 3 節指定回清單的 Navigate to。下面一種一種說為什麼。</p>
+    <p><b>對應講義</b>：先看是哪一種情況，再選換法</p>
+    <p><b>接下一張</b>：Animation 清單：看字點。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b13 CH11-L1#b14 CH11-L1#b15 CH11-L1#b16 CH11-L1#b17">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">Animation 清單：看字點</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Animation 那一格，會打開一個清單，分成兩段。上面一段是 Instant、Dissolve、Smart animate，下面一段是有方向的 Move in、Move out、Push、Slide in、Slide out。</li><li>這一節用到 Instant、Dissolve、Move in、Move out 四個。Smart animate 就是開場說的 Smart Animate，第 2 節再用。Push、Slide in、Slide out 也是有方向的換法，這門課用不到。</li><li>清單打開時，Figma 會把目前選的那一項放在滑鼠旁邊。目前的值不一樣，各項的位置也跟著不一樣。選的時候看字點，不要記位置。</li></ul></div><figure class="shot"><img src="assets/ch11/L1-02-Animation清單.png" alt="Interaction 小視窗裡打開的 Animation 清單，標 ①：上面一段打勾的 Instant、Dissolve、Smart animate；下面一段 Move in、Move out、Push、Slide in、Slide out，其中 Move in 標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：點 Animation 那一格，會打開一個清單，分成兩段。這一節用到 Instant、Dissolve、Move in、Move out 四個。清單打開時，Figma 會把目前選的那一項放在滑鼠旁邊。</p>
+    <p><b>對應講義</b>：Animation 清單：看字點</p>
+    <p><b>接下一張</b>：往裡走一層：Move in，從右邊推進來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b18 CH11-L1#b19 CH11-L1#b20 CH11-L1#b21">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">往裡走一層：Move in，從右邊推進來</h2>
+    <div class="body"><ul class="pts big"><li>Move in 的意思是移進來：新的一張從旁邊移進來，蓋在原本那一張上面。選了它，小視窗下面多出 Direction（方向）四個箭頭。</li><li>箭頭指的是新的那一張往哪邊移。← 是往左移，也就是從右邊推進來，和手機「設定」點進下一頁一樣。Figma 選 Move in 的時候，預設就是 ←，不用改。</li><li>方向上面還有一格 Animate matching layers，這門課用不到，保持不勾。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Move in 的意思是移進來：新的一張從旁邊移進來，蓋在原本那一張上面。箭頭指的是新的那一張往哪邊移。方向上面還有一格 Animate matching layers，這門課用不到，保持不勾。</p>
+    <p><b>對應講義</b>：往裡走一層：Move in，從右邊推進來</p>
+    <p><b>接下一張</b>：換到另一個地方：Dissolve，淡入淡出。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b22 CH11-L1#b23">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">換到另一個地方：Dissolve，淡入淡出</h2>
+    <div class="body"><ul class="pts big"><li>登入完到清單，兩張是不同的地方，清單不在登入畫面的裡面。開場說過，這種時候用不分方向的淡入淡出，也就是 Dissolve。淡入淡出沒有方向，Dissolve 也就沒有 Direction 那一格。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：登入完到清單，兩張是不同的地方，清單不在登入畫面的裡面。</p>
+    <p><b>對應講義</b>：換到另一個地方：Dissolve，淡入淡出</p>
+    <p><b>接下一張</b>：退回剛剛那一張：Back 自己會反過來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b24 CH11-L1#b25 CH11-L1#b26 CH11-L1#b27">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">退回剛剛那一張：Back 自己會反過來</h2>
+    <div class="body"><ul class="pts big"><li>第十章接的返回，有一部分用 Back。Back 的小視窗沒有 Animation 那一格，因為它會把進來時的換法反過來播。</li><li>從清單用 Move in 從右邊推進詳情，按返回，詳情就往右退出去，露出清單。進來用 Dissolve，返回也是淡入淡出。Back 不用設，進來那一條設好，返回就跟著對了。</li><li>反過來說，進來那一條如果還是 Instant，返回也會一閃就換。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章接的返回，有一部分用 Back。從清單用 Move in 從右邊推進詳情，按返回，詳情就往右退出去，露出清單。反過來說，進來那一條如果還是 Instant，返回也會一閃就換。</p>
+    <p><b>對應講義</b>：退回剛剛那一張：Back 自己會反過來</p>
+    <p><b>接下一張</b>：退回剛剛那一張：Navigate to 要自己設成退出去。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b28 CH11-L1#b29 CH11-L1#b30 CH11-L1#b31 CH11-L1#b32 CH11-L1#b33">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">退回剛剛那一張：Navigate to 要自己設成退出去</h2>
+    <div class="body"><ul class="pts"><li>第十章第 3 節，填好的那張新增任務，「取消」沒有用 Back。它用 Navigate to，直接指定回 Screen / Tasks。</li><li>Navigate to 只照你選的換法，換到你指定的那一張，不會反過來播。如果選 Move in，清單會從右邊推進來，看起來像是又往裡走了一層。</li><li>退回清單要選 Move out，意思是移出去。現在這一張往旁邊移走，露出下面要去的那一張。</li><li>Move out 的方向，預設也是 ←。現在這一張會往左退出去，和 Back 退的方向相反，看起來不像退回來。</li><li>選了 Move out，要把方向改成 →。改完，新增任務按「取消」，就和詳情按返回一樣，往右退出去，露出清單。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章第 3 節，填好的那張新增任務，「取消」沒有用 Back。Navigate to 只照你選的換法，換到你指定的那一張，不會反過來播。退回清單要選 Move out，意思是移出去。Move out 的方向，預設也是 ←。選了 Move out，要把方向改成 →。</p>
+    <p><b>對應講義</b>：退回剛剛那一張：Navigate to 要自己設成退出去</p>
+    <p><b>接下一張</b>：維持 Instant 的兩類。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b34 CH11-L1#b35 CH11-L1#b36">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">維持 Instant 的兩類</h2>
+    <div class="body"><ul class="pts big"><li>出錯的那幾條維持 Instant：登入填錯 → 錯誤、新增任務沒填標題 → 錯誤，和錯誤那張點格子回來。這幾條也是同一張畫面變了一部分，多了或少了紅框和紅字，照說算第四種。可是錯誤要讓人立刻看到，不能慢慢變出來：畫面一換，紅字就在那裡，用的人馬上知道要改哪裡。</li><li>第十章第 4 節設的滑過、按下也維持 Instant。它們的小視窗也有 Animation 那一格，不用改。手一碰，按鈕就要立刻變，回饋才跟得上手。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：出錯的那幾條維持 Instant：登入填錯 → 錯誤、新增任務沒填標題 → 錯誤，和錯誤那張點格子回來。第十章第 4 節設的滑過、按下也維持 Instant。</p>
+    <p><b>對應講義</b>：維持 Instant 的兩類</p>
+    <p><b>接下一張</b>：快慢：整個檔都用預設。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b37 CH11-L1#b38 CH11-L1#b39 CH11-L1#b40">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">快慢：整個檔都用預設</h2>
+    <div class="body"><ul class="pts big"><li>選了 Move in、Move out 或 Dissolve，下面還有兩格：Duration 和 Easing。</li><li>Duration 是這一下要多久，預設 300ms，也就是 0.3 秒。</li><li>Easing 是這一下怎麼變速，中文常叫做緩動。預設是 Ease out：一開始快，快到的時候慢下來，像把抽屜推回去，出手很快，關上前放慢。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：選了 Move in、Move out 或 Dissolve，下面還有兩格：Duration 和 Easing。Duration 是這一下要多久，預設 300ms，也就是 0.3 秒。Easing 是這一下怎麼變速，中文常叫做緩動。</p>
+    <p><b>對應講義</b>：快慢：整個檔都用預設</p>
+    <p><b>接下一張</b>：UX 常識：轉場要多久、怎麼變速。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b41">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">UX 常識：轉場要多久、怎麼變速</h2>
+    <div class="body"><ul class="pts"><li>開場提過的 Nielsen Norman Group，另有一篇文章專門談動畫要做多長、怎麼動。</li><li>它建議多數介面動畫在 100 到 400 毫秒之間，像對話框移進畫面這種比較大的變化，大約 200 到 300 毫秒。太快看不清楚；太慢會像在等，用的人會覺得被拖住。拿不準時，選不會讓人覺得突兀的最短時間。</li><li>變速最常用的是 ease-out，特別是東西進到畫面裡的時候。一開始就動，讓人覺得反應很快；最後放慢，眼睛跟得到它停在哪裡。</li><li>離開畫面的東西，文章說也可以用一開始慢的 ease-in。不過開頭太慢，會讓人覺得按了沒反應。</li></ul><p class="cap">出處：Page Laubheimer，〈Executing UX Animations: Duration and Motion Characteristics〉，Nielsen Norman Group，2020，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場提過的 Nielsen Norman Group，另有一篇文章專門談動畫要做多長、怎麼動。它建議多數介面動畫在 100 到 400 毫秒之間，像對話框移進畫面這種比較大的變化，大約 200 到 300 毫秒。變速最常用的是 ease-out，特別是東西進到畫面裡的時候。離開畫面的東西，文章說也可以用一開始慢的 ease-in。</p>
+    <p><b>對應講義</b>：UX 常識：轉場要多久、怎麼變速（重點框）。</p>
+    <p><b>接下一張</b>：Figma 的預設 300ms、Ease。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b42 CH11-L1#b43">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">Figma 的預設 300ms、Ease</h2>
+    <div class="body"><ul class="pts big"><li>Figma 的預設 300ms、Ease out，在這個範圍裡。這門課每一條都用預設，不去改它。退回用的 Move out 也一樣用 Ease out，進來、退回同一個節奏。</li><li>Figma 每次選新的換法，都會帶出這一組預設，不會沿用你上一條改過的值。只要不動它，整個檔的快慢就一致。看的人每換一次畫面，節奏都一樣，不會有哪一下特別慢、讓人以為卡住了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Figma 的預設 300ms、Ease out，在這個範圍裡。Figma 每次選新的換法，都會帶出這一組預設，不會沿用你上一條改過的值。</p>
+    <p><b>對應講義</b>：Figma 的預設 300ms、Ease</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b44 CH11-L1#b45 CH11-L1#b46 CH11-L1#b47">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>換法選錯了</b>：選起那個按鈕或卡片，點 Interactions 底下那一列，在 Animation 重選。方向選錯，點對的那個箭頭。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。例如把 Instant 改成 Move out、再點 →，按一下，方向回到 ←；再按一下，回到 Instant。退的時候，選取也會跳回上一個選的圖層，小視窗跟著顯示那一條。看清楚是哪一條，退到對的那一步就停。</li><li><b>Duration 或 Easing 改到了</b>：Easing 那一格選回 Ease out，Duration 那一格打 300，按 Return（Windows 是 Enter）。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：換法選錯了 ：選起那個按鈕或卡片，點 Interactions 底下那一列，在 Animation 重選。改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：選起第一張卡，打開它的連線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b48 CH11-L1#b49">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選起第一張卡，打開它的連線</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在畫布上找到 Screen / Tasks。</li><li>照第十章第 2 節的選法，選起第一張卡。看 Layers，選起的要是 Card / Task，在 Tasks / Task list 底下的第一個。</li><li>右側切到 Prototype 分頁，點 Interactions 底下那一列 Click → Screen / …。</li></ul><p class="see">做完會看到：Interaction 小視窗打開，Trigger 是 On click，Action 是 Navigate to，Destination 是 Screen / Detail，Animation 是 Instant。</p></div><figure class="shot"><img src="assets/ch11/L1-01-選起卡片看連線.png" alt="左側 Layers 裡選起的 Card / Task，在 Tasks / Task list 底下的第一個，標 ①；右側 Prototype 分頁 Interactions 底下那一列 Click → Screen / …，標 ②。畫布上第一張卡被選起，右邊拉出一條藍線" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interaction 小視窗打開，Trigger 是 On click，Action 是 Navigate to，Destination 是 Screen / Detail，Animation 是 Instant。</p>
+    <p><b>對應講義</b>：動手第 1 步：選起第一張卡，打開它的連線</p>
+    <p><b>接下一張</b>：第 2 步：Animation 選 Move in。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b50">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>Animation 選 Move in</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Animation 右邊的 Instant，打開清單。</li><li>在清單下面那一段，看字點 Move in。</li><li>Direction、Easing、Duration 不用改，Animate matching layers 保持不勾。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Animation 是 Move in，Direction 的 ← 反白，Easing 是 Ease out，Duration 是 300ms。</p></div><figure class="shot"><img src="assets/ch11/L1-03-選了MoveIn.png" alt="選了 Move in 之後的 Interaction 小視窗：Animation 是 Move in，標 ①；下面多出沒勾的 Animate matching layers；Direction 四個箭頭，反白的 ←，標 ②；Easing 是 Ease out、Duration 是 300ms，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Animation 是 Move in，Direction 的 ← 反白，Easing 是 Ease out，Duration 是 300ms。</p>
+    <p><b>對應講義</b>：動手第 2 步：Animation 選 Move in</p>
+    <p><b>接下一張</b>：第 3 步：播放：點卡片進去，再返回。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b51">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>播放：點卡片進去，再返回</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>點「登入」，到待處理清單。</li><li>點第一張卡，看詳情怎麼出現。</li><li>點畫面裡「任務詳情」左邊的〈，看詳情怎麼離開。</li><li>看完，點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：點卡片，詳情從右邊推進來；按〈，詳情往右退出去，露出清單。返回你沒有設，它照進來的路反過來播。每一下只有 0.3 秒，看不清楚就多點幾次。</p>
+    <p><b>對應講義</b>：動手第 3 步：播放：點卡片進去，再返回</p>
+    <p><b>接下一張</b>：第 3 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide img-sm compact light" data-source="CH11-L1#b51">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>播放：點卡片進去，再返回</h2>
+    <div class="body"><p class="see">做完會看到：點卡片，詳情從右邊推進來；按〈，詳情往右退出去，露出清單。返回你沒有設，它照進來的路反過來播。每一下只有 0.3 秒，看不清楚就多點幾次。</p><p class="cap">這是開場那張成品展示的圖。你現在的檔，點卡片和按〈會和 ②、③ 一樣；按「登入」還沒設，所以還是一閃就換。</p><figure class="shot wide"><img src="assets/ch11/R0-1-三種換法.png" alt="開場那張圖：成品展示的原型，三張換到一半的手機畫面並排。① 登入 → 待處理：兩張疊在一起，一張淡出、一張淡入。② 點卡片 → 詳情：詳情從右邊推進來蓋在清單上，紅色箭頭指向左。③ 按〈 返回：詳情往右退出去，露出下面的清單，紅色箭頭指向右" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 3 步：播放：點卡片進去，再返回的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 4 步：「登入」選 Dissolve。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b52">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>「登入」選 Dissolve</h2>
+    <div class="body"><ul class="pts"><li>在畫布上找到 Screen / Login，名字後面沒有「·」的那一張。</li><li>照第十章第 1 節的選法，選起「登入」按鈕。看 Layers，選起的要是 Button / 登入，在 Screen / Login、Sheet、Form、Actions 底下。</li><li>Interactions 底下有好幾列，點最上面那一列 Click → Screen / T…。</li><li>Animation 選 Dissolve。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Animation 是 Dissolve，下面沒有 Direction，只有 Easing 是 Ease out、Duration 是 300ms。</p>
+    <p><b>對應講義</b>：動手第 4 步：「登入」選 Dissolve</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH11-L1#b52">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>「登入」選 Dissolve</h2>
+    <div class="body"><p class="see">做完會看到：Animation 是 Dissolve，下面沒有 Direction，只有 Easing 是 Ease out、Duration 是 300ms。</p><p class="cap">③ 是第十章第 4 節設的按下和滑過，不要點。</p><figure class="shot wide"><img src="assets/ch11/L1-04-登入選Dissolve.png" alt="左側 Layers 裡選起的 Button / 登入，在 Screen / Login、Sheet、Form、Actions 底下，標 ①；右側 Interactions 底下最上面那一列 Click → Screen / T…，標 ②；它下面 Variant interactions 的 Press 和 Hover 兩列，標 ③；Interaction 小視窗 Animation 是 Dissolve，標 ④，下面只有 Easing 和 Duration，沒有 Direction" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：「登入」選 Dissolve的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 5 步：填好的新增任務：「取消」選 Move out。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b53">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>填好的新增任務：「取消」選 Move out</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在畫布上找到 Screen / New Task，名字後面沒有「·」的那一張。</li><li>按住 Cmd（Windows 是 Ctrl）點「取消」，點在字旁邊的空白處。看 Layers，選起的要是 Button / 取消。</li><li>點 Interactions 底下最上面那一列 Click → Screen / T…。</li><li>Animation 選 Move out。</li></ul><p class="see">做完會看到：Animation 是 Move out，Direction 的 ← 反白。這是預設，下一步要改。</p></div><figure class="shot"><img src="assets/ch11/L1-05-取消MoveOut預設往左.png" alt="左側 Layers 裡選起的 Button / 取消，標 ①；Interaction 小視窗 Destination 是 Screen / Tasks，Animation 是 Move out，標 ②；Direction 四個箭頭裡反白的是 ←，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Animation 是 Move out，Direction 的 ← 反白。這是預設，下一步要改。</p>
+    <p><b>對應講義</b>：動手第 5 步：填好的新增任務：「取消」選 Move out</p>
+    <p><b>接下一張</b>：第 6 步：方向改成 →。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>方向改成 →</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Direction 點 →。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Direction 的 → 反白，Easing 和 Duration 沒變。</p></div><figure class="shot"><img src="assets/ch11/L1-06-方向改成往右.png" alt="同一個小視窗，Direction 四個箭頭裡反白的改成 →，標 ①；Easing 還是 Ease out，Duration 還是 300ms" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Direction 的 → 反白，Easing 和 Duration 沒變。</p>
+    <p><b>對應講義</b>：動手第 6 步：方向改成 →</p>
+    <p><b>接下一張</b>：第 7 步：剩下的連線，自己判斷。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b55">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>剩下的連線，自己判斷</h2>
+    <div class="body"><p class="body-zh">下面是第十章接的、還沒有換法的連線。每一條先想：它是往裡走、退回來，還是換到另一個地方？再照前面那張表選。</p><table class="tb small"><tr><th>在哪一張</th><th>選起什麼（Layers 裡的名字）</th><th>去哪一張</th></tr><tr><td>Screen / Tasks</td><td>第二張卡：第二個 Card / Task，在 Tasks / Task list 底下</td><td>Screen / Detail · 第二件</td></tr><tr><td>Screen / Tasks</td><td>＋：FAB，在 Screen / Tasks 底下</td><td>Screen / New Task · 空白</td></tr><tr><td>Screen / Tasks</td><td>「已完成」標籤：Chip，在 Tasks / Pending、Filter chips 底下</td><td>Screen / Tasks · 已完成</td></tr><tr><td>Screen / Tasks · 已完成</td><td>「待處理」標籤：Chip，在 Tasks / Pending、Filter chips 底下</td><td>Screen / Tasks</td></tr><tr><td>Screen / Tasks · 已完成</td><td>＋：FAB，在 Screen / Tasks · 已完成 底下</td><td>Screen / New Task · 空白</td></tr><tr><td>Screen / Tasks · 沒有任務</td><td>「新增任務」：Button，在 Tasks / Empty 底下</td><td>Screen / New Task · 空白</td></tr><tr><td>Screen / New Task</td><td>〈：Icon / back</td><td>Screen / Tasks</td></tr><tr><td>Screen / New Task</td><td>「建立任務」：Button / 建立任務</td><td>Screen / Tasks</td></tr><tr><td>Screen / New Task · 錯誤</td><td>〈：Icon / back</td><td>Screen / Tasks</td></tr><tr><td>Screen / New Task · 錯誤</td><td>「取消」：Button / 取消</td><td>Screen / Tasks</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：下面是第十章接的、還沒有換法的連線。每一條先想：它是往裡走、退回來，還是換到另一個地方？再照前面那張表選。 做完會看到：表上每一條，Animation 都不是 Instant 了。</p>
+    <p><b>對應講義</b>：動手第 7 步：剩下的連線，自己判斷（1／2）</p>
+    <p><b>接下一張</b>：第 7 步：剩下的連線，自己判斷（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b55">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>剩下的連線，自己判斷</h2>
+    <div class="body"><ul class="pts"><li>照表上的順序，選起第一列的圖層。選法和第十章接它時一樣；選不到，就在 Layers 展開那張畫面，照表上的名字點。</li><li>點 Interactions 底下 Click 開頭的那一列。</li><li>Animation 選你判斷的換法。</li><li>如果選了 Move in 或 Move out，照前面那張表，點對的方向箭頭。</li><li>點 ✕ 關掉，換下一列。</li></ul><p class="body-zh">出錯那幾條、接 Back 的返回、滑過和按下，不用動。</p><p class="see">做完會看到：表上每一條，Animation 都不是 Instant 了。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：表上每一條，Animation 都不是 Instant 了。</p>
+    <p><b>對應講義</b>：動手第 7 步：剩下的連線，自己判斷（2／2）</p>
+    <p><b>接下一張</b>：第 8 步：播放：「取消」和返回，比一比。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH11-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>播放：「取消」和返回，比一比</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布的空白處，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>點「登入」，看清單怎麼出現。</li><li>點第一張卡，再點畫面裡「任務詳情」左邊的〈，看詳情怎麼離開。</li><li>點 ＋，點「建立任務」到錯誤那張，再點紅框的標題格，到填好的那張。</li><li>點「取消」，看新增任務怎麼離開。</li><li>看完，點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：登入後，清單淡入。</p><p class="see">詳情按〈，和新增任務按「取消」，都往右退出去，露出清單。一條是 Back，一條是 Navigate to，用的人看不出差別。</p><p class="see">按「建立任務」到錯誤那張、點標題格回來，還是一下子就換。</p></div><figure class="shot"><img src="assets/ch11/L1-07-取消往右退出去.png" alt="換到一半的播放畫面：填好的新增任務按「取消」（Move out →），新增任務往右退出去，左邊露出待處理清單，紅色箭頭指向右" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：登入後，清單淡入。詳情按〈，和新增任務按「取消」，都往右退出去，露出清單。一條是 Back，一條是 Navigate to，用的人看不出差別。按「建立任務」到錯誤那張、點標題格回來，還是一下子就換。</p>
+    <p><b>對應講義</b>：動手第 8 步：播放：「取消」和返回，比一比</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b57 CH11-L1#b58">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>第 7 步表上的每一條，和第一張卡、「登入」、填好那張的「取消」，Animation 都不是 Instant。</li><li>每一條 Move out，方向都是 →。</li><li>每一條的 Easing 是 Ease out，Duration 是 300ms。</li><li>出錯那幾條、按鈕的滑過和按下，Animation 還是 Instant。</li><li>從登入播起：點卡片，詳情從右邊推進來；按〈，往右退出去。填好那張按「取消」，看起來和按 Back 一樣。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：第 7 步表上的每一條，和第一張卡、「登入」、填好那張的「取消」，Animation 都不是 Instant；每一條 Move out，方向都是 →；每一條的 Easing 是 Ease out，Duration 是 300ms……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：對照講義的判斷。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">對照講義的判斷</h2>
+    <div class="body"><p class="body-zh">下面是講義的判斷。你的選法不一樣也可以，只要說得出那一條是哪一種情況。用 Move out 的，方向一定要是 →。</p><table class="tb small"><tr><th>連線</th><th>情況</th><th>換法</th></tr><tr><td>第二張卡 → 第二件的詳情</td><td>往裡走一層，和第一張卡一樣</td><td>Move in ←</td></tr><tr><td>兩張清單上的 ＋、沒有任務的「新增任務」→ 新增任務</td><td>往裡走一層：表單是從清單打開的</td><td>Move in ←</td></tr><tr><td>「已完成」標籤、「待處理」標籤</td><td>換到另一個地方：上面不動，下面整串換成另一串任務，前後兩串沒有關係。上面一樣的地方，淡入淡出時看起來不會動</td><td>Dissolve</td></tr><tr><td>填好那張的〈、錯誤那張的〈和「取消」→ 清單</td><td>退回剛剛那一張，用 Navigate to 接的，和示範的「取消」一樣</td><td>Move out →</td></tr><tr><td>填好那張的「建立任務」→ 清單</td><td>送出之後表單關掉、回到清單，也是離開這個表單</td><td>Move out →</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：下面是講義的判斷。你的選法不一樣也可以，只要說得出那一條是哪一種情況。用 Move out 的，方向一定要是 →。</p>
+    <p><b>對應講義</b>：做完之後／對照講義的判斷（折疊區塊）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b60 CH11-L1#b61 CH11-L1#b62 CH11-L1#b63 CH11-L1#b64">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按〈返回，還是一閃就換</td><td>進來的那一條還是 Instant。Back 照進來的換法反過來播，進來沒設，返回也沒有。去設進來的那一條。</td></tr><tr><td>按「取消」，新增任務往左退出去</td><td>Move out 的方向還是預設的 ←。選起那個按鈕，點 Interactions 底下那一列，在 Direction 點 →。</td></tr><tr><td>在 Animation 清單點下去，選到的不是想要的</td><td>清單會把目前選的那一項放在滑鼠旁邊，目前的值不一樣，位置也跟著不一樣。再打開清單一次，看字點。</td></tr><tr><td>選起按鈕，Interactions 底下有好幾列</td><td>Click 開頭的那一列，是你接的換畫面。Variant interactions 底下的 Press、Hover，是第十章第 4 節設的按下和滑過，不用動。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按〈返回，還是一閃就換；按「取消」，新增任務往左退出去；在 Animation 清單點下去，選到的不是想要的；選起按鈕，Interactions 底下有好幾列。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b65">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L1#b66 CH11-L1#b67 CH11-L1#b68">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>點卡片進詳情，和按「登入」進清單，選的換法為什麼不一樣？</li><li>詳情的返回用 Back，為什麼不用設換法？</li><li>填好的新增任務按「取消」，為什麼選 Move out，還要把方向改成 →？</li><li>出錯那幾條、按鈕的滑過和按下，為什麼維持 Instant？</li><li>為什麼每一條都用預設的 300ms、Ease out，不去改它？</li></ol><p class="next">到了第 2 節，處理第四種情況：同一張畫面，只有一部分變了。用 Smart Animate 讓清單上的一張卡，原地從待處理變成已完成。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：到了第 2 節，處理第四種情況：同一張畫面，只有一部分變了。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：讓那張卡原地變成已完成。</p>
+  </aside>
+</section>
+
+<!-- ===== CH11-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH11-L2#b01 CH11-L2#b02 CH11-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十一章｜第 2 節</div>
+    <h1 class="h-hero">讓那張卡原地變成已完成</h1>
+    <p class="lead">第 1 節替第十章的連線選了換法，處理了前三種情況。這一節做第四種：同一張畫面，只有一部分變了。主管把一件工作標記為完成、回到清單時，那張任務卡不換位置，在原地從待處理變成已完成。這一下用 Smart Animate 做。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 1 節替第十章的連線選了換法，處理了前三種情況。這一節做第四種：同一張畫面，只有一部分變了。主管把一件工作標記為完成、回到清單時，那張任務卡不換位置，在原地從待處理變成已完成。這一下用 Smart Animate 做。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 2 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b04">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">學完第 2 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出 Smart Animate 怎麼在前後兩張畫面裡，找到同一張卡</li><li>用一張過渡畫面和 After delay，讓畫面不用點，等一下就自己換過去</li><li>替還點不到的一段路加一個起點，單獨播放它。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會。</p>
+    <p><b>接下一張</b>：第七章、第八章說過的「之後」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b05 CH11-L2#b06 CH11-L2#b07 CH11-L2#b08">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">第七章、第八章說過的「之後」</h2>
+    <div class="body"><p class="body-zh">第七章第 1 節做已完成的卡片的時候，標籤和勾選框是在卡片裡切換版本，圖層的名字不變。第八章第 1 節做完成後那張清單，完成的卡也留在原位，名字沒改。那時說過：</p><div class="callout q">「之後做原型時，Figma 靠同一個名字，認出這是同一張卡。」<br><span class="cap">第八章第 1 節</span></div><p class="body-zh">這一節就是那個「之後」。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第七章第 1 節做已完成的卡片的時候，標籤和勾選框是在卡片裡切換版本，圖層的名字不變。「之後做原型時，Figma 靠同一個名字，認出這是同一張卡。」這一節就是那個「之後」。</p>
+    <p><b>對應講義</b>：第七章、第八章說過的「之後」</p>
+    <p><b>接下一張</b>：Smart Animate 怎麼找到同一張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b09 CH11-L2#b10 CH11-L2#b11 CH11-L2#b12 CH11-L2#b13 CH11-L2#b14">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">Smart Animate 怎麼找到同一張卡</h2>
+    <div class="body"><ul class="pts"><li>開場說過，Smart Animate 拿前後兩張畫面來比。兩張都有的圖層，名字一樣、放在同一層裡面，它就當成同一個，從前面的樣子慢慢變成後面的樣子。</li><li>你的待處理清單 Screen / Tasks，和第八章做的 Screen / Tasks · 完成後，就是這樣的一對。兩張裡的第一張卡，名字和放的那一層都一樣：</li></ul><div class="formula">Screen / Tasks → Tasks / Task list → 第一個 Card / Task<br>Screen / Tasks · 完成後 → Tasks / Task list → 第一個 Card / Task</div><ul class="pts"><li>這張卡的位置也沒變，換的時候就不會移動。卡片上變的，只有標籤和勾選框。</li><li>只在一張裡有的圖層，Smart Animate 找不到可以對的，就讓它在原地淡入或淡出。完成後那張多了 Toast，少了浮動按鈕。換的時候，Toast 慢慢出現，浮動按鈕慢慢消失。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，Smart Animate 拿前後兩張畫面來比。你的待處理清單 Screen / Tasks，和第八章做的 Screen / Tasks · 完成後，就是這樣的一對。這張卡的位置也沒變，換的時候就不會移動。只在一張裡有的圖層，Smart Animate 找不到可以對的，就讓它在原地淡入或淡出。</p>
+    <p><b>對應講義</b>：Smart Animate 怎麼找到同一張卡（1／3）</p>
+    <p><b>接下一張</b>：Smart Animate 怎麼找到同一張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b15 CH11-L2#b16">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">Smart Animate 怎麼找到同一張卡</h2>
+    <div class="body"><table class="tb small"><tr><th>看哪裡</th><th>換的那一下</th></tr><tr><td>第一張卡</td><td>不移動。標籤從「逾期 1 天」換成「已完成」，勾選框打勾</td></tr><tr><td>上面的進度條</td><td>拉長一段</td></tr><tr><td>上面的數字</td><td>5 換成 6，已逾期 1 換成 0</td></tr><tr><td>篩選標籤的數字</td><td>待處理、逾期、已完成的數字跟著換</td></tr><tr><td>Toast</td><td>在下方淡入</td></tr><tr><td>浮動按鈕</td><td>淡出</td></tr></table><p class="body-zh">表上的數字是講義的例子，你的檔照你自己的數字。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：表上的數字是講義的例子，你的檔照你自己的數字。</p>
+    <p><b>對應講義</b>：Smart Animate 怎麼找到同一張卡（2／3）</p>
+    <p><b>接下一張</b>：Smart Animate 怎麼找到同一張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b17 CH11-L2#b18 CH11-L2#b19 CH11-L2#b20">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">Smart Animate 怎麼找到同一張卡</h2>
+    <div class="body split img-r"><div><p class="body-zh">上面的大數字不會從 5 慢慢數到 6。舊的淡出、新的淡入，疊在同一個位置上換過去。為什麼會這樣換，第 3 節會看到。這一節先看那張卡，它從頭到尾待在原地。</p><p class="cap">換的那一下只有 0.3 秒。這三張是把它放慢拍下的。</p><p class="body-zh">換完之後，Toast 會一直留在畫面上。真的 App 會在幾秒後把它收起來；原型裡，完成後那張沒有接下一步，Toast 就不會自己收。</p></div><figure class="shot"><img src="assets/ch11/L2-09-卡片原地變成已完成.png" alt="播放時，把換畫面的那一下放慢拍下的三張，都是清單的上半。① 換之前：5 / 8 件已完成，第一張卡標籤是紅色的逾期 1 天，勾選框空著，右下角有浮動按鈕。② 換到一半：數字已經是 6，第一張卡的標籤，逾期 1 天和已完成疊在一起，勾選框正在打勾；下方 Toast 淡淡出現，浮動按鈕變淡。③ 換完：6 / 8 件已完成，第一張卡標籤是綠色的已完成，勾選框打勾，下方是 Toast「已標記為完成，已通知小安」，浮動按鈕不見了。三張裡，第一張卡的位置都一樣" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上面的大數字不會從 5 慢慢數到 6。換完之後，Toast 會一直留在畫面上。</p>
+    <p><b>對應講義</b>：Smart Animate 怎麼找到同一張卡（3／3）</p>
+    <p><b>接下一張</b>：前面那一張：過渡畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b21 CH11-L2#b22 CH11-L2#b23 CH11-L2#b24 CH11-L2#b25 CH11-L2#b26 CH11-L2#b27">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">前面那一張：過渡畫面</h2>
+    <div class="body"><ul class="pts"><li>Smart Animate 要有「前」和「後」兩張。後面那張，第八章已經做好了，就是 Screen / Tasks · 完成後。</li><li>照流程圖，前面那張是在確認對話框按下「確認」的那一刻。可是「確認」這一條要到第十二章才接。現在從登入一路點，走不到完成的那一刻。</li><li>這一節先複製一張待處理清單，當作完成前的樣子，叫做 Screen / Tasks · 完成前。</li><li>它只出現一下，就換成完成後。這種只出現一下的畫面，叫做過渡畫面。</li><li>第十二章接好確認對話框之後，「確認」就接到這一張。</li><li>不能直接用 Screen / Tasks 當前面那一張。Screen / Tasks 是登入後一定會到的清單，在它上面設了自己換過去，每次登入，清單都會自己變成完成後。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Smart Animate 要有「前」和「後」兩張。照流程圖，前面那張是在確認對話框按下「確認」的那一刻。這一節先複製一張待處理清單，當作完成前的樣子，叫做 Screen / Tasks · 完成前。它只出現一下，就換成完成後。第十二章接好確認對話框之後，「確認」就接到這一張。</p>
+    <p><b>對應講義</b>：前面那一張：過渡畫面</p>
+    <p><b>接下一張</b>：After delay：不用點，等一下就換。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b28 CH11-L2#b29 CH11-L2#b30 CH11-L2#b31 CH11-L2#b32 CH11-L2#b33">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">After delay：不用點，等一下就換</h2>
+    <div class="body"><ul class="pts"><li>到目前為止，每一條連線都要點了才換。過渡畫面沒有人會去點，要讓它自己換。</li><li>Trigger（觸發方式）的清單裡，有一個 After delay，意思是等一段時間之後。畫面出現後，過了設定的時間，就自己換到下一張。</li><li>要注意的是，這條連線要設在整張完成前上。選的是畫面本身，不是畫面裡的按鈕或卡片。</li><li>等多久，寫在 Delay 那一格，預設是 800ms，也就是 0.8 秒。這一節不改它。0.8 秒夠看的人先看清楚「還沒完成」的清單，再看那張卡變過去。等得太短，還沒看清楚，畫面就換掉了。</li><li>換法選 Smart animate。選了之後，帶出的 Easing、Duration 和第 1 節一樣，是 Ease out、300ms，不用改。它沒有 Direction 那一格，因為整張畫面沒有移動，動的只有變了的地方。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：到目前為止，每一條連線都要點了才換。Trigger（觸發方式）的清單裡，有一個 After delay，意思是等一段時間之後。要注意的是，這條連線要設在整張完成前上。等多久，寫在 Delay 那一格，預設是 800ms，也就是 0.8 秒。換法選 Smart animate。</p>
+    <p><b>對應講義</b>：After delay：不用點，等一下就換</p>
+    <p><b>接下一張</b>：第四個起點：完成任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b34 CH11-L2#b35 CH11-L2#b36">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">第四個起點：完成任務</h2>
+    <div class="body"><ul class="pts big"><li>從登入播起，走不到過渡畫面。第十章第 3 節遇過一樣的情況，那時加了「沒有任務」這個起點。</li><li>這一節照同樣的做法，再加一個起點「完成任務」，直接從過渡畫面開始播。做完，檔裡有四個起點，一個起點走一條路。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從登入播起，走不到過渡畫面。這一節照同樣的做法，再加一個起點「完成任務」，直接從過渡畫面開始播。</p>
+    <p><b>對應講義</b>：第四個起點：完成任務</p>
+    <p><b>接下一張</b>：複本帶過來的連線，這次留著。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b37 CH11-L2#b38 CH11-L2#b39">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">複本帶過來的連線，這次留著</h2>
+    <div class="body"><ul class="pts big"><li>第十章第 5 節複製待處理清單的時候，檢查過複本帶過來的連線。這次複製出來的過渡畫面，也帶著兩張卡、＋、「已完成」標籤這四條連線。</li><li>這四條留著，不用刪。過渡畫面不到一秒就換走，來不及點。就算點到了，去的地方也和待處理清單一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章第 5 節複製待處理清單的時候，檢查過複本帶過來的連線。這四條留著，不用刪。</p>
+    <p><b>對應講義</b>：複本帶過來的連線，這次留著</p>
+    <p><b>接下一張</b>：畫面清單補一行，流程圖不用動。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b40 CH11-L2#b41 CH11-L2#b42">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">畫面清單補一行，流程圖不用動</h2>
+    <div class="body"><ul class="pts big"><li>畫面清單列的，是主線裡的每一張畫面。多了一張，就補一行，「十六張畫面」改成「十七張畫面」。</li><li>流程圖畫的，是使用者怎麼走。完成前是完成那一刻的樣子，走的路沒有變，還是確認之後回到清單。流程圖不加方框，也不加箭頭。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：畫面清單列的，是主線裡的每一張畫面。流程圖畫的，是使用者怎麼走。</p>
+    <p><b>對應講義</b>：畫面清單補一行，流程圖不用動</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b43 CH11-L2#b44 CH11-L2#b45 CH11-L2#b46 CH11-L2#b47">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>Trigger、Destination 或 Animation 選錯了</b>：選起 Screen / Tasks · 完成前，點 Interactions 底下那一列，在小視窗裡重選。</li><li><b>連線設到了別張畫面上</b>：選起設錯的那張，滑鼠移到 Interactions 底下 Delay 開頭的那一列，點右邊的 −。再選起 Screen / Tasks · 完成前，重新設。</li><li><b>起點設錯畫面，或多了一個 Flow 1</b>：照第九章第 5 節，選著那張畫面，點 Flow starting point 那一列最右邊的 −。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Trigger、Destination 或 Animation 選錯了 ：選起 Screen / Tasks · 完成前，點 Interactions 底下那一列，在小視窗裡重選。連線設到了別張畫面上 ：選起設錯的那張，滑鼠移到 Interactions 底下 Delay 開頭的那一列，點右邊的 −。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：複製待處理清單，放到完成後下面，改名。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b48 CH11-L2#b49">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>複製待處理清單，放到完成後下面，改名</h2>
+    <div class="body"><p class="body-zh">按 Cmd+D（Windows 是 Ctrl+D）複製出來的畫面，會排到主線同一列的最右邊，還會把主線撐寬。下面先把它放到完成後的正下方，再把主線改回原本的寬度。</p><ul class="pts"><li>右側切到 Design 分頁。</li><li>點畫布上 Screen / Tasks 的框名，選起這張畫面。</li><li>按 Cmd+D（Windows 是 Ctrl+D）。如果 Layers 沒有多出一張，再按一次。</li><li>在右側把複本的 X、Y 改成 6040、960。</li><li>在 Layers 點「主線」，把右側的 W 改回 7480。</li><li>雙擊複本的框名，貼上下面的名字，按 Return（Windows 是 Enter）。如果雙擊之後框名只是變藍、沒有出現改名的格子，再雙擊一次。</li></ul><div class="copy">Screen / Tasks · 完成前</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按 Cmd+D（Windows 是 Ctrl+D）複製出來的畫面，會排到主線同一列的最右邊，還會把主線撐寬。下面先把它放到完成後的正下方，再把主線改回原本的寬度。 做完會看到：Screen / Tasks · 完成後的正下方，多了一張和待處理清單一模一樣的畫面。Layers 裡多了 Screen / Tasks · 完成前。主線的右邊緣回到原位。</p>
+    <p><b>對應講義</b>：動手第 1 步：複製待處理清單，放到完成後下面，改名</p>
+    <p><b>接下一張</b>：第 1 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH11-L2#b49">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>複製待處理清單，放到完成後下面，改名</h2>
+    <div class="body"><p class="see">做完會看到：Screen / Tasks · 完成後的正下方，多了一張和待處理清單一模一樣的畫面。Layers 裡多了 Screen / Tasks · 完成前。主線的右邊緣回到原位。</p><p class="cap">框名太長，畫布上只顯示到「Screen / Tasks ·」。看 Layers 裡的名字確認。</p><figure class="shot wide"><img src="assets/ch11/L2-01-複本放在完成後下面.png" alt="畫布上，上面是 Screen / Tasks · 完成後，框名標 ①；它的正下方是剛複製的待處理清單，被選起，框名只顯示到 Screen / Tasks ·，整張標 ②；右側 Design 分頁 Position 的 X 6040、Y 960，標 ③。左側 Layers 最下面多了 Screen / Tasks · 完成前" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 1 步：複製待處理清單，放到完成後下面，改名的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 2 步：選起完成前，加一條連線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b50">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>選起完成前，加一條連線</h2>
+    <div class="body"><ul class="pts"><li>點畫布上完成前的框名，選起整張畫面。看 Layers，反白的要是 Screen / Tasks · 完成前，不是它裡面的卡片或按鈕。</li><li>右側切到 Prototype 分頁。</li><li>點 Interactions 右邊的 ＋。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interaction 小視窗打開，Trigger 是 On click，Action 是 None。</p>
+    <p><b>對應講義</b>：動手第 2 步：選起完成前，加一條連線</p>
+    <p><b>接下一張</b>：第 2 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b50">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>選起完成前，加一條連線</h2>
+    <div class="body"><p class="see">做完會看到：Interaction 小視窗打開，Trigger 是 On click，Action 是 None。</p><p class="cap">畫布上那幾條淡藍色的線，是複本帶過來的四條連線，留著不用動。</p><figure class="shot wide"><img src="assets/ch11/L2-02-Prototype分頁加連線.png" alt="左側 Layers 反白的 Screen / Tasks · 完成前，標 ①；右側最上面的 Prototype 分頁，標 ②；Interactions 右邊的 ＋，標 ③。畫布上完成前被選起，有幾條淡藍色的線從卡片和按鈕拉出去" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 2 步：選起完成前，加一條連線的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 3 步：Trigger 選 After delay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b51">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>Trigger 選 After delay</h2>
+    <div class="body"><ul class="pts"><li>點 Trigger 右邊的 On click，打開清單。</li><li>點清單最下面的 After delay。</li><li>Delay 的 800ms 不用改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Trigger 是 After delay，下面多一格 Delay，寫著 800ms。</p>
+    <p><b>對應講義</b>：動手第 3 步：Trigger 選 After delay</p>
+    <p><b>接下一張</b>：第 3 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b51">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>Trigger 選 After delay</h2>
+    <div class="body"><p class="see">做完會看到：Trigger 是 After delay，下面多一格 Delay，寫著 800ms。</p><div class="pair fit"><figure class="shot"><img src="assets/ch11/L2-03-Trigger清單.png" alt="打開的 Trigger 清單：None、On click（打勾）、On drag、While hovering、While pressing、Key/Gamepad、Mouse enter、Mouse leave、Mouse down、Mouse up，最下面一段的 After delay 標 ①" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch11/L2-04-AfterDelay800ms.png" alt="選了 After delay 之後的 Interaction 小視窗：Trigger 是 After delay，標 ①；下面多出 Delay 一格，寫著 800ms，標 ②；Action 還是 None" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 3 步：Trigger 選 After delay的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 4 步：Action 選 Navigate to，目的地選完成後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>Action 選 Navigate to，目的地選完成後</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Action 右邊的 None，選 Navigate to。</li><li>點 Destination 右邊的 None，打開清單。</li><li>清單很長。滑鼠停在清單上往下捲，捲到 Screen / Tasks 開頭的那幾行。</li><li>看字點 Screen / Tasks · 完成後。它的上一行是 Screen / Tasks，下一行是 Screen / Tasks · 已完成。</li></ul><p class="see">做完會看到：Destination 那一格寫著 Screen / Tasks · …，後面被切掉了。下面多一格 Animation，寫著 Instant。</p></div><figure class="shot"><img src="assets/ch11/L2-05-Destination清單.png" alt="打開的 Destination 清單，往下捲到中段：Screen / New Task 那幾行下面，是 Screen / Tasks、Screen / Tasks · 完成後、Screen / Tasks · 已完成、Screen / Tasks · 沒有任務。Screen / Tasks · 完成後 那一行標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Destination 那一格寫著 Screen / Tasks · …，後面被切掉了。下面多一格 Animation，寫著 Instant。</p>
+    <p><b>對應講義</b>：動手第 4 步：Action 選 Navigate to，目的地選完成後</p>
+    <p><b>接下一張</b>：第 5 步：Animation 選 Smart animate。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b53">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>Animation 選 Smart animate</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Animation 右邊的 Instant，打開清單。</li><li>在清單上面那一段，看字點 Smart animate。</li><li>Easing、Duration 不用改。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Animation 是 Smart animate，Easing 是 Ease out，Duration 是 300ms，沒有 Direction。</p><p class="see">關掉小視窗後，Interactions 底下多了一列 Delay → Screen / T…。畫布上，完成前的上緣拉出一小段藍線，往上接到 Screen / Tasks · 完成後。看這條線，就知道目的地選對了。</p></div><figure class="shot"><img src="assets/ch11/L2-06-選SmartAnimate.png" alt="設好的 Interaction 小視窗：Trigger After delay、Delay 800ms、Action Navigate to；Destination 是 Screen / Tasks · …，標 ①；Animation 是 Smart animate，標 ②；Easing 是 Ease out、Duration 是 300ms，標 ③；下面是一個小小的動畫預覽" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Animation 是 Smart animate，Easing 是 Ease out，Duration 是 300ms，沒有 Direction。關掉小視窗後，Interactions 底下多了一列 Delay → Screen / T…。畫布上，完成前的上緣拉出一小段藍線，往上接到 Screen / Tasks · 完成後。看這條線，就知道目的地選對了。</p>
+    <p><b>對應講義</b>：動手第 5 步：Animation 選 Smart animate</p>
+    <p><b>接下一張</b>：第 6 步：加第四個起點：完成任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b54">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>加第四個起點：完成任務</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>完成前還選著，點 Flow starting point 右邊的 ＋。</li><li>名字格裡的 Flow 1 已經選起來，直接貼上下面的名字，按 Return（Windows 是 Enter）。</li></ul><div class="copy">完成任務</div><p class="see">做完會看到：完成前的框名左邊，多了藍色的「完成任務」。</p></div><figure class="shot"><img src="assets/ch11/L2-07-起點完成任務.png" alt="右側 Flow starting point 底下的名字格寫著完成任務，標 ①；畫布上完成前的框名左邊，多了藍色標籤「完成任務」，標 ②；Interactions 底下是 Delay → Screen / T… 那一列" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：完成前的框名左邊，多了藍色的「完成任務」。</p>
+    <p><b>對應講義</b>：動手第 6 步：加第四個起點：完成任務</p>
+    <p><b>接下一張</b>：第 7 步：從「完成任務」播放。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b55">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>從「完成任務」播放</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>右側 Prototype 分頁的 Flows 列出四個起點。滑鼠移到「完成任務」那一列。</li><li>點那一列最右邊的播放鈕。</li><li>盯著清單上的第一張卡，看它怎麼變。</li><li>想再看一次，點播放小視窗上方的 ↻。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：先出現和待處理清單一樣的畫面。不到一秒，第一張卡在原地變成已完成，標籤換成綠色的已完成，勾選框打勾。</p><p class="see">同時，上面的數字變成 6 / 8，下面的 Toast 淡入，浮動按鈕不見。卡片從頭到尾沒有移動。</p></div><figure class="shot"><img src="assets/ch11/L2-08-Flows完成任務播放.png" alt="什麼都不選時，右側 Prototype 分頁的 Flows 列出四個起點：工作室任務 App、登入失敗、沒有任務、完成任務。完成任務那一列，標 ①；那一列最右邊的播放鈕，滑過時出現 Preview 的提示，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：先出現和待處理清單一樣的畫面。不到一秒，第一張卡在原地變成已完成，標籤換成綠色的已完成，勾選框打勾。同時，上面的數字變成 6 / 8，下面的 Toast 淡入，浮動按鈕不見。卡片從頭到尾沒有移動。</p>
+    <p><b>對應講義</b>：動手第 7 步：從「完成任務」播放</p>
+    <p><b>接下一張</b>：第 8 步：畫面清單補一行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b56">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>畫面清單補一行</h2>
+    <div class="body"><ul class="pts"><li>右側切到 Design 分頁。</li><li>在 IA / 工作室 裡的畫面清單，按住 Cmd（Windows 是 Ctrl）點第一列那一大段字，按 Return（Windows 是 Enter）。</li><li>在「Screen / Confirm：看確認對話框蓋在詳情上的樣子 → 標記完成」那一行點一下，按 Cmd+→（Windows 是 End），游標跳到行尾。</li><li>按 Return（Windows 是 Enter）換行，貼上下面第一行，按 Esc。</li><li>按住 Cmd（Windows 是 Ctrl）點第一列的小標「十六張畫面」，按 Return（Windows 是 Enter）選起整段，貼上「十七張畫面」，按 Esc。</li><li>如果字超出 IA / 工作室 的下緣：在 Layers 點 IA / 工作室，把右側的 H 加大，直到字都在框裡面。</li></ul><div class="copy">Screen / Tasks · 完成前：完成的那一刻，卡片還沒變的樣子 → 標記完成</div><div class="copy">十七張畫面</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第一列的小標是十七張畫面，新的一行在 Screen / Confirm 和 Screen / Tasks · 完成後中間，字的樣子和其他行一樣。</p>
+    <p><b>對應講義</b>：動手第 8 步：畫面清單補一行</p>
+    <p><b>接下一張</b>：第 8 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b56">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>畫面清單補一行</h2>
+    <div class="body"><p class="see">做完會看到：第一列的小標是十七張畫面，新的一行在 Screen / Confirm 和 Screen / Tasks · 完成後中間，字的樣子和其他行一樣。</p><figure class="shot wide"><img src="assets/ch11/L2-10-畫面清單十七張.png" alt="畫面清單的上半：小標十七張畫面，標 ①；Screen / Confirm 那一行下面，多了 Screen / Tasks · 完成前：完成的那一刻，卡片還沒變的樣子 → 標記完成，標 ②；再下面是 Screen / Tasks · 完成後那一行" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 8 步：畫面清單補一行的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b57 CH11-L2#b58">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Screen / Tasks · 完成前在完成後的正下方，主線的 W 是 7480。</li><li>選起完成前，Interactions 底下有一列 Delay。打開它：After delay、800ms，Navigate to，Smart animate、Ease out、300ms。</li><li>選起 Screen / Tasks，Interactions 底下沒有 Delay 開頭的那一列。</li><li>什麼都不選時，Flows 有四個起點：工作室任務 App、登入失敗、沒有任務、完成任務。</li><li>從「完成任務」播放，第一張卡在原地變成已完成。</li><li>畫面清單是十七張畫面，流程圖沒有改。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Screen / Tasks · 完成前在完成後的正下方，主線的 W 是 7480；選起完成前，Interactions 底下有一列 Delay。打開它：After delay、800ms，Navigate to，Smart animate、Ease out、300ms；選起 Screen / Tasks，Interactions 底下沒有 Delay 開頭的那一列……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b59 CH11-L2#b60 CH11-L2#b61 CH11-L2#b62">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>登入之後，清單自己變成了完成後</td><td>After delay 設到了 Screen / Tasks 本身。選起 Screen / Tasks，滑鼠移到 Interactions 底下 Delay 開頭的那一列，點右邊的 −。再照第 2～5 步，在 Screen / Tasks · 完成前上設。</td></tr><tr><td>播放「完成任務」，畫面一直停在待處理清單</td><td>Trigger 可能還是 On click，要點畫面才會換。選起完成前，點 Interactions 底下那一列，把 Trigger 改成 After delay。</td></tr><tr><td>播放時，換到的不是完成後</td><td>Destination 選到了別一行。選起完成前，點 Interactions 底下那一列，重新打開 Destination 的清單，看字點 Screen / Tasks · 完成後。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：登入之後，清單自己變成了完成後；播放「完成任務」，畫面一直停在待處理清單；播放時，換到的不是完成後。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b63 CH11-L2#b64 CH11-L2#b65">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>卡片沒有在原地變，整張畫面一起淡入淡出</td><td>Animation 可能選到了 Dissolve，整張畫面就會一起淡入淡出。選起完成前，點 Interactions 底下那一列，Animation 改選 Smart animate。</td></tr><tr><td>卡片沒有在原地變，整排卡片往下滑</td><td>卡片的名字，或它放的那一層，前後兩張對不上。第 3 節會教怎麼找出來。</td></tr><tr><td>按了播放鈕，開出來的是登入畫面</td><td>按到了別一列，或是什麼都不選按了 Shift+Space（Windows 也是 Shift+Space），那樣只會從第一個起點播。回到 Flows，看清楚是「完成任務」那一列，再點同一列最右邊的播放鈕。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：卡片沒有在原地變，整張畫面一起淡入淡出；卡片沒有在原地變，整排卡片往下滑；按了播放鈕，開出來的是登入畫面。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L2#b66 CH11-L2#b67 CH11-L2#b68">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>Smart Animate 怎麼知道，兩張畫面裡的第一張卡是同一張？</li><li>完成後那張多了 Toast、少了浮動按鈕。換的時候，它們怎麼出現、怎麼消失？</li><li>為什麼要多一張過渡畫面？為什麼不能直接在 Screen / Tasks 上設？</li><li>After delay 和前面用的 On click，差在哪裡？</li><li>為什麼要加「完成任務」這個起點？</li></ol><p class="next">到了第 3 節，故意讓 Smart Animate 配不起來，看它長什麼樣子，找出原因、改回來，再把這一章的換法寫進規則表。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：到了第 3 節，故意讓 Smart Animate 配不起來，看它長什麼樣子，找出原因、改回來，再把這一章的換法寫進規則表。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：配不起來時，先查名字、再查層級。</p>
+  </aside>
+</section>
+
+<!-- ===== CH11-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH11-L3#b01 CH11-L3#b02 CH11-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十一章｜第 3 節</div>
+    <h1 class="h-hero">配不起來時，先查名字、再查層級</h1>
+    <p class="lead">第 2 節那張卡能在原地變成已完成，是因為前後兩張清單裡，它的名字一樣，放的那一層也一樣。這一節故意讓它配不起來：改掉一張卡的名字，播放看看變成什麼樣子，再從 Layers 找出原因、改回來。最後把這一章選的換法，寫進規則表。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節那張卡能在原地變成已完成，是因為前後兩張清單裡，它的名字一樣，放的那一層也一樣。這一節故意讓它配不起來：改掉一張卡的名字，播放看看變成什麼樣子，再從 Layers 找出原因、改回來。最後把這一章選的換法，寫進規則表。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 3 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b04">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">學完第 3 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>認得出 Smart Animate 配錯時的樣子</li><li>配不起來時，在 Layers 對照兩張畫面，先查名字、再查層級</li><li>把這一章的轉場寫成規則表的一行。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會。</p>
+    <p><b>接下一張</b>：三張同名的卡，照順序一張對一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b05 CH11-L3#b06 CH11-L3#b07 CH11-L3#b08 CH11-L3#b09">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">三張同名的卡，照順序一張對一張</h2>
+    <div class="body"><ul class="pts"><li>第 2 節只看了第一張卡。其實兩張清單的 Tasks / Task list 裡，各有三張卡，名字都叫做 Card / Task。</li><li>名字一樣的有好幾張時，Smart Animate 照 Layers 裡的順序配對。完成前的第一張對完成後的第一張，第二張對第二張，第三張對第三張。三張的順序都一樣，每一張都對到自己，看起來就是原地變。</li></ul><div class="formula">Screen / Tasks · 完成前 → Tasks / Task list → Card / Task、Card / Task、Card / Task<br>Screen / Tasks · 完成後 → Tasks / Task list → Card / Task、Card / Task、Card / Task</div><p class="body-zh">Layers 裡排在最上面的那一個，就是畫面上最上面的那張卡。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節只看了第一張卡。名字一樣的有好幾張時，Smart Animate 照 Layers 裡的順序配對。Layers 裡排在最上面的那一個，就是畫面上最上面的那張卡。</p>
+    <p><b>對應講義</b>：三張同名的卡，照順序一張對一張</p>
+    <p><b>接下一張</b>：改掉一個名字，整排往下滑一格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b10 CH11-L3#b11 CH11-L3#b12 CH11-L3#b13">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">改掉一個名字，整排往下滑一格</h2>
+    <div class="body"><ul class="pts"><li>第八章做完成後那張清單的時候，完成的卡特意不改名，就是為了這裡。整理圖層的時候，很容易順手把完成的那張改名叫「已完成」。如果把完成後的第一張卡改名成 Card / Task · 已完成，配對就整個錯開了。</li><li>改了名的那一張，在完成前找不到同名的，就在原地淡入。完成前還有三張 Card / Task，完成後只剩兩張，Smart Animate 一樣照順序配，前兩張各對到下面那一格，第三張沒得配就淡出。</li></ul><table class="tb small"><tr><th>完成前</th><th>對到完成後的</th><th>換的那一下</th></tr><tr><td>（沒有）</td><td>第一張 Card / Task · 已完成</td><td>在最上面淡入</td></tr><tr><td>第一張 Card / Task</td><td>第二張 Card / Task</td><td>往下滑一格</td></tr><tr><td>第二張 Card / Task</td><td>第三張 Card / Task</td><td>往下滑一格</td></tr><tr><td>第三張 Card / Task</td><td>（沒有）</td><td>淡出</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章做完成後那張清單的時候，完成的卡特意不改名，就是為了這裡。改了名的那一張，在完成前找不到同名的，就在原地淡入。</p>
+    <p><b>對應講義</b>：改掉一個名字，整排往下滑一格（1／2）</p>
+    <p><b>接下一張</b>：改掉一個名字，整排往下滑一格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b14 CH11-L3#b15 CH11-L3#b16 CH11-L3#b17 CH11-L3#b18">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">改掉一個名字，整排往下滑一格</h2>
+    <div class="body split img-r"><div><p class="body-zh">所以播放的時候，整排卡片會一起往下滑。正常速度也看得出來，最上面先淡淡地冒出一張，原本的卡往下移。</p><p class="cap">換的那一下只有 0.3 秒。這三張是把它放慢拍下的。</p><ul class="pts"><li>② 換到一半的時候，那張待處理的卡還沒滑到位，它的標籤和第二張的「今天到期」疊在一起。這就是它正在變成下面那一張。</li><li>③ 換完的樣子，和沒改名的時候一模一樣。配錯了，最後停下來的畫面看不出來，要盯著換的那一下看。</li></ul></div><figure class="shot"><img src="assets/ch11/L3-03-放慢看配錯.png" alt="改了名之後播放，把換畫面的那一下放慢拍下的三張，都是清單的上半。① 換之前：第一張卡是紅色標籤逾期 1 天的整理交付包給客戶，勾選框空著。② 換到一半：最上面一張淡淡的已完成卡正在淡入；它下面那張卡還在往下滑，標籤的逾期 1 天和第二張的今天到期疊在一起，標題還是整理交付包給客戶。③ 換完：第一張是綠色已完成的整理交付包給客戶，勾選框打勾，和沒改名時一樣" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：所以播放的時候，整排卡片會一起往下滑。② 換到一半的時候，那張待處理的卡還沒滑到位，它的標籤和第二張的「今天到期」疊在一起。③ 換完的樣子，和沒改名的時候一模一樣。</p>
+    <p><b>對應講義</b>：改掉一個名字，整排往下滑一格（2／2）</p>
+    <p><b>接下一張</b>：上面的大數字：名字不同，但不用修。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b19 CH11-L3#b20 CH11-L3#b21 CH11-L3#b22 CH11-L3#b23">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">上面的大數字：名字不同，但不用修</h2>
+    <div class="body"><ul class="pts"><li>第 2 節說過，上面的大數字不會從 5 慢慢數到 6，而是舊的淡出、新的淡入。原因也是名字。</li><li>字的圖層，Figma 會自動用字的內容當名字。完成前那個數字的圖層叫做 5，完成後的叫做 6。名字不同，Smart Animate 配不起來，就讓一個淡出、一個淡入。下面的已逾期，從 1 換成 0，也是一樣。</li><li>這兩個數字前後放在同一個位置，疊在一起換，看起來就像數字換了。這樣沒有問題，不用修。</li><li>卡片就不一樣了。配錯的卡會移到別的位置，整排都在動，看的人會以為清單重新排過。換的那一下，東西跑到不該去的地方，像這幾張卡，才是要修的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節說過，上面的大數字不會從 5 慢慢數到 6，而是舊的淡出、新的淡入。字的圖層，Figma 會自動用字的內容當名字。這兩個數字前後放在同一個位置，疊在一起換，看起來就像數字換了。卡片就不一樣了。</p>
+    <p><b>對應講義</b>：上面的大數字：名字不同，但不用修</p>
+    <p><b>接下一張</b>：名字都對，還要看放在哪一層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b24 CH11-L3#b25 CH11-L3#b26 CH11-L3#b27 CH11-L3#b28 CH11-L3#b29">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">名字都對，還要看放在哪一層</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>開場說過，Smart Animate 認同一個圖層，看兩件事：名字，和它放在哪一層裡面。名字一樣，放的那一層不一樣，也配不起來。</li><li>例如選著完成後的第一張卡，按到 Cmd+Option+G（Windows 是 Ctrl+Alt+G），卡片外面就會多包一個框。它的名字還是 Card / Task，可是它放在那個新框裡面，不是直接放在 Tasks / Task list 裡。播放的時候，看到的和改名一模一樣，也是一張淡入、整排往下滑。</li><li>這種在播放的時候分不出來，要在 Layers 看縮排。第二章把標題移出卡片的時候看過，縮排的深淺，表示它放在哪一層裡面。</li><li>① 多出來的框，排在原本第一張卡的位置，名字是 Frame 開頭加一個數字。② 被包進去的卡，比 ③ 另外兩張再往右縮一格。</li></ul></div><figure class="shot"><img src="assets/ch11/L3-06-多包一層Layers縮排.png" alt="左側 Layers：Screen / Tasks · 完成後 → Tasks / Task list 底下，第一行是新的框 Frame 18，標 ①；它底下往右再縮一格的 Card / Task，標 ②；下面兩個 Card / Task 和 Frame 18 對齊，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，Smart Animate 認同一個圖層，看兩件事：名字，和它放在哪一層裡面。例如選著完成後的第一張卡，按到 Cmd+Option+G（Windows 是 Ctrl+Alt+G），卡片外面就會多包一個框。這種在播放的時候分不出來，要在 Layers 看縮排。</p>
+    <p><b>對應講義</b>：名字都對，還要看放在哪一層（1／2）</p>
+    <p><b>接下一張</b>：名字都對，還要看放在哪一層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b30">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">名字都對，還要看放在哪一層</h2>
+    <div class="body"><ul class="pts big"><li>要拿掉這一層，在 Layers 點那個框，按 Cmd+Shift+G（Windows 是 Ctrl+Shift+G）。框拿掉了，卡片回到 Tasks / Task list 裡，縮排又和另外兩張一樣深。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：要拿掉這一層，在 Layers 點那個框，按 Cmd+Shift+G（Windows 是 Ctrl+Shift+G）。</p>
+    <p><b>對應講義</b>：名字都對，還要看放在哪一層（2／2）</p>
+    <p><b>接下一張</b>：先查名字、再查層級。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b31 CH11-L3#b32 CH11-L3#b33 CH11-L3#b34">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">先查名字、再查層級</h2>
+    <div class="body"><ul class="pts big"><li>播放的時候看到東西滑到不該去的地方，就到 Layers，把前後兩張畫面的同一段都展開，上下對照。</li><li>先查名字。兩邊的名字上下排著，一眼就對照得出來。名字都一樣，再查層級，看兩邊的縮排是不是一樣深、有沒有哪一張多包了一層。縮排差一格不太顯眼，所以放在後面，慢慢看。</li><li>找到對不上的，改成和另一張一樣。名字不同就改名字，多了一層就把那一層拿掉。這一節動手的是改名字這一種。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：播放的時候看到東西滑到不該去的地方，就到 Layers，把前後兩張畫面的同一段都展開，上下對照。先查名字。找到對不上的，改成和另一張一樣。</p>
+    <p><b>對應講義</b>：先查名字、再查層級</p>
+    <p><b>接下一張</b>：轉場寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b35 CH11-L3#b36 CH11-L3#b37 CH11-L3#b38 CH11-L3#b39">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">轉場寫進規則表</h2>
+    <div class="body"><ul class="pts big"><li>第十章第 6 節在規則表最下面開了「原型」一區，寫了點了沒反應的查法。這一章選的換法，也寫進同一區，加一行「轉場」。下次接新的連線，翻規則表就知道該選哪一個。</li><li>這一行照第 1～3 節的順序寫，從往裡走、退回、換地方、維持 Instant 的，到原地變了，最後寫快慢。</li><li>它接在「點了沒反應」那段字的最後面，同一段字換一行。這樣字的樣子就和上一行一樣，不用另外設。</li><li>字多了一行，規則表要跟著拉高，算法和第十章第 6 節一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章第 6 節在規則表最下面開了「原型」一區，寫了點了沒反應的查法。這一行照第 1～3 節的順序寫，從往裡走、退回、換地方、維持 Instant 的，到原地變了，最後寫快慢。它接在「點了沒反應」那段字的最後面，同一段字換一行。字多了一行，規則表要跟著拉高，算法和第十章第 6 節一樣。</p>
+    <p><b>對應講義</b>：轉場寫進規則表</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b40 CH11-L3#b41 CH11-L3#b42 CH11-L3#b43">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts big"><li><b>改名改錯了張，或名字打錯了</b>：雙擊那個名字，貼上 Card / Task，按 Return（Windows 是 Enter）。再照第 3 步，對照兩張畫面的 Tasks / Task list，三個都要是 Card / Task。</li><li><b>新的一行沒接在最後面，或打到了別的地方</b>：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，照第 5 步重做。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改名改錯了張，或名字打錯了 ：雙擊那個名字，貼上 Card / Task，按 Return（Windows 是 Enter）。新的一行沒接在最後面，或打到了別的地方 ：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，照第 5 步重做。改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：改掉完成後第一張卡的名字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b44 CH11-L3#b45">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>改掉完成後第一張卡的名字</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>右側切到 Design 分頁。</li><li>在 Layers 依序展開主線、Screen / Tasks · 完成後、Tasks / Task list。</li><li>雙擊 Tasks / Task list 底下第一個 Card / Task 的名字。</li><li>出現改名的格子後，貼上下面的名字，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Card / Task · 已完成</div><p class="see">做完會看到：Tasks / Task list 底下第一個變成 Card / Task · 已完成，下面兩個還是 Card / Task。畫布上那張卡沒有任何改變。</p></div><figure class="shot"><img src="assets/ch11/L3-01-Layers雙擊改名.png" alt="左側 Layers：Screen / Tasks · 完成後，標 ①；它底下的 Tasks / Task list，標 ②；Tasks / Task list 底下第一個 Card / Task 出現改名的格子，名字反白，標 ③；下面還有兩個 Card / Task，再下面是 Tab bar、Toast。畫布上，完成後最上面那張卡被選起，選框下面標 354 Fill × 162 Hug，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Tasks / Task list 底下第一個變成 Card / Task · 已完成，下面兩個還是 Card / Task。畫布上那張卡沒有任何改變。</p>
+    <p><b>對應講義</b>：動手第 1 步：改掉完成後第一張卡的名字</p>
+    <p><b>接下一張</b>：第 2 步：從「完成任務」播放，盯著換的那一下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b46">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>從「完成任務」播放，盯著換的那一下</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>右側切到 Prototype 分頁。</li><li>Flows 底下，滑鼠移到「完成任務」那一列，點那一列最右邊的播放鈕。</li><li>盯著清單上的卡片，看它們怎麼動。</li><li>沒看清楚，點播放小視窗上方的 ↻，再看一次。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：最上面淡淡地冒出一張已完成的卡，原本的第一張卡往下移，整排卡片一起往下滑。換完之後，畫面和第 2 節一樣。</p></div><figure class="shot"><img src="assets/ch11/L3-02-正常速度換到一半.png" alt="畫布旁的播放小視窗，正常速度換到一半：待處理的篩選標籤下面，最上面一條淡淡的已完成卡正在出現，標 ①；它下面是標籤逾期 1 天的整理交付包給客戶，正在往下移，標 ②。右側 Prototype 分頁的 Flows 列出四個起點，完成任務那一列最右邊的播放鈕，標 ③。左側 Layers 裡，Tasks / Task list 底下第一個是 Card / Task · 已完成" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：最上面淡淡地冒出一張已完成的卡，原本的第一張卡往下移，整排卡片一起往下滑。換完之後，畫面和第 2 節一樣。</p>
+    <p><b>對應講義</b>：動手第 2 步：從「完成任務」播放，盯著換的那一下</p>
+    <p><b>接下一張</b>：第 3 步：在 Layers 對照兩張清單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b47">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>在 Layers 對照兩張清單</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Screen / Tasks · 完成前、Tasks / Task list。</li><li>兩段放不下時，在 Layers 上下捲動對照。</li><li>先對照名字：完成後的三個，和完成前的三個，名字一不一樣。</li><li>再對照層級：兩邊的 Card / Task，縮排是不是一樣深。</li></ul><p class="see">做完會看到：① 完成後的第一個叫 Card / Task · 已完成，② 完成前的三個都叫 Card / Task。兩邊的縮排一樣深。名字對不上，層級沒有問題。</p></div><figure class="shot"><img src="assets/ch11/L3-04-Layers對照兩張清單.png" alt="左側 Layers 上下兩段都展開。上面是 Screen / Tasks · 完成後 → Tasks / Task list，底下第一個是 Card / Task · 已完成，標 ①，下面兩個是 Card / Task，再下面是 Tab bar、Toast；下面是 Screen / Tasks · 完成前 → Tasks / Task list，底下三個都是 Card / Task，標 ②，再下面是 Tab bar、FAB。兩段的 Card / Task 縮排一樣深" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：① 完成後的第一個叫 Card / Task · 已完成，② 完成前的三個都叫 Card / Task。兩邊的縮排一樣深。名字對不上，層級沒有問題。</p>
+    <p><b>對應講義</b>：動手第 3 步：在 Layers 對照兩張清單</p>
+    <p><b>接下一張</b>：第 4 步：改回來，再播一次。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b48">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>改回來，再播一次</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 雙擊 Card / Task · 已完成。</li><li>貼上下面的名字，按 Return（Windows 是 Enter）。</li><li>點畫布的空白處，右側切到 Prototype 分頁。</li><li>點 Flows 底下「完成任務」那一列最右邊的播放鈕。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><div class="copy">Card / Task</div><p class="see">做完會看到：完成後的 Tasks / Task list 底下，三個又都是 Card / Task。播放時，第一張卡在原地變成已完成，卡片都沒有移動，和第 2 節一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：完成後的 Tasks / Task list 底下，三個又都是 Card / Task。播放時，第一張卡在原地變成已完成，卡片都沒有移動，和第 2 節一樣。</p>
+    <p><b>對應講義</b>：動手第 4 步：改回來，再播一次</p>
+    <p><b>接下一張</b>：第 5 步：規則表「原型」加一行轉場。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b49">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>規則表「原型」加一行轉場</h2>
+    <div class="body"><ul class="pts"><li>右側切到 Design 分頁。</li><li>在畫布上捲到規則表最下面，找到第十章第 6 節加的小標題「原型」，像下面那張圖。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，按 Return（Windows 是 Enter）。</li><li>按 →，游標跳到整段字的最後面。</li><li>按 Return（Windows 是 Enter）換行，貼上下面那一行，按 Esc。</li><li>在 Layers 展開主線、Rules，點這段字，記下右側的 Y 和 H。</li><li>在 Layers 點 Rules，H 改成這段字的 Y ＋ H ＋ 16。</li><li>在 Layers 點主線，H 改成 Rules 的 H ＋ 20。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「原型」底下的那段字，多了一行轉場，折成三行，字的樣子和上一行一樣。整張規則表都在主線裡，下緣沒有蓋到字。</p>
+    <p><b>對應講義</b>：動手第 5 步：規則表「原型」加一行轉場（1／2）</p>
+    <p><b>接下一張</b>：第 5 步：規則表「原型」加一行轉場（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b49">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>規則表「原型」加一行轉場</h2>
+    <div class="body"><div class="copy">轉場　往裡走 Move in ←｜Back 不用設，Navigate to 退回用 Move out →｜換地方 Dissolve｜錯誤、滑過、按下 Instant｜原地變了 Smart animate，配不起來先查名字、再查層級｜都用 Ease out、300ms</div><div class="formula">這段字：Y 4228、H 120<br>Rules H：4228 ＋ 120 ＋ 16 ＝ 4364<br>主線 H：4364 ＋ 20 ＝ 4384</div><p class="body-zh">範例是照講義的字算的。你的規則表字數不一樣，數字也會不一樣，照你自己的數字算。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 5 步：規則表「原型」加一行轉場（2／2）</p>
+    <p><b>接下一張</b>：第 5 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b49">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>規則表「原型」加一行轉場</h2>
+    <div class="body"><p class="see">做完會看到：「原型」底下的那段字，多了一行轉場，折成三行，字的樣子和上一行一樣。整張規則表都在主線裡，下緣沒有蓋到字。</p><figure class="shot wide"><img src="assets/ch11/L3-05-規則表轉場一行.png" alt="規則表最下面：小標題原型，下面那段字的第一行是點了沒反應那一句，接著新的一行：轉場　往裡走 Move in ←｜Back 不用設，Navigate to 退回用 Move out →｜換地方 Dissolve｜錯誤、滑過、按下 Instant｜原地變了 Smart animate，配不起來先查名字、再查層級｜都用 Ease out、300ms，折成三行，標 ①；選框下面標 536 × 120。右側 Position 的 Y 4228，標 ②；Dimensions 的 H 120，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 5 步：規則表「原型」加一行轉場的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b50 CH11-L3#b51">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Screen / Tasks · 完成前和完成後的 Tasks / Task list 底下，都是三個 Card / Task。</li><li>從「完成任務」播放，第一張卡在原地變成已完成，卡片都沒有移動。</li><li>規則表「原型」底下有兩行：點了沒反應、轉場。</li><li>Rules 的 H 是那段字的 Y ＋ H ＋ 16，主線的 H 是 Rules 的 H ＋ 20。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Screen / Tasks · 完成前和完成後的 Tasks / Task list 底下，都是三個 Card / Task；從「完成任務」播放，第一張卡在原地變成已完成，卡片都沒有移動；規則表「原型」底下有兩行：點了沒反應、轉場……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b52 CH11-L3#b53 CH11-L3#b54 CH11-L3#b55">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按了播放鈕，開出來的是登入畫面</td><td>按到了別一列。回到 Flows，看清楚是「完成任務」那一列，再點同一列最右邊的播放鈕。</td></tr><tr><td>新的一行，接在「點了沒反應」那一行的中間</td><td>游標沒有跳到最後面。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，照第 5 步再做一次，按 → 之後先看游標在最後面，再換行。</td></tr><tr><td>規則表的字超出 Rules 的下緣</td><td>Rules 的 H 還沒改，或算的時候少加了一項。在 Layers 點那段字，重看 Y 和 H，照第 5 步重算 Rules 和主線的 H。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按了播放鈕，開出來的是登入畫面；新的一行，接在「點了沒反應」那一行的中間；規則表的字超出 Rules 的下緣。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH11-L3#b56 CH11-L3#b57 CH11-L3#b58 CH11-L3#b59">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>兩張清單裡各有三張 Card / Task，Smart Animate 怎麼決定哪一張對哪一張？</li><li>完成後的第一張卡改了名，播放時看到什麼？為什麼整排會往下滑？</li><li>上面的大數字也配不起來，為什麼不用修？</li><li>名字都一樣，還可能因為什麼配不起來？在 Layers 怎麼看出來？</li><li>規則表的轉場那一行，寫了哪幾種情況各用什麼換法？</li></ol><p class="next">第十一章做完了。每一條連線都有自己的換法，進去和回來的方向對得上；完成任務的時候，那張卡在原地變成已完成；配不起來，也知道先查名字、再查層級。</p><p class="next">到了第十二章，做疊在畫面上面的東西，讓確認對話框打得開、關得掉，Toast 自己出現，也自己收起。第 2 節的過渡畫面，到時候會接在確認對話框的「確認」後面。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第十一章做完了。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+// 圖片：<img> 都是 loading="lazy"，翻到哪張就把這張和前一張、後兩張改成立即載入
+function warm(n){for(let j=n-1;j<=n+2;j++){const s=slides[j];if(s)s.querySelectorAll('img[loading="lazy"]').forEach(im=>{im.loading='eager';});}}
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  warm(idx);
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>

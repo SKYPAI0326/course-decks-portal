@@ -23,7 +23,7 @@ course-decks-portal/
 
 ---
 
-## 課程清單（19 課程 · 107 deck · 4397 頁 · 440.5 hr）
+## 課程清單（19 課程 · 108 deck · 4492 頁 · 440.5 hr）
 
 | 課程資料夾 | 課程 | 時數 | Deck | 頁數 | 主題色 |
 |---|---|---:|---:|---:|---|
@@ -44,7 +44,7 @@ course-decks-portal/
 | [prompt-basic-decks](prompt-basic-decks/) | 從「問 AI」到「交辦 AI」 | 6hr | 1 | 32 | 靛藍瓷 |
 | [simple-ai-decks](simple-ai-decks/) | 創業 AI 實戰 | 3hr | 1 | 22 | 森林墨 |
 | [ccs-foundations-decks](ccs-foundations-decks/) | CCS GenAI Foundations 認證 | 自學 | 1 | 28 | 靛藍瓷 |
-| [uiux-designer-decks](uiux-designer-decks/) | UI/UX 設計師（第一～四、六～十章） | — | 9 | 1802 | 靛藍瓷 |
+| [uiux-designer-decks](uiux-designer-decks/) | UI/UX 設計師（第一～四、六～十一章） | — | 10 | 1897 | 靛藍瓷 |
 
 ---
 
@@ -61,7 +61,7 @@ course-decks-portal/
 
 ## 排版檢查機制（兩段式）
 
-跨 107 deck × 4,397 頁規模下，靠人眼很難抓出「內容被切」「callout 太擠」這類問題。
+跨 108 deck × 4,492 頁規模下，靠人眼很難抓出「內容被切」「callout 太擠」這類問題。
 檢查工具會自動掃描本 repo 內所有 `*-decks/` 子資料夾。
 
 ### Stage A · 靜態啟發式 lint（秒級）
