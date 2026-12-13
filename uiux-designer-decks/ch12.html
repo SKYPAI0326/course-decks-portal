@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<!-- 來源：CH12-R0 開場＋CH12-L1～L3 修飾稿（R0-開場 v3 m1、L1-蓋上一層再拿掉 v1 m1、L2-Toast自己出現自己收起 v1 m1、L3-沒成功時換成另一個 v1 m1）。段落編號依 共學專案/工具/定稿檢查.py --編號（修飾稿與同版定稿區塊相同）。外殼（樣式、翻頁程式）沿用 ch11.html（同 ch08～ch10：2026-12-08 閱讀性調整、圖片延後載入）。第十二章沒有目錄頁，封面章名取自開場標題（CH12-R0#b02），去掉「開場：」。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第十二章｜先蓋上一層問一句，問完回到原處｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 示意圖裡的截圖、並排兩張圖放在半邊欄時，限制在欄內 */
+  .demo figure img{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto}
+  .split .pair img{max-width:calc(50% - 1vw)}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排、兩張圖並排縮進欄內 */
+  figure.shot.wide img{max-height:52vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:30vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:52vh}
+  .callout + .callout{margin-top:1vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+  html.mobile-reader .pair.fit{grid-template-columns:1fr}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
+  html:not(.mobile-reader) .slide.img-sm figure.shot img{max-height:min(38vh,calc(100vh - 400px))}
+  html:not(.mobile-reader) .slide.img-sm .pair img{max-height:32vh}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第十二章｜先蓋上一層問一句，問完回到原處<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH12-R0 開場＋L1～L3 修飾稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH12-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH12-R0#b01 CH12-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第十二章｜先蓋上一層問一句，問完回到原處</h1>
+    
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。第十一章結束的時候，任務卡已經會在清單上原地變成已完成。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；第十二章沒有目錄頁，章名取自開場標題。</p>
+    <p><b>接下一張</b>：開場：先蓋上一層問一句，問完回到原處。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH12-R0#b02 CH12-R0#b03 CH12-R0#b04 CH12-R0#b05">
+  <div class="frame center-v">
+    <div class="kicker">第十二章</div>
+    <h1 class="h-hero">開場：先蓋上一層問一句，問完回到原處</h1>
+    <p class="lead">第十一章結束的時候，任務卡已經會在清單上原地變成已完成。可是從詳情按「標記為完成」，什麼事都沒有發生，因為第八章畫好的確認對話框還沒有接上。完成之後浮出來的 Toast，也一直停在畫面上。這一章讓對話框真的蓋上來、問完再收走，讓 Toast 自己出現、自己收起，最後處理完成失敗的時候該怎麼說。</p><p class="meta-row">這一章還在第三個階段「串成原型」。第一章開場的表上，這個階段的第四步就是「彈出確認視窗」。</p><p class="meta-row">開場不用改你的檔案。中間會請你再點一次成品展示的原型，這次要看的是對話框怎麼出現、怎麼離開。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十一章結束的時候，任務卡已經會在清單上原地變成已完成。這一章還在第三個階段「串成原型」。開場不用改你的檔案。</p>
+    <p><b>對應講義</b>：開場的導言與後面兩段。</p>
+    <p><b>接下一張</b>：第八章畫好了，第十二章讓它動起來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b06 CH12-R0#b07 CH12-R0#b08 CH12-R0#b09 CH12-R0#b10">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">第八章畫好了，第十二章讓它動起來</h2>
+    <div class="body"><ul class="pts"><li>第八章第 2 節做了兩張畫面。一張叫做 Overlay / 確認完成，Overlay 是「蓋在上面的一層」，裡面只有變暗的 Dim 和對話框。另一張叫做 Screen / Confirm，是詳情畫面的複本，放進同一組 Dim 和對話框，讓你看到蓋上去的樣子。</li><li>那時候就說過，Overlay / 確認完成是之後做原型的時候，按下按鈕跳出來的那一層。Screen / Confirm 只是一張照片，讓你在設計稿上看得到效果。</li><li>第十章接連線的時候，「標記為完成」那幾條留到這一章才接，因為它的接法和換畫面不一樣。這一章就是要學這個不一樣的接法。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章第 2 節做了兩張畫面。那時候就說過，Overlay / 確認完成是之後做原型的時候，按下按鈕跳出來的那一層。第十章接連線的時候，「標記為完成」那幾條留到這一章才接，因為它的接法和換畫面不一樣。</p>
+    <p><b>對應講義</b>：故事／第八章畫好了，第十二章讓它動起來</p>
+    <p><b>接下一張</b>：這一章要做的，對得到需求摘要。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-R0#b11 CH12-R0#b12 CH12-R0#b13 CH12-R0#b14 CH12-R0#b15 CH12-R0#b16 CH12-R0#b17 CH12-R0#b18">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章要做的，對得到需求摘要</h2>
+    <div class="body"><p class="body-zh">第九章第 1 節的需求摘要，必做有六行。這一章對得到的是「標記完成」那一行：</p><table class="tb small"><tr><th>必做</th><th>這一章哪裡做</th></tr><tr><td>標記完成：先確認一次；沒成功要有提示，不能看起來像成功</td><td>第 1 節：按下去先跳出確認，取消就回到原處<br>第 2 節：完成了，Toast 出現，幾秒後自己收起<br>第 3 節：沒成功，對話框換成說明失敗的那一個</td></tr></table><p class="body-zh">這一行來自訪談的兩題。第 4 題，主管說：</p><div class="callout q">「標錯時最好能先確認。」<br><span class="cap">第九章第 1 節，訪談第 4 題</span></div><p class="body-zh">第 5 題，問到哪種失敗最需要先處理，主管說：</p><div class="callout q">「工作標記完成失敗也要有提示，不能看起來像成功。」<br><span class="cap">第九章第 1 節，訪談第 5 題</span></div><p class="body-zh">第九章第 2 節檢查畫面的時候，這個失敗的提示是漏做的。第十章補好已完成清單之後，漏做只剩它，這一章第 3 節把它做出來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第九章第 1 節的需求摘要，必做有六行。這一行來自訪談的兩題。「標錯時最好能先確認。」「工作標記完成失敗也要有提示，不能看起來像成功。」第九章第 2 節檢查畫面的時候，這個失敗的提示是漏做的。</p>
+    <p><b>對應講義</b>：故事／這一章要做的，對得到需求摘要</p>
+    <p><b>接下一張</b>：蓋上一層，和換成另一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b19 CH12-R0#b20 CH12-R0#b21 CH12-R0#b22 CH12-R0#b23 CH12-R0#b24 CH12-R0#b25 CH12-R0#b26">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">蓋上一層，和換成另一張</h2>
+    <div class="body"><ul class="pts"><li>到目前為止，你接的連線都是換畫面，按下去，整張換成另一張。這一章多一種接法，按下去，原本的畫面留著，上面再蓋一層。</li><li>在相簿裡刪一張照片，手機會先跳出一個框，問你要不要刪。照片還在後面，只是變暗了。按取消，框收走，你還在看同一張照片。</li><li>在網頁上按「分享」，畫面下方升起一塊選單，列出可以分享的地方。原本那一頁還在後面，選完或不想分享了，選單收下去，你還在原本的位置。</li><li>複製一個連結，畫面下方閃出一行「已複製」。它也蓋在畫面上，可是你不用理它，繼續滑，它過幾秒自己不見。</li><li>這三個例子都是蓋上來的一層。底下的畫面沒有換掉，蓋上來的那一層收走之後，你回到原本的地方，不用重新找。</li><li>拿清單上點卡片來比。點卡片是要去另一個地方看更多，所以整張換成詳情。刪照片的那個框只是要你先回答一句，答完還要回到同一張照片，所以蓋一層。要先回答、答完回到原處的，就蓋一層。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：到目前為止，你接的連線都是換畫面，按下去，整張換成另一張。在相簿裡刪一張照片，手機會先跳出一個框，問你要不要刪。在網頁上按「分享」，畫面下方升起一塊選單，列出可以分享的地方。複製一個連結，畫面下方閃出一行「已複製」。這三個例子都是蓋上來的一層。拿清單上點卡片來比。</p>
+    <p><b>對應講義</b>：這一章在學什麼／蓋上一層，和換成另一張（1／2）</p>
+    <p><b>接下一張</b>：蓋上一層，和換成另一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b27">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">蓋上一層，和換成另一張</h2>
+    <div class="body"><ul class="pts big"><li>刪照片的框和分享選單還在的時候，你點不到後面的東西，要先處理它們，它們會擋住你。「已複製」不擋，它出現的時候，你照樣能點、能滑。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：刪照片的框和分享選單還在的時候，你點不到後面的東西，要先處理它們，它們會擋住你。</p>
+    <p><b>對應講義</b>：這一章在學什麼／蓋上一層，和換成另一張（2／2）</p>
+    <p><b>接下一張</b>：UX 常識：會擋住操作的對話框，留給重要的事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b28">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">UX 常識：會擋住操作的對話框，留給重要的事</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 有一篇文章，專門談這種蓋在畫面上的對話框。會擋住操作的叫 modal dialog，它出現時，底下的內容不能用，直到使用者回應它。不擋的叫 nonmodal，使用者照樣可以操作底下的內容。</li><li>文章建議，會擋住操作的對話框，用在重要的警告，或可能造成損失、回不去的動作之前；不重要、和手上的事無關的訊息，不要用它打斷人。</li></ul><p class="cap">出處：Therese Fessenden，〈Modal &amp; Nonmodal Dialogs: When (&amp; When Not) to Use Them〉，Nielsen Norman Group，2017，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 有一篇文章，專門談這種蓋在畫面上的對話框。文章建議，會擋住操作的對話框，用在重要的警告，或可能造成損失、回不去的動作之前；不重要、和手上的事無關的訊息，不要用它打斷人。</p>
+    <p><b>對應講義</b>：UX 常識：會擋住操作的對話框，留給重要的事（重點框）。</p>
+    <p><b>接下一張</b>：套到這個原型上。「標記為完成」會通知另一。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b29 CH12-R0#b30 CH12-R0#b31">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">套到這個原型上。「標記為完成」會通知另一</h2>
+    <div class="body"><ul class="pts big"><li>套到這個原型上。「標記為完成」會通知另一位負責人，按錯了收不回來，第八章才決定先問一句，這裡用會擋住操作的那一種。完成後的 Toast 只是告訴你結果，不需要回答，用不擋的那一種。</li><li>用錯的樣子，你一定也遇過。打開一個網站，內容還沒看到，先跳出一個框要你訂閱電子報。滑新聞的時候，一則廣告蓋住整個畫面，要找到角落小小的叉叉才關得掉。</li><li>這些框都會擋住你，可是你手上正在做的事和它們無關，所以讓人煩。把會擋住的那一種用在不重要的事上，就會變成這樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：套到這個原型上。用錯的樣子，你一定也遇過。這些框都會擋住你，可是你手上正在做的事和它們無關，所以讓人煩。</p>
+    <p><b>對應講義</b>：這一章在學什麼／套到這個原型上。「標記為完成」會通知另一</p>
+    <p><b>接下一張</b>：點一次成品展示，看對話框怎麼來、怎麼走。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-R0#b32 CH12-R0#b33 CH12-R0#b34 CH12-R0#b35 CH12-R0#b36 CH12-R0#b37 CH12-R0#b38 CH12-R0#b39 CH12-R0#b40 CH12-R0#b41">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">點一次成品展示，看對話框怎麼來、怎麼走</h2>
+    <div class="body split img-r"><div><p class="body-zh">點下面的按鈕，打開成品展示的原型。按「登入」，點第一張卡，在詳情按下面的「標記為完成」。</p><p><a class="btn" href="https://www.figma.com/proto/AZdV6OYZINL8KPDWmssroK/?node-id=20-455&starting-point-node-id=20-455&scaling=scale-down" target="_blank" rel="noopener">點點看成品展示的原型</a></p><ul class="pts"><li>對話框跳出來之後，先按「取消」，看它怎麼離開。</li><li>② 按「標記為完成」，對話框蓋上來，後面的詳情變暗了，還看得到。</li><li>③ 按「取消」，蓋上來的那一層拿掉，露出來的就是剛剛那張詳情。這一條連線沒有指定要回到哪一張，它只說「把這一層拿掉」。</li><li>接著在詳情再按一次下面的「標記為完成」，這次按對話框裡的「標記為完成」。第十一章說「確認」之後接到過渡畫面，指的就是這一顆。</li><li>按下去，畫面回到清單，那張卡原地變成已完成，這是第十一章做的那一段。</li><li>同時，畫面下方浮出 Toast。第 2 節讓它過幾秒自己收起。</li></ul></div><figure class="shot"><img src="assets/ch12/R0-1-蓋上來再拿掉.png" alt="成品展示的原型，三張手機畫面並排，中間用紅色箭頭接起來。① 任務詳情，還沒按。② 按「標記為完成」之後，詳情變暗，正中間浮著對話框「把這件任務標記為完成？」，下面有「取消」和「標記為完成」兩顆按鈕。③ 按「取消」之後，對話框和變暗的那一層都不見了，回到和 ① 同一張詳情；下方按鈕顏色比較深，是滑鼠停在上面" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：點下面的按鈕，打開成品展示的原型。對話框跳出來之後，先按「取消」，看它怎麼離開。② 按「標記為完成」，對話框蓋上來，後面的詳情變暗了，還看得到。③ 按「取消」，蓋上來的那一層拿掉，露出來的就是剛剛那張詳情。接著在詳情再按一次下面的「標記為完成」，這次按對話框裡的「標記為完成」。</p>
+    <p><b>對應講義</b>：這一章在學什麼／點一次成品展示，看對話框怎麼來、怎麼走</p>
+    <p><b>接下一張</b>：為什麼不直接換到 Screen / Confirm。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b42 CH12-R0#b43 CH12-R0#b44 CH12-R0#b45 CH12-R0#b46">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">為什麼不直接換到 Screen / Confirm</h2>
+    <div class="body"><ul class="pts big"><li>Screen / Confirm 看起來和 ② 一模一樣。把「標記為完成」接成換到這一張，播放的時候看起來也差不多，用起來卻不一樣。</li><li>換到 Screen / Confirm，就是整張換成另一張。看的人按「取消」，原型不知道剛剛是從哪裡來的，你得再接一條連線，指定回到詳情。</li><li>蓋上一層，底下那張詳情從頭到尾沒有離開。取消的時候只要把這一層拿掉，原本的畫面就露出來，不用指定回到哪裡。</li><li>Screen / Confirm 留在檔案裡，當成看效果的照片。原型接的是 Overlay / 確認完成。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Screen / Confirm 看起來和 ② 一模一樣。換到 Screen / Confirm，就是整張換成另一張。蓋上一層，底下那張詳情從頭到尾沒有離開。Screen / Confirm 留在檔案裡，當成看效果的照片。</p>
+    <p><b>對應講義</b>：這一章在學什麼／為什麼不直接換到 Screen / Confirm</p>
+    <p><b>接下一張</b>：蓋上來的那一層，怎麼出現、怎麼收、怎麼換。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b47 CH12-R0#b48 CH12-R0#b49 CH12-R0#b50 CH12-R0#b51">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">蓋上來的那一層，怎麼出現、怎麼收、怎麼換</h2>
+    <div class="body"><p class="body-zh">接一條蓋上一層的連線，除了接到哪一層，還要決定它怎麼出現、怎麼離開。三節各處理一種：</p><table class="tb small"><tr><th>要決定的</th><th>這一章怎麼用</th><th>在哪一節</th></tr><tr><td>出現在哪裡、後面要不要變暗、點外面會不會關</td><td>確認對話框：正中間，後面變暗，點外面不關</td><td>第 1 節</td></tr><tr><td>要不要等人按才收走</td><td>Toast：不用按，過幾秒自己收起</td><td>第 2 節</td></tr><tr><td>已經蓋上來了，要換成另一個</td><td>確認之後沒成功：換成說明失敗的對話框</td><td>第 3 節</td></tr></table><ul class="pts"><li>點外面為什麼不關，第 1 節會說理由。</li><li>第 3 節的失敗，是另外接的一條示範流程。原型不會真的失敗，要另外接一條路，看的人才看得到失敗時長什麼樣子。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接一條蓋上一層的連線，除了接到哪一層，還要決定它怎麼出現、怎麼離開。點外面為什麼不關，第 1 節會說理由。第 3 節的失敗，是另外接的一條示範流程。</p>
+    <p><b>對應講義</b>：這一章在學什麼／蓋上來的那一層，怎麼出現、怎麼收、怎麼換</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b52 CH12-R0#b53 CH12-R0#b54 CH12-R0#b55 CH12-R0#b56 CH12-R0#b57 CH12-R0#b58">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts"><li>講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。</li><li>截圖裡的任務是講義預設的工作室任務。你在第七章換成自己的了，字和截圖不一樣是正常的。</li><li>如果你是從第十一章範例複製一份接著做的，那份檔案還是工作室綠。照第五章第 6 節，改色卡裡 Primary 那 4 個顏色，再用 Find and replace 改規則表，就接回你的品牌。</li><li>任務內容，照第七章第 2 節換成你自己的。第二張卡的詳情，照你自己的第二張卡改。</li><li>需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</li><li>讀完開場，你會說得出：蓋上一層和換成另一張差在哪裡；什麼時候要用會擋住操作的那一種；為什麼原型接的是 Overlay / 確認完成，不是 Screen / Confirm。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。截圖裡的任務是講義預設的工作室任務。如果你是從第十一章範例複製一份接著做的，那份檔案還是工作室綠。任務內容，照第七章第 2 節換成你自己的。需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</p>
+    <p><b>對應講義</b>：這一章在學什麼／講義的截圖是綠色，內容是工作室的任務（1／2）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b59">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts big"><li>這一章學完，你會把確認對話框接成打開、取消、標記為完成三條路，說得出點外面為什麼不關；會讓 Toast 自己出現、自己收起；會在已經打開的對話框裡，換成說明失敗的那一個。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一章學完，你會把確認對話框接成打開、取消、標記為完成三條路，說得出點外面為什麼不關；會讓 Toast 自己出現、自己收起；會在已經打開的對話框裡，換成說明失敗的那一個。</p>
+    <p><b>對應講義</b>：這一章在學什麼／講義的截圖是綠色，內容是工作室的任務（2／2）</p>
+    <p><b>接下一張</b>：三節，一節做一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b60 CH12-R0#b61 CH12-R0#b62 CH12-R0#b63 CH12-R0#b64">
+  <div class="frame">
+    <div class="kicker">開場｜第十二章怎麼走</div>
+    <h2 class="h-xl">三節，一節做一件事</h2>
+    <div class="body"><p class="body-zh">和前幾章一樣，在同一份檔案裡接著做。</p><ul class="pts"><li>第 1 節：把「標記為完成」接成蓋上確認對話框，接好取消和標記為完成兩條路。</li><li>第 2 節：讓 Toast 在完成後出現，幾秒後自己收起。</li><li>第 3 節：做一個說明完成失敗的對話框，在已經打開的確認對話框裡換過去，再把蓋上一層的規則寫進規則表。</li></ul><p class="body-zh">每一節也會教：接錯了，怎麼改回來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和前幾章一樣，在同一份檔案裡接著做。第 1 節：把「標記為完成」接成蓋上確認對話框，接好取消和標記為完成兩條路。每一節也會教：接錯了，怎麼改回來。</p>
+    <p><b>對應講義</b>：第十二章怎麼走／三節，一節做一件事</p>
+    <p><b>接下一張</b>：打開第十二章範例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b65 CH12-R0#b66 CH12-R0#b67 CH12-R0#b68 CH12-R0#b69 CH12-R0#b70 CH12-R0#b71 CH12-R0#b72">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">打開第十二章範例</h2>
+    <div class="body"><p class="body-zh">範例是第 1～3 節做完的樣子，只看不改。範例的主色是工作室綠。</p><p><a class="btn" href="https://www.figma.com/design/e9bsTuilip40sDclh9eTiU/" target="_blank" rel="noopener">打開第十二章範例</a></p><p class="body-zh">找三個地方：</p><ul class="pts"><li>① 主線裡多了 Toast 自己出現用的那一層，和說明失敗的對話框，第 2、3 節會做。</li><li>② 規則表「原型」那一區，多了一行蓋上一層的規則。</li><li>③ 播放：點右上角播放按鈕旁邊的小箭頭，選 Present。在新分頁左上角打開側欄，列出五個起點，第五個「完成失敗」是第 3 節加的。</li></ul><ul class="pts"><li>找不到東西的時候，點右上角的百分比數字，選 Zoom to fit，整個畫布會縮回畫面中央。</li><li>範例和你現在的檔案不一樣的地方，都是接下來要做的，現在不一樣是正常的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例是第 1～3 節做完的樣子，只看不改。① 主線裡多了 Toast 自己出現用的那一層，和說明失敗的對話框，第 2、3 節會做。找不到東西的時候，點右上角的百分比數字，選 Zoom to fit，整個畫布會縮回畫面中央。範例和你現在的檔案不一樣的地方，都是接下來要做的，現在不一樣是正常的。</p>
+    <p><b>對應講義</b>：看範例／打開第十二章範例</p>
+    <p><b>接下一張</b>：試著不看講義，用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-R0#b73 CH12-R0#b74 CH12-R0#b75 CH12-R0#b76">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">試著不看講義，用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>蓋上一層和換成另一張，按下去之後，底下的畫面各發生了什麼事？</li><li>相簿刪照片的確認框和「已複製」的提示，都蓋在畫面上。哪一個會擋住你？為什麼要這樣分？</li><li>Screen / Confirm 和蓋上來的 Overlay 看起來一樣。原型為什麼接 Overlay？按「取消」時差在哪裡？</li><li>成品展示裡按「取消」，回到哪一張？那條連線有指定目的地嗎？</li><li>點卡片看詳情用換的，按「標記為完成」用蓋的。兩者差在哪裡？</li></ol><p class="next">第 1 節把詳情的「標記為完成」接成蓋上確認對話框：先決定它出現在哪裡、後面變不變暗、點外面關不關，再接取消和標記為完成兩條路。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 1 節把詳情的「標記為完成」接成蓋上確認對話框：先決定它出現在哪裡、後面變不變暗、點外面關不關，再接取消和標記為完成兩條路。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：讓確認對話框蓋上來，再拿掉。</p>
+  </aside>
+</section>
+
+<!-- ===== CH12-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH12-L1#b01 CH12-L1#b02 CH12-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十二章｜第 1 節</div>
+    <h1 class="h-hero">讓確認對話框蓋上來，再拿掉</h1>
+    <p class="lead">開場在成品展示裡看過，按「標記為完成」，對話框蓋在詳情上；按「取消」，這一層拿掉，回到同一張詳情。這一節在你自己的檔裡接出這三條路：打開對話框、取消、標記為完成。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場在成品展示裡看過，按「標記為完成」，對話框蓋在詳情上；按「取消」，這一層拿掉，回到同一張詳情。這一節在你自己的檔裡接出這三條路：打開對話框、取消、標記為完成。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 1 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b04">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">學完第 1 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>用 Open overlay 把一層蓋到畫面上，決定它出現在哪裡、後面要不要變暗、點外面關不關</li><li>用 Close overlay 拿掉這一層，不用指定回到哪一張</li><li>說得出這個原型為什麼點外面不關。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會。</p>
+    <p><b>接下一張</b>：第十章留下的那一顆按鈕。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b05 CH12-L1#b06 CH12-L1#b07">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">第十章留下的那一顆按鈕</h2>
+    <div class="body"><ul class="pts big"><li>第十章接連線的時候，詳情下方的「標記為完成」沒有接。開場說過，它的接法和換畫面不一樣，留到這一章。</li><li>第十一章第 2 節做了過渡畫面 Screen / Tasks · 完成前。那時說「確認」之後接到它，指的就是對話框裡的「標記為完成」。這一節把這一條接上，按下去，清單上那張卡會原地變成已完成。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章接連線的時候，詳情下方的「標記為完成」沒有接。第十一章第 2 節做了過渡畫面 Screen / Tasks · 完成前。</p>
+    <p><b>對應講義</b>：第十章留下的那一顆按鈕</p>
+    <p><b>接下一張</b>：蓋上一層：Open overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b08 CH12-L1#b09 CH12-L1#b10 CH12-L1#b11 CH12-L1#b12">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">蓋上一層：Open overlay</h2>
+    <div class="body"><p class="body-zh">接連線的時候，Action 清單裡有三個動作，名字都有 overlay。Overlay 就是第八章說的「蓋在上面的一層」。</p><table class="tb small"><tr><th>動作</th><th>意思</th><th>在哪一節用</th></tr><tr><td>Open overlay</td><td>打開一層，蓋在目前的畫面上</td><td>第 1 節</td></tr><tr><td>Swap overlay</td><td>把蓋著的那一層換成另一層</td><td>第 3 節</td></tr><tr><td>Close overlay</td><td>拿掉蓋著的那一層</td><td>第 1 節</td></tr></table><ul class="pts"><li>選了 Open overlay，小視窗多一格 Overlay，選要蓋上去的是哪一層。這裡選第八章做的 Overlay / 確認完成。</li><li>Screen / Confirm 是詳情加上對話框的那張照片，不要選它。它裡面的按鈕沒有接連線，蓋上去之後，按「取消」不會有反應。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接連線的時候，Action 清單裡有三個動作，名字都有 overlay。選了 Open overlay，小視窗多一格 Overlay，選要蓋上去的是哪一層。Screen / Confirm 是詳情加上對話框的那張照片，不要選它。</p>
+    <p><b>對應講義</b>：蓋上一層：Open overlay</p>
+    <p><b>接下一張</b>：選好那一層，還有三格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b13 CH12-L1#b14 CH12-L1#b15 CH12-L1#b16 CH12-L1#b17">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">選好那一層，還有三格</h2>
+    <div class="body split img-r"><div><ul class="pts big"><li>選好 Overlay / 確認完成，下面多出三格。它們就是開場說的三件事，出現在哪裡、後面要不要變暗、點外面會不會關。這一節三格都不改，下面一格一格說為什麼。</li><li><b>Position（位置）</b>決定這一層出現在畫面的哪裡，預設 Centered（正中間）。清單裡還有上方、下方、四個角落，和自己指定的 Manual。</li><li>Overlay / 確認完成 和手機畫面一樣大，放在正中間就剛好蓋滿。對話框在這一層的正中間，是第八章第 2 節排好的。</li></ul></div><figure class="shot"><img src="assets/ch12/L1-04-OpenOverlay三格預設.png" alt="Interaction 小視窗：Action 是 Open overlay；Overlay 是 Overlay / 確認完成，標 ①；Position 是 Centered，標 ②；沒勾的 Close when clicking outside 和 Background 兩個勾選框，標 ③；Animation 是 Instant，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：選好 Overlay / 確認完成，下面多出三格。Position（位置） 決定這一層出現在畫面的哪裡，預設 Centered（正中間）。Overlay / 確認完成 和手機畫面一樣大，放在正中間就剛好蓋滿。</p>
+    <p><b>對應講義</b>：選好那一層，還有三格（1／2）</p>
+    <p><b>接下一張</b>：選好那一層，還有三格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b18 CH12-L1#b19 CH12-L1#b20">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">選好那一層，還有三格</h2>
+    <div class="body"><ul class="pts big"><li><b>Background（背景）</b>勾了，Figma 會在這一層後面加一層 25% 的黑。第八章已經自己畫了 Dim，再勾一次，後面會暗兩層，所以不勾。</li><li><b>Close when clicking outside（點外面就關）</b>勾了，點到這一層外面就會拿掉它。可是 Overlay / 確認完成 整張蓋滿手機畫面，Dim 也在這一層裡面，點哪裡都點在這一層上，沒有外面可以點。勾了，點暗的地方也不會關。</li><li>勾了沒有作用，還會讓看檔案的人以為點外面會關，所以保持不勾。最下面收起來的 State，這門課用不到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Background（背景） 勾了，Figma 會在這一層後面加一層 25% 的黑。Close when clicking outside（點外面就關） 勾了，點到這一層外面就會拿掉它。勾了沒有作用，還會讓看檔案的人以為點外面會關，所以保持不勾。</p>
+    <p><b>對應講義</b>：選好那一層，還有三格（2／2）</p>
+    <p><b>接下一張</b>：點外面為什麼不關。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b21 CH12-L1#b22">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">點外面為什麼不關</h2>
+    <div class="body"><ul class="pts big"><li>點對話框旁邊變暗的地方，有的 App 會關掉對話框，有的不理它。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：點對話框旁邊變暗的地方，有的 App 會關掉對話框，有的不理它。</p>
+    <p><b>對應講義</b>：點外面為什麼不關</p>
+    <p><b>接下一張</b>：UX 常識：確認對話框，點外面要不要關。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b23">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">UX 常識：確認對話框，點外面要不要關</h2>
+    <div class="body"><ul class="pts"><li>Google 較早的一版設計規範 Material Design 2，寫對話框可以按取消鈕關掉，也可以點對話框外面變暗的地方關掉。確認類的對話框，點外面就等於按了取消，事情不會做。</li><li>Material Design 2 也寫，這種關法可以停用。停用時，使用者要選對話框裡的一個動作，才能繼續。</li><li>Apple 的 Human Interface Guidelines 談會擋住操作的畫面時，寫它要使用者做一個明確的動作才能關，也要給人一個看得出來的關閉方式。</li></ul><p class="cap">出處：Google，Material Design 2〈Dialogs〉，m2.material.io（Google 已停止更新這一版）；Apple，Human Interface Guidelines〈Modality〉，developer.apple.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Google 較早的一版設計規範 Material Design 2，寫對話框可以按取消鈕關掉，也可以點對話框外面變暗的地方關掉。Material Design 2 也寫，這種關法可以停用。</p>
+    <p><b>對應講義</b>：UX 常識：確認對話框，點外面要不要關（重點框）。</p>
+    <p><b>接下一張</b>：兩家的做法不一樣。放在一起看，點到外面，。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b24 CH12-L1#b25 CH12-L1#b26 CH12-L1#b27">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">兩家的做法不一樣。放在一起看，點到外面，</h2>
+    <div class="body"><ul class="pts"><li>兩家的做法不一樣。放在一起看，點到外面，最多只會取消，不會把事情做掉。</li><li>這門課的原型選擇不關，這是講義的設計判斷。標記為完成會通知小安，通知發出去就收不回來，所以第八章才決定先問一句。既然要問，就要使用者看清楚、明確按「取消」或「標記為完成」，點到旁邊不算回答。</li><li>點旁邊就關，還會留下一個疑問。想像在購物 App 按「取消訂單」，跳出確認框，手指碰到旁邊，框就不見了。訂單到底取消了沒？你得點進訂單再看一次。點旁邊不關，框就一直在，直到你按下其中一顆，你很清楚自己選了什麼。</li><li>如果你做的對話框只是給人看一眼，點旁邊就關比較順手，可以在 Dim 上接一條 Close overlay。點到暗的地方，這一層就拿掉。這一節不接。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩家的做法不一樣。這門課的原型選擇不關，這是講義的設計判斷。點旁邊就關，還會留下一個疑問。如果你做的對話框只是給人看一眼，點旁邊就關比較順手，可以在 Dim 上接一條 Close overlay。</p>
+    <p><b>對應講義</b>：兩家的做法不一樣。放在一起看，點到外面，</p>
+    <p><b>接下一張</b>：怎麼出現：Dissolve。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b28 CH12-L1#b29 CH12-L1#b30">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">怎麼出現：Dissolve</h2>
+    <div class="body"><ul class="pts big"><li>三格下面是 Animation。打開一層的時候，清單裡只剩 Instant、Dissolve、Move in 選得到，其他是灰的。</li><li>這一層蓋上來，問完就拿掉，沒有往裡走，選淡入的 Dissolve。Easing、Duration 和第十一章一樣，用預設的 Ease out、300ms，不改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：三格下面是 Animation。這一層蓋上來，問完就拿掉，沒有往裡走，選淡入的 Dissolve。</p>
+    <p><b>對應講義</b>：怎麼出現：Dissolve</p>
+    <p><b>接下一張</b>：拿掉這一層：Close overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b31 CH12-L1#b32 CH12-L1#b33">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">拿掉這一層：Close overlay</h2>
+    <div class="body"><ul class="pts big"><li>對話框裡的「取消」接 Close overlay。它的小視窗只有 Trigger 和 Action 兩格，沒有 Destination，也沒有 Animation。</li><li>它不用知道要回到哪一張，因為詳情從頭到尾都在底下。拿掉這一層，詳情就露出來。播放的時候，這一層會照打開時的 Dissolve，反過來淡出。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對話框裡的「取消」接 Close overlay。它不用知道要回到哪一張，因為詳情從頭到尾都在底下。</p>
+    <p><b>對應講義</b>：拿掉這一層：Close overlay</p>
+    <p><b>接下一張</b>：標記為完成：換到過渡畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b34 CH12-L1#b35 CH12-L1#b36 CH12-L1#b37 CH12-L1#b38">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">標記為完成：換到過渡畫面</h2>
+    <div class="body"><ul class="pts"><li>對話框裡的「標記為完成」用 Navigate to，換到 Screen / Tasks · 完成前，轉場選 Dissolve。</li><li>這一下除了回到清單，事情也做完了，接著卡片要原地變成已完成。用第十一章退回用的 Move out，看起來會像按了返回，好像什麼都沒做就退出來。Dissolve 沒有方向，清單直接淡入，眼睛停在清單上，接著看卡片怎麼變。</li><li>換畫面的時候，蓋著的這一層會跟著一起換掉，不用先接 Close overlay。播放的時候，詳情和對話框一起淡出，清單淡入，接著就是第十一章做的那一段，卡片原地變成已完成。</li><li>第十一章加的第四個起點「完成任務」留著。想直接看卡片變已完成，從那裡播，不用從登入點起。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對話框裡的「標記為完成」用 Navigate to，換到 Screen / Tasks · 完成前，轉場選 Dissolve。這一下除了回到清單，事情也做完了，接著卡片要原地變成已完成。換畫面的時候，蓋著的這一層會跟著一起換掉，不用先接 Close overlay。第十一章加的第四個起點「完成任務」留著。</p>
+    <p><b>對應講義</b>：標記為完成：換到過渡畫面</p>
+    <p><b>接下一張</b>：第二件的詳情，這一節不接。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b39 CH12-L1#b40">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">第二件的詳情，這一節不接</h2>
+    <div class="body"><ul class="pts big"><li>Screen / Detail · 第二件 的「標記為完成」，第十章拿掉了連線，這一節也不接。第 3 節要用它示範完成失敗。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Screen / Detail · 第二件 的「標記為完成」，第十章拿掉了連線，這一節也不接。</p>
+    <p><b>對應講義</b>：第二件的詳情，這一節不接</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b41 CH12-L1#b42 CH12-L1#b43 CH12-L1#b44 CH12-L1#b45">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>接成了換畫面</b>：Action 選成 Navigate to，會整張換成 Overlay / 確認完成，詳情不在底下了，按「取消」也沒有一層可以拿掉。選起那顆按鈕，點 Interactions 底下那一列，Action 改回 Open overlay，Overlay 重選 Overlay / 確認完成。</li><li><b>Overlay 選錯了</b>：點 Overlay 那一格，重選 Overlay / 確認完成。</li><li><b>勾了 Background 或 Close when clicking outside</b>：再點一次那個勾選框，取消勾。</li><li><b>接到 Screen / Confirm 裡的按鈕</b>：Screen / Confirm 也有一模一樣的對話框，按住 Cmd（Windows 是 Ctrl）點的時候，可能選到它。看 Layers，按鈕要在 Overlay / 確認完成 底下。接錯的那一條，滑過 Interactions 那一列，點右邊的 − 刪掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接成了換畫面 ：Action 選成 Navigate to，會整張換成 Overlay / 確認完成，詳情不在底下了，按「取消」也沒有一層可以拿掉。Overlay 選錯了 ：點 Overlay 那一格，重選 Overlay / 確認完成。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（1／2）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b46">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts big"><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。退的時候，選取會跳回上一個選的圖層，看清楚是哪一條再停。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（2／2）</p>
+    <p><b>接下一張</b>：第 1 步：選起詳情的「標記為完成」，加一條互動。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b47 CH12-L1#b48">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選起詳情的「標記為完成」，加一條互動</h2>
+    <div class="body"><ul class="pts"><li>在畫布上找到 Screen / Detail，名字後面沒有「·」的那一張。</li><li>按住 Cmd（Windows 是 Ctrl）點下方的「標記為完成」，點在字右邊的空白處。看 Layers，選起的要是 Button，在 Screen / Detail、Action bar 底下。</li><li>右側切到 Prototype 分頁，點 Interactions 右邊的 ＋。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interactions 多一列 Click，Interaction 小視窗打開，Trigger 是 On click，Action 是 None。</p>
+    <p><b>對應講義</b>：動手第 1 步：選起詳情的「標記為完成」，加一條互動</p>
+    <p><b>接下一張</b>：第 1 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L1#b48">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選起詳情的「標記為完成」，加一條互動</h2>
+    <div class="body"><p class="see">做完會看到：Interactions 多一列 Click，Interaction 小視窗打開，Trigger 是 On click，Action 是 None。</p><p class="cap">Variant interactions 底下的 Press、Hover，是第十章第 4 節設的按下和滑過，不要動。</p><figure class="shot wide"><img src="assets/ch12/L1-01-選起標記為完成.png" alt="左側 Layers 裡選起的 Button，在 Screen / Detail、Action bar 底下，標 ①；畫布上詳情下方被選起的「標記為完成」按鈕，標 ②；右側 Prototype 分頁 Interactions 右邊的 ＋，標 ③；它下面 Variant interactions 有 Press、Hover 兩列" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 1 步：選起詳情的「標記為完成」，加一條互動的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 2 步：Action 選 Open overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b49">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>Action 選 Open overlay</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Action 右邊的 None，打開清單。</li><li>在清單第四組，點 Open overlay。</li></ul><p class="see">做完會看到：Action 是 Open overlay，下面多一格 Overlay，寫著 None。</p></div><figure class="shot"><img src="assets/ch12/L1-02-Action清單.png" alt="打開的 Action 清單，分成五組；第三組 Set variable、Set variable mode、Conditional 下面的第四組 Open overlay、Swap overlay、Close overlay，其中 Open overlay 標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Action 是 Open overlay，下面多一格 Overlay，寫著 None。</p>
+    <p><b>對應講義</b>：動手第 2 步：Action 選 Open overlay</p>
+    <p><b>接下一張</b>：第 3 步：Overlay 選 Overlay / 確認完成。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b50">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>Overlay 選 Overlay / 確認完成</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Overlay 右邊的 None，打開清單。</li><li>清單很長，往下捲，看字點 Overlay / 確認完成。</li></ul><p class="see">做完會看到：多出 Position、Close when clicking outside、Background、Animation 幾格，就是前面「選好那一層，還有三格」那張圖。畫布上，按鈕拉出一條藍線。</p></div><figure class="shot"><img src="assets/ch12/L1-03-Overlay清單.png" alt="打開的 Overlay 清單，最上面是 Wireframe / Tasks · 已完成、Flow / 完成一筆任務，接著 Frame 1 到 Frame 12、IA / 工作室、Requirements、Screen List，接著反白的 Overlay / 確認完成，標 ①；下面是 Rules、Screen / Confirm 和其他畫面" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：多出 Position、Close when clicking outside、Background、Animation 幾格，就是前面「選好那一層，還有三格」那張圖。畫布上，按鈕拉出一條藍線。</p>
+    <p><b>對應講義</b>：動手第 3 步：Overlay 選 Overlay / 確認完成</p>
+    <p><b>接下一張</b>：第 4 步：三格不改，Animation 選 Dissolve。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b51">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>三格不改，Animation 選 Dissolve</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>Position 保持 Centered。</li><li>Close when clicking outside、Background 都保持不勾。</li><li>點 Animation 右邊的 Instant，選 Dissolve。</li><li>Easing、Duration 不用改。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Animation 是 Dissolve，Easing 是 Ease out，Duration 是 300ms；兩個勾選框都沒勾。</p></div><figure class="shot"><img src="assets/ch12/L1-05-選了Dissolve.png" alt="同一個小視窗：Position Centered，兩個勾選框都沒勾；Animation 是 Dissolve，標 ①；下面 Easing 是 Ease out、Duration 是 300ms，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Animation 是 Dissolve，Easing 是 Ease out，Duration 是 300ms；兩個勾選框都沒勾。</p>
+    <p><b>對應講義</b>：動手第 4 步：三格不改，Animation 選 Dissolve</p>
+    <p><b>接下一張</b>：第 5 步：選起對話框裡的「取消」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b52">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>選起對話框裡的「取消」</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在畫布上找到 Overlay / 確認完成。它和 Screen / Detail 在同一排，往右隔一張 Screen / Tasks · 完成後，只有變暗的底和對話框。</li><li>按住 Cmd（Windows 是 Ctrl）點對話框裡的「取消」，點在字左邊的空白處。看 Layers，選起的要是 Button，在 Overlay / 確認完成、Dialog、Actions 底下的第一個。</li><li>點 Interactions 右邊的 ＋。</li></ul><p class="see">做完會看到：Interaction 小視窗打開，Action 是 None。</p></div><figure class="shot"><img src="assets/ch12/L1-06-選起對話框的取消.png" alt="左側 Layers 展開 Overlay / 確認完成、Dialog、Actions，選起的是 Actions 底下第一個 Button，標 ①；畫布上 Overlay / 確認完成 的對話框裡，被選起的「取消」按鈕，標 ②；右側 Interactions 右邊的 ＋，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interaction 小視窗打開，Action 是 None。</p>
+    <p><b>對應講義</b>：動手第 5 步：選起對話框裡的「取消」</p>
+    <p><b>接下一張</b>：第 6 步：「取消」接 Close overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b53">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>「取消」接 Close overlay</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Action 右邊的 None，在清單第四組點 Close overlay。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：小視窗只有 Trigger 和 Action 兩格。畫布上的「取消」沒有拉出藍線，旁邊多一個小方塊標記。</p></div><figure class="shot"><img src="assets/ch12/L1-07-取消選CloseOverlay.png" alt="Interaction 小視窗只有兩格：Trigger 是 On click，Action 是 Close overlay，標 ①；畫布上「取消」按鈕右上方多了一個藍色的小方塊標記，標 ②，沒有藍線" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：小視窗只有 Trigger 和 Action 兩格。畫布上的「取消」沒有拉出藍線，旁邊多一個小方塊標記。</p>
+    <p><b>對應講義</b>：動手第 6 步：「取消」接 Close overlay</p>
+    <p><b>接下一張</b>：第 7 步：選起對話框裡的「標記為完成」，選目的地。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>選起對話框裡的「標記為完成」，選目的地</h2>
+    <div class="body"><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點對話框裡的「標記為完成」，點在字右邊的空白處。看 Layers，選起的要是 Actions 底下的第二個 Button。</li><li>點 Interactions 右邊的 ＋。</li><li>Action 選 Navigate to。</li><li>點 Destination 右邊的 None，往下捲，看字點 Screen / Tasks · 完成前。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Destination 那一格的名字太長，被截成 Screen / Tasks · …。看畫布，藍線從按鈕往左下拉到 Screen / Tasks · 完成前。</p>
+    <p><b>對應講義</b>：動手第 7 步：選起對話框裡的「標記為完成」，選目的地</p>
+    <p><b>接下一張</b>：第 7 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>選起對話框裡的「標記為完成」，選目的地</h2>
+    <div class="body"><p class="see">做完會看到：Destination 那一格的名字太長，被截成 Screen / Tasks · …。看畫布，藍線從按鈕往左下拉到 Screen / Tasks · 完成前。</p><p class="cap">清單裡 Screen / Tasks 開頭的有好幾張，名字後面不一樣。要選的是「· 完成前」。</p><figure class="shot wide"><img src="assets/ch12/L1-08-Destination完成前.png" alt="打開的 Destination 清單，Screen / Tasks 下面反白的 Screen / Tasks · 完成前，標 ①；左側 Layers 裡選起的是 Actions 底下第二個 Button，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 7 步：選起對話框裡的「標記為完成」，選目的地的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 8 步：Animation 選 Dissolve。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b55">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>Animation 選 Dissolve</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Animation 右邊的 Instant，選 Dissolve。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Action 是 Navigate to，Animation 是 Dissolve，Easing 是 Ease out，Duration 是 300ms。</p></div><figure class="shot"><img src="assets/ch12/L1-09-標記為完成Dissolve.png" alt="Interaction 小視窗：Action 是 Navigate to；Destination 被截成 Screen / Tasks · …，標 ①；Animation 是 Dissolve，標 ②，下面 Ease out、300ms；畫布上一條藍線從對話框往左下拉出去" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Action 是 Navigate to，Animation 是 Dissolve，Easing 是 Ease out，Duration 是 300ms。</p>
+    <p><b>對應講義</b>：動手第 8 步：Animation 選 Dissolve</p>
+    <p><b>接下一張</b>：第 9 步：播放：打開、點旁邊、取消。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>播放：打開、點旁邊、取消</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>點「登入」，點第一張卡，在詳情按下面的「標記為完成」。</li><li>對話框出來之後，點對話框上方變暗的地方。</li><li>按對話框裡的「取消」。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：按「標記為完成」，對話框和變暗的底一起淡入。點暗的地方，什麼事都沒有。按「取消」，這一層淡出，還是同一張詳情。</p>
+    <p><b>對應講義</b>：動手第 9 步：播放：打開、點旁邊、取消</p>
+    <p><b>接下一張</b>：第 9 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>播放：打開、點旁邊、取消</h2>
+    <div class="body"><p class="see">做完會看到：按「標記為完成」，對話框和變暗的底一起淡入。點暗的地方，什麼事都沒有。按「取消」，這一層淡出，還是同一張詳情。</p><p class="cap">這是開場那張成品展示的圖。你的檔現在播放起來，會和它一樣。</p><figure class="shot wide"><img src="assets/ch12/R0-1-蓋上來再拿掉.png" alt="開場那張圖：成品展示的原型，三張手機畫面並排。① 任務詳情，還沒按。② 按「標記為完成」之後，詳情變暗，正中間浮著對話框。③ 按「取消」之後，回到和 ① 同一張詳情" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 9 步：播放：打開、點旁邊、取消的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 10 步：播放：標記為完成。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>播放：標記為完成</h2>
+    <div class="body"><ul class="pts"><li>在詳情再按一次「標記為完成」。</li><li>這次按對話框裡的「標記為完成」。</li><li>看完，點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：詳情和對話框一起淡出，清單淡入。過一下，第一張卡原地變成已完成，上方本週進度的數字從 5 變成 6，下方浮出 Toast。</p><p class="see">Toast 會一直停在那裡，這是第 2 節要處理的。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：詳情和對話框一起淡出，清單淡入。過一下，第一張卡原地變成已完成，上方本週進度的數字從 5 變成 6，下方浮出 Toast。Toast 會一直停在那裡，這是第 2 節要處理的。</p>
+    <p><b>對應講義</b>：動手第 10 步：播放：標記為完成</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b58 CH12-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>詳情的「標記為完成」：Open overlay，Overlay / 確認完成，Position Centered，兩個勾選框都沒勾，Dissolve。</li><li>Overlay / 確認完成 裡的「取消」：Close overlay。</li><li>Overlay / 確認完成 裡的「標記為完成」：Navigate to，Screen / Tasks · 完成前，Dissolve。</li><li>三顆按鈕的 Press、Hover 都還在。</li><li>播放：點暗的地方不會關；取消回同一張詳情；標記為完成回到清單，卡片變成已完成。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：詳情的「標記為完成」：Open overlay，Overlay / 確認完成，Position Centered，兩個勾選框都沒勾，Dissolve；Overlay / 確認完成 裡的「取消」：Close overlay；Overlay / 確認完成 裡的「標記為完成」：Navigate to，Screen / Tasks · 完成前，Dissolve……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b60 CH12-L1#b61 CH12-L1#b62">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按「標記為完成」，後面的詳情不見了，按「取消」沒有反應</td><td>詳情那條的 Action 選成了 Navigate to。選起那顆按鈕，點 Interactions 底下那一列，Action 改成 Open overlay，Overlay 選 Overlay / 確認完成。</td></tr><tr><td>對話框蓋上來，後面變得很暗</td><td>Background 勾了，和第八章畫的 Dim 疊成兩層。選起詳情的「標記為完成」，點 Interactions 底下那一列，取消勾 Background。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按「標記為完成」，後面的詳情不見了，按「取消」沒有反應；對話框蓋上來，後面變得很暗。</p>
+    <p><b>對應講義</b>：常見問題（1／3）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b63 CH12-L1#b64 CH12-L1#b65">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>對話框蓋上來了，按「取消」沒有反應</td><td>有兩種可能。第一種，詳情那條的 Overlay 選成了 Screen / Confirm，它裡面的按鈕沒有接：點 Interactions 底下那一列，Overlay 重選 Overlay / 確認完成。第二種，Close overlay 接到 Screen / Confirm 裡的「取消」了：到 Overlay / 確認完成，選起它的「取消」，看 Interactions 有沒有 Click → Close overlay。沒有，照第 5、6 步再接一次；Screen / Confirm 裡接錯的那一條刪掉。</td></tr><tr><td>Interactions 多了一列 Click，後面寫 None</td><td>按了 ＋，還沒選 Action，小視窗就關掉了。點那一列重新打開，照步驟選 Action；不要了，就滑過那一列，點右邊的 − 刪掉。</td></tr><tr><td>用 Present 播放，點暗的地方，按鈕閃了一下藍框</td><td>那是第十章第 6 節的熱區提示：點到沒有連線的地方，點得到的地方會閃一下。對話框沒有要關，這是正常的。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：對話框蓋上來了，按「取消」沒有反應；Interactions 多了一列 Click，後面寫 None；用 Present 播放，點暗的地方，按鈕閃了一下藍框。</p>
+    <p><b>對應講義</b>：常見問題（2／3）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b66">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（3／3）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L1#b67 CH12-L1#b68 CH12-L1#b69">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>Open overlay 和 Navigate to，按下去之後，底下的詳情各發生了什麼事？</li><li>Close overlay 為什麼不用選回到哪一張？</li><li>這一節為什麼不勾 Background？</li><li>勾了 Close when clicking outside，點暗的地方為什麼還是不會關？</li><li>這個原型點外面不關，理由是什麼？如果是只給人看一眼的提示，你會怎麼做？</li></ol><p class="next">第 2 節處理完成後浮出來的 Toast：它也是蓋上去的一層，可是不用按，過幾秒自己收起。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 2 節處理完成後浮出來的 Toast：它也是蓋上去的一層，可是不用按，過幾秒自己收起。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：讓 Toast 自己出現、自己收起。</p>
+  </aside>
+</section>
+
+<!-- ===== CH12-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH12-L2#b01 CH12-L2#b02 CH12-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十二章｜第 2 節</div>
+    <h1 class="h-hero">讓 Toast 自己出現、自己收起</h1>
+    <p class="lead">第 1 節做完，按下對話框的「標記為完成」，清單上那張卡變成已完成，下方浮出 Toast。可是 Toast 一直停在那裡。第八章第 1 節說過，Toast 過幾秒就自己消失，不用按。這一節讓它真的這樣做。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 1 節做完，按下對話框的「標記為完成」，清單上那張卡變成已完成，下方浮出 Toast。可是 Toast 一直停在那裡。第八章第 1 節說過，Toast 過幾秒就自己消失，不用按。這一節讓它真的這樣做。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 2 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b04">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">學完第 2 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>把畫面上的一個東西拿出來，做成蓋上去的一層</li><li>用 After delay 讓這一層自己打開、過幾秒自己拿掉</li><li>說得出 Toast 為什麼要自己收起，停多久比較好。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會。</p>
+    <p><b>接下一張</b>：Toast 為什麼一直停著。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b05 CH12-L2#b06 CH12-L2#b07 CH12-L2#b08 CH12-L2#b09">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">Toast 為什麼一直停著</h2>
+    <div class="body"><ul class="pts"><li>現在的 Toast，是 Screen / Tasks · 完成後 這張畫面的一部分，和卡片、數字畫在同一張上。第十一章第 2 節換到完成後的時候，它跟著卡片一起淡入。</li><li>只要畫面還在，它就跟著在。完成後之後沒有接下一張，Toast 就沒有機會離開，第十一章第 2 節也提過這件事。</li><li>要它自己收起，又要畫面留在完成後，就要把它從畫面裡拿出來，變成蓋上去的一層。打開這一層，Toast 出現；拿掉這一層，Toast 收起，底下的完成後一直都在。</li><li>第 1 節的確認對話框也是蓋上去的一層，兩個收起的方式不一樣。對話框要等人按「取消」或「標記為完成」，才拿掉。Toast 不等人，時間到了就自己拿掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：現在的 Toast，是 Screen / Tasks · 完成後 這張畫面的一部分，和卡片、數字畫在同一張上。只要畫面還在，它就跟著在。要它自己收起，又要畫面留在完成後，就要把它從畫面裡拿出來，變成蓋上去的一層。第 1 節的確認對話框也是蓋上去的一層，兩個收起的方式不一樣。</p>
+    <p><b>對應講義</b>：Toast 為什麼一直停著</p>
+    <p><b>接下一張</b>：靠時間打開、靠時間拿掉：After delay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b10 CH12-L2#b11 CH12-L2#b12 CH12-L2#b13 CH12-L2#b14">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">靠時間打開、靠時間拿掉：After delay</h2>
+    <div class="body"><ul class="pts"><li>第十一章第 2 節用過 After delay：畫面出現後，等一段時間，就自己做下一個動作。那時是完成前等 800ms，自己換到完成後。</li><li>這一節用兩次。一次放在完成後，畫面出現後等 300ms，打開 Toast 這一層。另一次放在 Toast 這一層，它出現後等 4000ms，也就是 4 秒，拿掉自己。</li><li>等 300ms 再打開，是讓卡片先換。300ms 和第十一章卡片換過去的時間一樣長，眼睛先看卡片變成已完成，再讀 Toast 上的結果。</li><li>拿掉用的是第 1 節學過的 Close overlay。它放在 Toast 這一層自己身上，等到時間，就把自己拿掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十一章第 2 節用過 After delay：畫面出現後，等一段時間，就自己做下一個動作。這一節用兩次。等 300ms 再打開，是讓卡片先換。拿掉用的是第 1 節學過的 Close overlay。</p>
+    <p><b>對應講義</b>：靠時間打開、靠時間拿掉：After delay</p>
+    <p><b>接下一張</b>：停多久。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b15 CH12-L2#b16">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">停多久</h2>
+    <div class="body"><ul class="pts big"><li>Toast 停太短，字還沒讀完就不見了。停太久，它會一直蓋在畫面下方。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Toast 停太短，字還沒讀完就不見了。</p>
+    <p><b>對應講義</b>：停多久</p>
+    <p><b>接下一張</b>：UX 常識：會自己消失的提示，停多久。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b17">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">UX 常識：會自己消失的提示，停多久</h2>
+    <div class="body"><ul class="pts"><li>Google 的設計規範 Material Design 3，把這種浮在畫面下方的一行提示叫 snackbar。沒有按鈕的 snackbar，可以在 4 到 10 秒後自己收起，秒數依平台不同。有按鈕的就留著，等人按或關掉。</li></ul><p class="cap">出處：Google，Material Design 3〈Snackbar〉Guidelines，m3.material.io。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Google 的設計規範 Material Design 3，把這種浮在畫面下方的一行提示叫 snackbar。</p>
+    <p><b>對應講義</b>：UX 常識：會自己消失的提示，停多久（重點框）。</p>
+    <p><b>接下一張</b>：這裡的 Toast 只有一行字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b18 CH12-L2#b19 CH12-L2#b20">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">這裡的 Toast 只有一行字</h2>
+    <div class="body"><ul class="pts big"><li>這裡的 Toast 只有一行字「已標記為完成，已通知小安」，沒有按鈕，取最短的 4 秒。一行字讀得完，也不會一直蓋著。</li><li>開場說的「已複製」也是這一種：閃出來，你不用理它，過幾秒自己不見，不擋你。這裡的 Toast 字比「已複製」長一點，停 4 秒剛好讀完。</li><li>會自己消失，也就是可能被錯過，第八章第 1 節才說要人決定的事不放在 Toast。這個 Toast 只是告訴你結果，錯過了，看清單上那張卡也知道做完了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這裡的 Toast 只有一行字「已標記為完成，已通知小安」，沒有按鈕，取最短的 4 秒。開場說的「已複製」也是這一種：閃出來，你不用理它，過幾秒自己不見，不擋你。會自己消失，也就是可能被錯過，第八章第 1 節才說要人決定的事不放在 Toast。</p>
+    <p><b>對應講義</b>：這裡的 Toast 只有一行字</p>
+    <p><b>接下一張</b>：這一層要多大。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b21 CH12-L2#b22 CH12-L2#b23 CH12-L2#b24 CH12-L2#b25">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">這一層要多大</h2>
+    <div class="body"><ul class="pts"><li>Toast 做成一層，可以照第 1 節的 Overlay / 確認完成 來做。那一層和手機畫面一樣大，Position 選 Centered，放在正中間剛好蓋滿。</li><li>Toast 拿出來之後，要先包成一個框，才能像它那樣，整層設大小、放位置。包框的快捷鍵是 Cmd+Option+G（Windows 是 Ctrl+Alt+G），Figma 會在選起的東西外面，包一個剛好包住它的框。</li><li>選著什麼都可以這樣包。第十一章第 3 節說過，不小心按到，東西外面會多一層框。包錯了，馬上按 Cmd+Z（Windows 是 Ctrl+Z）退回去。</li><li>包好的框改名 Overlay / Toast，大小和位置照下面這張表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Toast 做成一層，可以照第 1 節的 Overlay / 確認完成 來做。Toast 拿出來之後，要先包成一個框，才能像它那樣，整層設大小、放位置。選著什麼都可以這樣包。包好的框改名 Overlay / Toast，大小和位置照下面這張表。</p>
+    <p><b>對應講義</b>：這一層要多大（1／3）</p>
+    <p><b>接下一張</b>：這一層要多大。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b26 CH12-L2#b27 CH12-L2#b28">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">這一層要多大</h2>
+    <div class="body"><table class="tb small"><tr><th>要設的</th><th>值</th><th>為什麼</th></tr><tr><td>Overlay / Toast 的大小</td><td>402 × 874</td><td>和手機畫面一樣大</td></tr><tr><td>Overlay / Toast 的填色</td><td>沒有</td><td>透明，蓋上去只看得到 Toast</td></tr><tr><td>裡面 Toast 的位置</td><td>X 85、Y 702</td><td>原本在完成後裡的位置，離底部導覽 24</td></tr><tr><td>Position</td><td>Centered</td><td>和 Overlay / 確認完成 一樣，剛好蓋滿</td></tr></table><ul class="pts"><li>把框撐大的時候，Toast 會自己跑到框的最下面。第八章第 1 節替它設了 Constraints，水平置中、貼著 Bottom。框變寬，它跟著置中；框變高，它跟著貼底。水平剛好落在 85，只要把 Y 改回 702。</li><li>Position 還有一個 Manual，用拖的放位置，沒有數字可以核對，這一節不用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：把框撐大的時候，Toast 會自己跑到框的最下面。Position 還有一個 Manual，用拖的放位置，沒有數字可以核對，這一節不用。</p>
+    <p><b>對應講義</b>：這一層要多大（2／3）</p>
+    <p><b>接下一張</b>：這一層要多大。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b29">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">這一層要多大</h2>
+    <div class="body"><ul class="pts big"><li>Close when clicking outside 和 Background 一樣不勾。Toast 後面不需要變暗；這一層又蓋滿整張畫面，沒有外面可以點。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Close when clicking outside 和 Background 一樣不勾。</p>
+    <p><b>對應講義</b>：這一層要多大（3／3）</p>
+    <p><b>接下一張</b>：原型裡，Toast 開著時底下按不到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b30 CH12-L2#b31 CH12-L2#b32">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">原型裡，Toast 開著時底下按不到</h2>
+    <div class="body"><ul class="pts big"><li>開場說過，Toast 是不擋操作的那一種。真的 App 裡，Toast 浮著的時候，你照樣能點底下的卡片。</li><li>Figma 的原型做不到這一點。蓋上去的一層開著的時候，底下的畫面都按不到，Toast 這一層也一樣，等它收起才按得到。這個原型裡，Toast 只停 4 秒，完成後這張也沒有要按的連線，不影響播放。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，Toast 是不擋操作的那一種。Figma 的原型做不到這一點。</p>
+    <p><b>對應講義</b>：原型裡，Toast 開著時底下按不到</p>
+    <p><b>接下一張</b>：完成後裡的那一個，順便拿掉。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b33 CH12-L2#b34 CH12-L2#b35">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">完成後裡的那一個，順便拿掉</h2>
+    <div class="body"><ul class="pts big"><li>Toast 要從完成後裡拿出來。把它直接拖出畫面，拖到畫布的空白處，完成後裡就沒有它了，拿出來和拿掉一次做完。</li><li>第八章第 1 節說過，等 Toast 消失，這張卡才離開待處理。卡片離開、其他卡往上補，和這一章蓋上去的層無關，這一節不做。原型播到 Toast 收起就停，卡片留在原位，標著已完成。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Toast 要從完成後裡拿出來。第八章第 1 節說過，等 Toast 消失，這張卡才離開待處理。</p>
+    <p><b>對應講義</b>：完成後裡的那一個，順便拿掉</p>
+    <p><b>接下一張</b>：規則表跟著改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b36 CH12-L2#b37 CH12-L2#b38">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">規則表跟著改</h2>
+    <div class="body"><ul class="pts big"><li>第八章第 1 節在規則表的回饋方式那一行寫了：Toast 放在畫面這一層，Ignore auto layout。現在它不在畫面裡了，這一句要改。規則表留著舊的寫法，下次照規則做，又會把 Toast 放回畫面裡。</li><li>那一行很長，只換其中一段。用第五章第 6 節換品牌的時候用過的 Find and replace，把舊的那段整段換成新的，其他字不會動到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章第 1 節在規則表的回饋方式那一行寫了：Toast 放在畫面這一層，Ignore auto layout。那一行很長，只換其中一段。</p>
+    <p><b>對應講義</b>：規則表跟著改</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b39 CH12-L2#b40 CH12-L2#b41 CH12-L2#b42 CH12-L2#b43">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>Toast 拖進了別的畫面</b>：例如掉進下面的 Screen / Tasks · 完成前。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，再拖到旁邊沒有畫面的空白處。</li><li><b>包框包錯了</b>：包到別的東西，或包了兩層。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 點 Toast，再包一次。</li><li><b>播放時 Toast 貼在畫面最下面</b>：Y 沒改成 702。點畫布上的 Toast，把 Y 改成 702。</li><li><b>Toast 一直沒出現</b>：打開它的那一條沒接好。選起完成後，點 Interactions 底下那一列，看 Trigger 是不是 After delay、Action 是不是 Open overlay、Overlay 是不是 Overlay / Toast，不對的重選。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Toast 拖進了別的畫面 ：例如掉進下面的 Screen / Tasks · 完成前。包框包錯了 ：包到別的東西，或包了兩層。播放時 Toast 貼在畫面最下面 ：Y 沒改成 702。Toast 一直沒出現 ：打開它的那一條沒接好。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（1／2）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b44 CH12-L2#b45 CH12-L2#b46">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>畫面一進來，完成後就不見了，只剩 Toast</b>：完成後那一條的 Action 選成了 Navigate to，整張換成 Overlay / Toast。選起完成後，點 Interactions 底下那一列，Action 改成 Open overlay，Overlay 重選 Overlay / Toast。</li><li><b>Toast 一直不消失</b>：收起那一條沒接好。在 Layers 點 Overlay / Toast，看 Interactions 有沒有 Delay → Close overlay；有的話點開，Trigger 要是 After delay。如果是接在裡面的 Toast 上，滑過那一列，點右邊的 − 刪掉，再選起 Overlay / Toast 重接。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：畫面一進來，完成後就不見了，只剩 Toast ：完成後那一條的 Action 選成了 Navigate to，整張換成 Overlay / Toast。Toast 一直不消失 ：收起那一條沒接好。改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（2／2）</p>
+    <p><b>接下一張</b>：第 1 步：把 Toast 拖出完成後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b47 CH12-L2#b48">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>把 Toast 拖出完成後</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在畫布上找到 Screen / Tasks · 完成後，點一下下方的 Toast。</li><li>按住它，拖到畫布的空白處放開。可以放在 Overlay / 確認完成 的正下方，不要放進任何一張畫面裡。</li></ul><p class="see">做完會看到：Layers 裡的 Toast 不在 Screen / Tasks · 完成後 底下了，自己一列。完成後的畫面下方沒有 Toast。</p></div><figure class="shot"><img src="assets/ch12/L2-01-Toast拖出完成後.png" alt="左側 Layers 裡的 Toast，排在 Screen / Tasks · 沒有任務 和 Screen / Tasks · 完成後 之間，不在完成後底下，標 ①；畫布上拖到空白處的 Toast，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡的 Toast 不在 Screen / Tasks · 完成後 底下了，自己一列。完成後的畫面下方沒有 Toast。</p>
+    <p><b>對應講義</b>：動手第 1 步：把 Toast 拖出完成後</p>
+    <p><b>接下一張</b>：第 2 步：包成一個框，改名 Overlay / Toast。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b49">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>包成一個框，改名 Overlay / Toast</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>Toast 選著，按 Cmd+Option+G（Windows 是 Ctrl+Alt+G）。</li><li>雙擊畫布上這個框的名字（Frame 加一個數字），改成 <code>Overlay / Toast</code>，按 Enter。</li></ul><p class="see">做完會看到：Layers 多一列 Overlay / Toast，展開是 Toast。框和 Toast 一樣大，232 × 48。</p></div><figure class="shot"><img src="assets/ch12/L2-02-包成框改名.png" alt="左側 Layers 裡新的一列 Overlay / Toast，標 ①；畫布上包住 Toast 的框，框名是 Overlay / Toast，標 ②；右側 Dimensions 的 W 232、H 48，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 多一列 Overlay / Toast，展開是 Toast。框和 Toast 一樣大，232 × 48。</p>
+    <p><b>對應講義</b>：動手第 2 步：包成一個框，改名 Overlay / Toast</p>
+    <p><b>接下一張</b>：第 3 步：把框撐成手機畫面大小。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b50">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>把框撐成手機畫面大小</h2>
+    <div class="body"><ul class="pts"><li>點畫布上 Overlay / Toast 的框名，選起這個框。</li><li>右側切到 Design 分頁，W 改成 402，H 改成 874。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：框變成和手機畫面一樣大，Toast 跑到框的最下面，左右還是置中。</p>
+    <p><b>對應講義</b>：動手第 3 步：把框撐成手機畫面大小</p>
+    <p><b>接下一張</b>：第 3 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L2#b50">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>把框撐成手機畫面大小</h2>
+    <div class="body"><p class="see">做完會看到：框變成和手機畫面一樣大，Toast 跑到框的最下面，左右還是置中。</p><p class="cap">Fill 那一列是空的，框是透明的。</p><figure class="shot wide"><img src="assets/ch12/L2-03-框撐成手機大小.png" alt="畫布上撐成 402 × 874 的 Overlay / Toast 框，Toast 貼在框的最下面，標 ①；右側 Dimensions 的 W 402、H 874，標 ②；Fill 那一列只有 ＋，沒有任何填色，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 3 步：把框撐成手機畫面大小的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 4 步：把 Toast 放回原來的高度。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b51">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>把 Toast 放回原來的高度</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上的 Toast。看 Layers，選起的要是 Overlay / Toast 底下的 Toast。</li><li>Y 改成 702。</li></ul><p class="see">做完會看到：X 是 85，Y 是 702。Constraints 還是 Center、Bottom，不用動。</p></div><figure class="shot"><img src="assets/ch12/L2-04-Toast的Y改702.png" alt="左側 Layers 選起 Overlay / Toast 底下的 Toast，標 ①；畫布上的 Toast，往上移到底部導覽的高度，框是透明的，看不到邊，標 ②；右側 Position 的 Y 是 702，標 ③；Constraints 是 Center 和 Bottom，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：X 是 85，Y 是 702。Constraints 還是 Center、Bottom，不用動。</p>
+    <p><b>對應講義</b>：動手第 4 步：把 Toast 放回原來的高度</p>
+    <p><b>接下一張</b>：第 5 步：完成後一進來，打開 Overlay / Toast。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>完成後一進來，打開 Overlay / Toast</h2>
+    <div class="body"><ul class="pts"><li>點畫布上 Screen / Tasks · 完成後 的框名，選起整張畫面。</li><li>右側切到 Prototype 分頁，點 Interactions 右邊的 ＋。</li><li>點 Trigger 右邊的 On click，在清單最下面點 After delay。</li><li>Delay 改成 300。</li><li>Action 選 Open overlay。</li><li>點 Overlay 右邊的 None，往下捲，看字點 Overlay / Toast。</li><li>Position 保持 Centered。</li><li>Close when clicking outside、Background 都保持不勾。</li><li>點 Animation 右邊的 Instant，選 Dissolve。</li><li>Easing、Duration 不用改。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interactions 多一列 Delay，後面寫著 Overlay / …。</p>
+    <p><b>對應講義</b>：動手第 5 步：完成後一進來，打開 Overlay / Toast</p>
+    <p><b>接下一張</b>：第 5 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>完成後一進來，打開 Overlay / Toast</h2>
+    <div class="body"><p class="see">做完會看到：Interactions 多一列 Delay，後面寫著 Overlay / …。</p><p class="cap">新加的 After delay，Delay 預設是 800ms，要改成 300。</p><figure class="shot wide"><img src="assets/ch12/L2-05-完成後打開OverlayToast.png" alt="左側 Layers 選起的 Screen / Tasks · 完成後，標 ①；Interaction 小視窗：Trigger 是 After delay，標 ②；Delay 是 300ms，標 ③；Action 是 Open overlay、Overlay 是 Overlay / Toast，標 ④；Position 是 Centered，標 ⑤，下面兩個勾選框都沒勾；Animation 是 Dissolve，標 ⑥，下面 Ease out、300ms" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 5 步：完成後一進來，打開 Overlay / Toast的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 6 步：Overlay / Toast 過 4 秒拿掉自己。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b53">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>Overlay / Toast 過 4 秒拿掉自己</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上 Overlay / Toast 的框名，選起整個框。看 Layers，選起的要是 Overlay / Toast，不是裡面的 Toast。</li><li>點 Interactions 右邊的 ＋。</li><li>點 Trigger 右邊的 On click，選 After delay。</li><li>Delay 改成 4000。</li><li>Action 選 Close overlay。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：小視窗只有 Trigger、Delay、Action 三格。Interactions 多一列 Delay，後面寫著 Close ove…。</p></div><figure class="shot"><img src="assets/ch12/L2-06-OverlayToast四秒後收起.png" alt="左側 Layers 選起的 Overlay / Toast，標 ①；Interaction 小視窗：Trigger 是 After delay，標 ②；Delay 是 4000ms，標 ③；Action 是 Close overlay，標 ④；畫布上 Overlay / Toast 是一個和手機畫面一樣高的虛線框，Toast 在下方" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：小視窗只有 Trigger、Delay、Action 三格。Interactions 多一列 Delay，後面寫著 Close ove…。</p>
+    <p><b>對應講義</b>：動手第 6 步：Overlay / Toast 過 4 秒拿掉自己</p>
+    <p><b>接下一張</b>：第 7 步：改規則表的那一段。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b54">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>改規則表的那一段</h2>
+    <div class="body"><ul class="pts"><li>在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F），左邊打開搜尋格。</li><li>複製下面第一段，貼進搜尋格，按 Enter。</li><li>點搜尋格右邊的設定圖示，選 Replace。</li><li>複製下面第二段，貼進多出來的 Replace with，點 Replace。</li><li>做完點搜尋格右邊的 ×，關掉搜尋。</li></ul><div class="copy">Toast 層次 2，放在畫面這一層：Ignore auto layout，水平置中、Bottom，離底部導覽 24</div><div class="copy">Toast 層次 2，做成 Overlay / Toast：完成後一進來打開，4 秒後自己收起，離底部導覽 24</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：畫面下方出現 Replaced 1 result on this page。規則表回饋方式那一行，中間那段換成新的，其他字沒變。</p>
+    <p><b>對應講義</b>：動手第 7 步：改規則表的那一段</p>
+    <p><b>接下一張</b>：第 7 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L2#b54">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>改規則表的那一段</h2>
+    <div class="body"><p class="see">做完會看到：畫面下方出現 Replaced 1 result on this page。規則表回饋方式那一行，中間那段換成新的，其他字沒變。</p><p class="cap">搜尋到的那一段，在畫布上會標成黃色。左邊寫著 1 result，表示這一頁只有這一處。</p><figure class="shot wide"><img src="assets/ch12/L2-07-規則表尋找取代.png" alt="左邊的搜尋格貼著舊的那一段，標 ①；搜尋格右邊的設定圖示，標 ②；下面的 Replace with 貼著新的那一段，標 ③；Replace 按鈕，標 ④；畫布上規則表裡被標成黃色的舊的那一段，標 ⑤" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 7 步：改規則表的那一段的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 8 步：從「完成任務」播放。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b55">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>從「完成任務」播放</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>照第十一章第 2 節的做法，右側 Prototype 分頁的 Flows，滑鼠移到「完成任務」那一列，點最右邊的播放鈕。</li><li>卡片變成已完成之後，盯著畫面下方，等 Toast 收起。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：卡片原地變成已完成，接著 Toast 在底部導覽上方淡入。過 4 秒，Toast 淡出，畫面停在完成後，卡片標著已完成。</p><p class="see">想從頭看一次，也可以從「工作室任務 App」播：登入、點第一張卡、按「標記為完成」，再按對話框裡的「標記為完成」。</p></div><figure class="shot"><img src="assets/ch12/L2-08-播放Toast出現再收起.png" alt="兩張播放畫面並排。① 卡片已變成已完成、6 / 8，下方底部導覽上面浮著 Toast「已標記為完成，已通知小安」。② 過了幾秒，同一張畫面，Toast 正在淡出" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：卡片原地變成已完成，接著 Toast 在底部導覽上方淡入。過 4 秒，Toast 淡出，畫面停在完成後，卡片標著已完成。想從頭看一次，也可以從「工作室任務 App」播：登入、點第一張卡、按「標記為完成」，再按對話框裡的「標記為完成」。</p>
+    <p><b>對應講義</b>：動手第 8 步：從「完成任務」播放</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b56 CH12-L2#b57">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Screen / Tasks · 完成後 裡沒有 Toast。</li><li>Overlay / Toast：402 × 874，沒有填色；裡面的 Toast 在 X 85、Y 702。</li><li>完成後：After delay 300ms，Open overlay，Overlay / Toast，Position Centered，兩個勾選框都沒勾，Dissolve。</li><li>Overlay / Toast：After delay 4000ms，Close overlay。</li><li>規則表回饋方式那一行，寫的是「做成 Overlay / Toast：完成後一進來打開，4 秒後自己收起」。</li><li>播放：Toast 在卡片變完之後出現，4 秒後收起，畫面停在完成後。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Screen / Tasks · 完成後 裡沒有 Toast；Overlay / Toast：402 × 874，沒有填色；裡面的 Toast 在 X 85、Y 702；完成後：After delay 300ms，Open overlay，Overlay / Toast，Position Centered，兩個勾選框都沒勾，Dissolve……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b58 CH12-L2#b59 CH12-L2#b60 CH12-L2#b61 CH12-L2#b62">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Option+G（Windows 是 Ctrl+Alt+G）沒有反應</td><td>在畫布的 Toast 上按右鍵，選 Frame selection，一樣會包成一個框。</td></tr><tr><td>Overlay 清單裡找不到 Overlay / Toast</td><td>第 2 步的名字沒改好，清單裡會是 Frame 加一個數字。回到畫布雙擊框名，改成 Overlay / Toast。</td></tr><tr><td>搜尋格找不到，顯示 No results</td><td>貼進去的字和規則表上的差一點點，例如前後多了空白。清掉搜尋格，重新複製上面第一段貼一次，按 Enter。如果你在第八章改過這一行的寫法，就直接雙擊規則表，照第二段的意思改那一段。</td></tr><tr><td>Toast 一閃就不見</td><td>Overlay / Toast 那一條的 Delay 打少了一個 0。點 Interactions 底下那一列，Delay 改成 4000。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Option+G（Windows 是 Ctrl+Alt+G）沒有反應；Overlay 清單裡找不到 Overlay / Toast；搜尋格找不到，顯示 No results；Toast 一閃就不見。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L2#b63 CH12-L2#b64 CH12-L2#b65">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>為什麼要把 Toast 從完成後裡拿出來，做成一層？</li><li>確認對話框和 Toast 都是蓋上去的一層，它們各自怎麼收起來？</li><li>完成後為什麼等 300ms 才打開 Toast？</li><li>Toast 停幾秒？為什麼不停 1 秒，也不停 30 秒？</li><li>把框撐大之後，Toast 為什麼跑到框的最下面？</li></ol><p class="next">第 3 節處理沒成功的時候：在已經打開的確認對話框裡，換成說明失敗的那一個，不用先關掉再開。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 3 節處理沒成功的時候：在已經打開的確認對話框裡，換成說明失敗的那一個，不用先關掉再開。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：沒成功的時候，在對話框裡換成另一個。</p>
+  </aside>
+</section>
+
+<!-- ===== CH12-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH12-L3#b01 CH12-L3#b02 CH12-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十二章｜第 3 節</div>
+    <h1 class="h-hero">沒成功的時候，在對話框裡換成另一個</h1>
+    <p class="lead">第 2 節做完，標記為完成這條路從頭到尾走得通：按下對話框裡的「標記為完成」，卡片變成已完成，Toast 出現又收起。可是第九章的訪談裡，主管還說了一句：完成失敗也要有提示，不能看起來像成功。這一節做這個提示。按下對話框裡的「標記為完成」卻沒成功時，打開著的確認對話框，原地換成說明失敗的那一個。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節做完，標記為完成這條路從頭到尾走得通：按下對話框裡的「標記為完成」，卡片變成已完成，Toast 出現又收起。可是第九章的訪談裡，主管還說了一句：完成失敗也要有提示，不能看起來像成功。這一節做這個提示。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 3 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b04">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">學完第 3 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>用 Swap overlay 把已經打開的對話框換成另一個，不再疊一層</li><li>把失敗的對話框寫清楚，讓人一眼看出沒成功、知道接下來怎麼做，並照你自己的工作室寫出來。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的兩個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會。</p>
+    <p><b>接下一張</b>：沒成功，卻看起來像成功。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b05 CH12-L3#b06 CH12-L3#b07 CH12-L3#b08 CH12-L3#b09 CH12-L3#b10">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">沒成功，卻看起來像成功</h2>
+    <div class="body"><p class="body-zh">開場讀過訪談第 5 題，問到哪種失敗最需要先處理，主管這樣回答：</p><div class="callout q">「工作標記完成失敗也要有提示，不能看起來像成功。」<br><span class="cap">第九章第 1 節，訪談第 5 題</span></div><ul class="pts"><li>傳訊息的時候剛好網路斷了，很多通訊 App 會在那則訊息旁邊標一個紅色的記號，告訴你沒送出去，點一下可以重傳。如果它照樣顯示已送出，你會以為對方收到了，就不會再傳，對方也一直等不到。</li><li>付款和上傳也常遇到。網路購物按下付款，畫面轉了一下就回到首頁，沒說成功還是失敗，你不知道扣款了沒，只好再按一次，結果可能付了兩次。上傳照片到雲端相簿，進度條跑完了，沒有任何提示，你以為存好了，把手機裡的照片刪掉，之後才發現雲端那邊根本沒有。</li><li>標記為完成也一樣。按下去會通知小安，任務移到已完成。要是沒成功，畫面卻看起來像成功，成員以為小安已經知道了，小安其實沒收到通知，這件工作就卡在兩個人中間，誰都沒再去管它。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「工作標記完成失敗也要有提示，不能看起來像成功。」傳訊息的時候剛好網路斷了，很多通訊 App 會在那則訊息旁邊標一個紅色的記號，告訴你沒送出去，點一下可以重傳。付款和上傳也常遇到。標記為完成也一樣。</p>
+    <p><b>對應講義</b>：沒成功，卻看起來像成功（1／2）</p>
+    <p><b>接下一張</b>：沒成功，卻看起來像成功。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b11">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">沒成功，卻看起來像成功</h2>
+    <div class="body"><ul class="pts big"><li>第九章第 2 節拿需求摘要檢查畫面的時候，這個提示列在漏做。第十章補好已完成清單之後，漏做只剩它。這一節做完，漏做那一列就空了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第九章第 2 節拿需求摘要檢查畫面的時候，這個提示列在漏做。</p>
+    <p><b>對應講義</b>：沒成功，卻看起來像成功（2／2）</p>
+    <p><b>接下一張</b>：原型不會真的失敗，另外接一條路。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b12 CH12-L3#b13 CH12-L3#b14 CH12-L3#b15 CH12-L3#b16">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">原型不會真的失敗，另外接一條路</h2>
+    <div class="body"><ul class="pts"><li>原型裡，一顆按鈕按下去只會去一個地方。第一件工作的確認對話框，「標記為完成」已經接到完成那條路，它不會有時成功、有時失敗。</li><li>開場說過，失敗是另外接的一條示範流程。這一節用第二件工作來接。Screen / Detail · 第二件 的「標記為完成」，第十章拿掉了連線，第 1 節也沒有接，現在正好空著。把它接到失敗那條路，看的人從第二件按下去，就看得到失敗的樣子。</li><li>這樣接有一個代價。從登入一路點到第二件，按「標記為完成」，也會走到失敗；失敗的對話框請人再按一次，再按還是失敗。第二件在這個原型裡，就是專門用來示範失敗的，第一件照舊走完成那條路。</li><li>為了不用每次從登入點起，這一節也加一個起點「完成失敗」，從第二件的詳情開始播。做完，檔裡有五個起點。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：原型裡，一顆按鈕按下去只會去一個地方。開場說過，失敗是另外接的一條示範流程。這樣接有一個代價。為了不用每次從登入點起，這一節也加一個起點「完成失敗」，從第二件的詳情開始播。</p>
+    <p><b>對應講義</b>：原型不會真的失敗，另外接一條路</p>
+    <p><b>接下一張</b>：在打開的對話框裡換一個：Swap overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b17 CH12-L3#b18 CH12-L3#b19 CH12-L3#b20 CH12-L3#b21 CH12-L3#b22">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">在打開的對話框裡換一個：Swap overlay</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>從第二件按「標記為完成」，確認對話框蓋上來。再按對話框裡的「標記為完成」，這時沒成功，要讓看的人看到失敗的對話框。這一刻，確認對話框還開著。</li><li>第 1 節的表裡，Swap overlay 就是把蓋著的那一層換成另一層。用它接，確認對話框在原地淡出，換成失敗的那一個，後面的深色底一樣深。按失敗對話框的「關閉」，這一層拿掉，回到第二件的詳情。</li></ul><p class="cap">第 14 步播放時會看到這兩張。① 是確認對話框，② 是按下「標記為完成」之後換上來的失敗對話框，後面的詳情暗的程度一樣。</p><p class="body-zh">如果這裡用 Open overlay，失敗的對話框會疊在確認對話框上面，後面又暗一層。按「關閉」只拿掉上面那一層，確認對話框還在，要再按一次「取消」才回得到詳情。看的人會以為又要再確認一次。</p></div><figure class="shot"><img src="assets/ch12/L3-15-播放完成失敗.png" alt="兩張播放畫面並排。① 第二件詳情上蓋著確認對話框，摘要是確認首頁格線與跨欄、1 / 4。② 同一個位置換成了失敗的對話框，紅色的 x，標題這件任務沒有標記成功，只有一顆關閉，後面的詳情暗的程度和 ① 一樣" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從第二件按「標記為完成」，確認對話框蓋上來。第 1 節的表裡，Swap overlay 就是把蓋著的那一層換成另一層。如果這裡用 Open overlay，失敗的對話框會疊在確認對話框上面，後面又暗一層。</p>
+    <p><b>對應講義</b>：在打開的對話框裡換一個：Swap overlay（1／2）</p>
+    <p><b>接下一張</b>：在打開的對話框裡換一個：Swap overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b23 CH12-L3#b24">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">在打開的對話框裡換一個：Swap overlay</h2>
+    <div class="body"><ul class="pts"><li>Swap overlay 的小視窗，比 Open overlay 少了 Position、Background、Close when clicking outside 三格。這三格記在那一層自己身上。失敗的對話框是從確認對話框複製來的，Position 的 Centered 一起帶過來，Background 和 Close when clicking outside 也一樣沒勾，換上去剛好在同一個位置。</li><li>Animation 可以選 Instant、Dissolve、Smart animate、Move in。這一節照確認對話框打開時的 Dissolve，Easing、Duration 也不改，一樣是 Ease out、300ms。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Swap overlay 的小視窗，比 Open overlay 少了 Position、Background、Close when clicking outside 三格。Animation 可以選 Instant、Dissolve、Smart animate、Move in。</p>
+    <p><b>對應講義</b>：在打開的對話框裡換一個：Swap overlay（2／2）</p>
+    <p><b>接下一張</b>：失敗的對話框怎麼寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b25 CH12-L3#b26 CH12-L3#b27 CH12-L3#b28">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">失敗的對話框怎麼寫</h2>
+    <div class="body"><p class="body-zh">第八章第 2 節寫確認對話框的時候，標題問要做什麼，說明講按下去會怎樣，按鈕寫動作。失敗的對話框用同一個結構，只是要說的事情變了。標題直接說發生了什麼。說明先講現在是什麼狀態，再講接下來怎麼做。</p><table class="tb small"><tr><th></th><th>確認對話框</th><th>完成失敗</th></tr><tr><td>圖示</td><td>綠色圓底，一個勾</td><td>紅色圓底，一個 x</td></tr><tr><td>標題</td><td>把這件任務標記為完成？</td><td>這件任務沒有標記成功</td></tr><tr><td>說明</td><td>完成後會通知小安，任務移到「已完成」，需要時可以再打開。</td><td>任務還在待處理，小安沒有收到通知。關掉後，再按一次「標記為完成」。</td></tr><tr><td>按鈕</td><td>取消、標記為完成</td><td>關閉</td></tr></table><p class="body-zh">說明的第一句，回答成員看到失敗時最擔心的事：任務跑到哪裡去了，小安知不知道。第二句告訴他下一步，關掉之後，詳情下面那顆「標記為完成」還在，再按一次就好。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章第 2 節寫確認對話框的時候，標題問要做什麼，說明講按下去會怎樣，按鈕寫動作。說明的第一句，回答成員看到失敗時最擔心的事：任務跑到哪裡去了，小安知不知道。</p>
+    <p><b>對應講義</b>：失敗的對話框怎麼寫（1／2）</p>
+    <p><b>接下一張</b>：失敗的對話框怎麼寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b29 CH12-L3#b30">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">失敗的對話框怎麼寫</h2>
+    <div class="body"><ul class="pts big"><li>按鈕只留一顆。這裡沒有要選的事，下一步已經寫在說明裡。按「關閉」，這一層拿掉，回到詳情。</li><li>常見的失敗訊息，是一句「操作失敗，請稍後再試」。它說出了出錯，可是任務現在在哪裡、小安知不知道，都沒說；稍後是多久、再試要按哪裡，看的人也不知道。他只知道出錯了，還是不知道接下來該怎麼辦。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按鈕只留一顆。常見的失敗訊息，是一句「操作失敗，請稍後再試」。</p>
+    <p><b>對應講義</b>：失敗的對話框怎麼寫（2／2）</p>
+    <p><b>接下一張</b>：UX 常識：錯誤訊息怎麼寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b31">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">UX 常識：錯誤訊息怎麼寫</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 整理過錯誤訊息的寫法。錯誤訊息要用看得懂的話寫；只說出哪裡出了問題還不夠，要給使用者可以怎麼解決的方法。</li><li>Google 的設計規範 Material Design 3 談對話框時也寫，只有在動作失敗的時候，才再跳出一個對話框。</li></ul><p class="cap">出處：Tim Neusesser、Evan Sunwall，〈Error-Message Guidelines〉，Nielsen Norman Group，2023，nngroup.com；Google，Material Design 3〈Dialogs〉Guidelines，m3.material.io。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 整理過錯誤訊息的寫法。Google 的設計規範 Material Design 3 談對話框時也寫，只有在動作失敗的時候，才再跳出一個對話框。</p>
+    <p><b>對應講義</b>：UX 常識：錯誤訊息怎麼寫（重點框）。</p>
+    <p><b>接下一張</b>：這個原型照這兩點做。成功的時候，第 2 。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b32 CH12-L3#b33">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">這個原型照這兩點做。成功的時候，第 2 </h2>
+    <div class="body"><ul class="pts big"><li>這個原型照這兩點做。成功的時候，第 2 節用 Toast 告訴你結果，不擋人，也不用回答。失敗的時候才跳對話框，標題說出沒成功，說明給出解決的方法。</li><li>第 4 步要寫你自己工作室的失敗對話框。你的工作室完成一件工作，會通知誰、任務會停在哪裡，照你的情況寫，講義的字只當參考。寫完，對照上面那張表：標題有沒有說出沒成功，說明有沒有講現在怎樣、接下來怎麼做，按鈕有沒有寫出按下去會怎樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這個原型照這兩點做。第 4 步要寫你自己工作室的失敗對話框。</p>
+    <p><b>對應講義</b>：這個原型照這兩點做。成功的時候，第 2 </p>
+    <p><b>接下一張</b>：圖示也要換：綠色的勾看起來像成功。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b34 CH12-L3#b35 CH12-L3#b36 CH12-L3#b37 CH12-L3#b38 CH12-L3#b39">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">圖示也要換：綠色的勾看起來像成功</h2>
+    <div class="body"><ul class="pts"><li>第八章第 2 節做 Dialog 元件的時候，標題、說明做成了屬性，可以換字；圖示是寫在主元件裡的綠色圓底和勾。只換字，失敗的對話框上面還是一個綠色的勾，一眼看過去像成功了。</li><li>圖示要在這一個使用處換掉。確認對話框還要用綠勾，改了主元件，兩邊會一起變。</li><li>換的方法都學過。勾換成 x，用第七章第 5 節的 Swap instance；圓底和 x 換成紅色，用第五章第 4 節的 Selection colors，選第五章做狀態標籤的時候用過的 Error 和 Error Soft。</li><li>Components 裡還沒有 x。第 1 步照第八章第 4 節的做法，從圖示元件檔複製一個進來。</li><li>規則表「覆寫」那一行寫著：其他要改就回主元件改。失敗的對話框在使用處換了圖示和顏色，是例外，在那一行補一句，之後打開檔案的人看到紅色的 x，就知道是故意的。補的方法和第 2 節一樣，用 Find and replace，只換那一行的最後一段。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章第 2 節做 Dialog 元件的時候，標題、說明做成了屬性，可以換字；圖示是寫在主元件裡的綠色圓底和勾。圖示要在這一個使用處換掉。換的方法都學過。Components 裡還沒有 x。規則表「覆寫」那一行寫著：其他要改就回主元件改。</p>
+    <p><b>對應講義</b>：圖示也要換：綠色的勾看起來像成功</p>
+    <p><b>接下一張</b>：使用處裡的按鈕，只能藏起來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b40 CH12-L3#b41 CH12-L3#b42 CH12-L3#b43">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">使用處裡的按鈕，只能藏起來</h2>
+    <div class="body"><ul class="pts big"><li>失敗的對話框不要「取消」，可是使用處裡的東西不能刪，只能藏起來。在 Layers 把滑鼠移到那一列，右邊會出現一個眼睛，點一下，那顆按鈕就看不到了。再點一次，它又會出現。</li><li>兩顆按鈕包在 Actions 裡，各自撐滿一半的寬度。藏起一顆，剩下那顆自己撐滿整排，變成 306 寬，不用另外改。</li><li>剩下那顆原本寫「標記為完成」。按鈕的字是第四章做的 Label 屬性，在右側換成「關閉」就好。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：失敗的對話框不要「取消」，可是使用處裡的東西不能刪，只能藏起來。兩顆按鈕包在 Actions 裡，各自撐滿一半的寬度。剩下那顆原本寫「標記為完成」。</p>
+    <p><b>對應講義</b>：使用處裡的按鈕，只能藏起來</p>
+    <p><b>接下一張</b>：複製來的對話框，連線也一起帶過來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b44 CH12-L3#b45 CH12-L3#b46 CH12-L3#b47 CH12-L3#b48 CH12-L3#b49">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">複製來的對話框，連線也一起帶過來</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>這一節要多兩層。一層是第二件的確認對話框，摘要要寫第二件的名字，按下裡面的「標記為完成」要去失敗那條路，不能直接用原本那一層。另一層是失敗的對話框。兩層都從確認對話框複製，再改。</li><li>摘要裡的任務名和「2 / 4」，第八章第 2 節沒有做成屬性，直接在使用處改字。第二件在講義裡是「確認首頁格線與跨欄」，做到 1 / 4，你照自己的第二件寫。</li><li>複製的時候，裡面按鈕接好的連線也會跟著過來。「取消」帶著 Close overlay，剛好能用；「標記為完成」帶著 Navigate to 完成前，這一條兩層都要改。</li></ul><p class="cap">失敗對話框的「關閉」，還帶著原本接到完成前的連線。不改的話，按「關閉」會走到完成那條路，卡片變成已完成，正好是看起來像成功的那種錯。</p></div><figure class="shot"><img src="assets/ch12/L3-07-複本帶著舊連線.png" alt="選起失敗對話框裡改成「關閉」的那顆按鈕，右側 Prototype 分頁 Interactions 有一列 Click，後面寫著 Screen / T…，標 ①；畫布上，按鈕往上拉出一條藍色的連線，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節要多兩層。摘要裡的任務名和「2 / 4」，第八章第 2 節沒有做成屬性，直接在使用處改字。複製的時候，裡面按鈕接好的連線也會跟著過來。</p>
+    <p><b>對應講義</b>：複製來的對話框，連線也一起帶過來（1／2）</p>
+    <p><b>接下一張</b>：複製來的對話框，連線也一起帶過來。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b50 CH12-L3#b51">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">複製來的對話框，連線也一起帶過來</h2>
+    <div class="body"><table class="tb small"><tr><th>這一層</th><th>從哪一層複製</th><th>放在哪裡（X、Y）</th><th>按鈕要接到哪</th></tr><tr><td>Overlay / 確認完成 · 第二件</td><td>Overlay / 確認完成</td><td>5560、1920，第二件詳情的正下方</td><td>取消：Close overlay，不動<br>標記為完成：改成 Swap overlay，換成 Overlay / 完成失敗</td></tr><tr><td>Overlay / 完成失敗</td><td>Overlay / 確認完成 · 第二件</td><td>6040、1920，在它的右邊</td><td>關閉：改成 Close overlay</td></tr></table><p class="body-zh">按 Cmd+D（Windows 是 Ctrl+D）複製出來的一層，和第十一章第 2 節複製畫面一樣，會排到主線同一列的最右邊，把主線撐寬。放好位置之後，把主線的寬度改回 7480。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按 Cmd+D（Windows 是 Ctrl+D）複製出來的一層，和第十一章第 2 節複製畫面一樣，會排到主線同一列的最右邊，把主線撐寬。</p>
+    <p><b>對應講義</b>：複製來的對話框，連線也一起帶過來（2／2）</p>
+    <p><b>接下一張</b>：畫面清單、流程圖、規則表跟著改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b52 CH12-L3#b53 CH12-L3#b54 CH12-L3#b55 CH12-L3#b56">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">畫面清單、流程圖、規則表跟著改</h2>
+    <div class="body"><ul class="pts"><li>畫面清單多三行，這一節的兩層，加上第 2 節做的 Overlay / Toast。Overlay / Toast 第 2 節還沒補進來，這裡一起補，「十七張畫面」改成「二十張畫面」。</li><li>最下面漏做那一列，只剩「標記完成沒成功的提示」一行，現在做好了，整列刪掉。第十章第 5 節說過，哪天它空了，需求摘要的必做在畫面上就都有了。</li><li>第九章第 3 節畫流程圖的時候說過，完成失敗那張畫面第十二章才做，先不畫。現在補一個 Overlay / 完成失敗 方框和兩條箭頭：從確認對話框往上「沒有標記成功」，再從失敗的對話框回到詳情「關閉」。第二件的確認對話框不另外畫方框，流程圖畫的是使用者走的路，它和原本那一層是同一條路。</li><li>規則表「原型」那一區，補一行蓋上一層的規則，把這一章三節學的寫在一起。字多了一行，Rules 和主線要照第十一章第 3 節重算高度。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：畫面清單多三行，這一節的兩層，加上第 2 節做的 Overlay / Toast。最下面漏做那一列，只剩「標記完成沒成功的提示」一行，現在做好了，整列刪掉。第九章第 3 節畫流程圖的時候說過，完成失敗那張畫面第十二章才做，先不畫。規則表「原型」那一區，補一行蓋上一層的規則，把這一章三節學的寫在一起。</p>
+    <p><b>對應講義</b>：畫面清單、流程圖、規則表跟著改</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b57 CH12-L3#b58 CH12-L3#b59 CH12-L3#b60">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>失敗的對話框疊在確認對話框上面</b>：後面變得更暗，按「關閉」之後確認對話框還在。第二件確認對話框的「標記為完成」接成了 Open overlay。選起那顆按鈕，點 Interactions 底下那一列，Action 改成 Swap overlay，Overlay 重選 Overlay / 完成失敗。</li><li><b>按「關閉」，走到了清單，卡片變成已完成</b>：「關閉」還帶著複製來的 Navigate to。照第 9 步，把 Action 改成 Close overlay。</li><li><b>改完 Action，Overlay 那一格還是 Screen / Tasks · 完成前</b>：從 Navigate to 改成 Swap overlay 的時候，Overlay 會沿用原本的目的地。點那一格，重選 Overlay / 完成失敗。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：失敗的對話框疊在確認對話框上面 ：後面變得更暗，按「關閉」之後確認對話框還在。按「關閉」，走到了清單，卡片變成已完成 ：「關閉」還帶著複製來的 Navigate to。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（1／3）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b61 CH12-L3#b62 CH12-L3#b63">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>從第一件按對話框裡的「標記為完成」，也出現失敗的對話框</b>：改到了原本的 Overlay / 確認完成。在 Layers 看你改的按鈕在哪一層底下，要在 Overlay / 確認完成 · 第二件 底下。原本那一層的「標記為完成」，點 Interactions 底下那一列，Action 改回 Navigate to，Destination 選 Screen / Tasks · 完成前，Animation 選 Dissolve。</li><li><b>主線或流程圖的右邊撐寬了</b>：複製出來的那一層或方框，跑到了同一列的最右邊。放好位置之後，在 Layers 點主線，W 改回 7480；流程圖是點 Flow / 完成一筆任務，W 改回 1640。</li><li><b>藏錯了按鈕</b>：藏起來的是「標記為完成」。在 Layers 再點一次那一列的眼睛，讓它出現，再去藏第一個 Button。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從第一件按對話框裡的「標記為完成」，也出現失敗的對話框 ：改到了原本的 Overlay / 確認完成。主線或流程圖的右邊撐寬了 ：複製出來的那一層或方框，跑到了同一列的最右邊。藏錯了按鈕 ：藏起來的是「標記為完成」。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（2／3）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b64 CH12-L3#b65 CH12-L3#b66">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts big"><li><b>「｜失敗的對話框換圖示 x、Error 色」接了兩次</b>：第 19 步做了兩次。短的那段在加長後的句子裡也找得到，再換一次就會再接一次。按 Cmd+Z（Windows 是 Ctrl+Z）退回一次。</li><li><b>改規則表的字改錯了</b>：按 Cmd+Z（Windows 是 Ctrl+Z）退回去再改。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「｜失敗的對話框換圖示 x、Error 色」接了兩次 ：第 19 步做了兩次。改規則表的字改錯了 ：按 Cmd+Z（Windows 是 Ctrl+Z）退回去再改。改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（3／3）</p>
+    <p><b>接下一張</b>：第 1 步：從圖示元件檔複製 x。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b67 CH12-L3#b68">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>從圖示元件檔複製 x</h2>
+    <div class="body"><ul class="pts"><li>照第八章第 4 節第 1 步，打開<a href="https://www.figma.com/design/OjmVEpi94dzMzyZhyOGZQg/" rel="noopener" target="_blank">圖示元件檔</a>。</li><li>x 在最下面一排的最後一個。畫面縮得太小時，點下去會選到整區圖示，先放大到看得清楚圖示，再點 x，複製。</li><li>回到你的檔案，右側切到 Design 分頁。</li><li>在 Layers 點 Components，貼上。</li><li>點 x，X 改成 440、Y 改成 248。</li><li>如果線條不是 Text，照第五章第 4 節第 2 步，在 Selection colors 換成 Text。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Components 底下多了 Icon / x，排在 search 下面。</p>
+    <p><b>對應講義</b>：動手第 1 步：從圖示元件檔複製 x</p>
+    <p><b>接下一張</b>：第 1 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b68">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>從圖示元件檔複製 x</h2>
+    <div class="body"><p class="see">做完會看到：Components 底下多了 Icon / x，排在 search 下面。</p><p class="cap">這張收起了左邊的面板，你的畫面左邊照樣有 Layers。</p><figure class="shot wide"><img src="assets/ch12/L3-00-圖示元件檔x.png" alt="圖示元件檔，22 個圖示排成四排，最下面一排是 chart、flag、arrow、x，最後一個 x 標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 1 步：從圖示元件檔複製 x的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 2 步：複製確認對話框，改成第二件的。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L3#b69">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>複製確認對話框，改成第二件的</h2>
+    <div class="body"><ul class="pts"><li>在畫布上點 Overlay / 確認完成 的框名，選起整層。</li><li>按 Cmd+D（Windows 是 Ctrl+D）。</li><li>在右側把複本的 X、Y 改成 5560、1920。</li><li>在 Layers 點「主線」，把右側的 W 改回 7480。</li><li>雙擊畫布上複本的框名，貼上下面第一段，按 Return（Windows 是 Enter）。</li><li>按住 Cmd（Windows 是 Ctrl）點複本摘要裡的任務名，按 Return（Windows 是 Enter）選起整段，貼上你第二件工作的名字，按 Esc。講義用的是下面第二段。</li><li>按住 Cmd（Windows 是 Ctrl）點「2 / 4」，按 Return（Windows 是 Enter）選起整段，貼上第二件的進度，按 Esc。講義用的是下面第三段。</li></ul><div class="copy">Overlay / 確認完成 · 第二件</div><div class="copy">確認首頁格線與跨欄</div><div class="copy">1 / 4</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Screen / Detail · 第二件 的正下方，多了一層一樣的確認對話框，摘要是第二件的名字和進度。主線的右邊緣回到原位。</p>
+    <p><b>對應講義</b>：動手第 2 步：複製確認對話框，改成第二件的</p>
+    <p><b>接下一張</b>：第 2 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b69">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>複製確認對話框，改成第二件的</h2>
+    <div class="body"><p class="see">做完會看到：Screen / Detail · 第二件 的正下方，多了一層一樣的確認對話框，摘要是第二件的名字和進度。主線的右邊緣回到原位。</p><figure class="shot wide"><img src="assets/ch12/L3-01-複本改名改摘要.png" alt="左側 Layers 裡的 Overlay / 確認完成 · 第二件，標 ①，展開是 Dialog 和 Dim；畫布上對話框的摘要寫著確認首頁格線與跨欄、1 / 4，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 2 步：複製確認對話框，改成第二件的的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 3 步：再複製一份，改名 Overlay / 完成失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b70">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>再複製一份，改名 Overlay / 完成失敗</h2>
+    <div class="body"><ul class="pts"><li>在畫布上點 Overlay / 確認完成 · 第二件 的框名。</li><li>按 Cmd+D（Windows 是 Ctrl+D）。</li><li>在右側把複本的 X 改成 6040，Y 保持 1920。</li><li>如果主線又變寬了，在 Layers 點「主線」，W 改回 7480。</li><li>雙擊畫布上複本的框名，貼上下面的名字，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Overlay / 完成失敗</div><p class="see">做完會看到：第二件詳情的下面，兩層對話框左右並排，左邊是 · 第二件，右邊是完成失敗，現在長得一模一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第二件詳情的下面，兩層對話框左右並排，左邊是 · 第二件，右邊是完成失敗，現在長得一模一樣。</p>
+    <p><b>對應講義</b>：動手第 3 步：再複製一份，改名 Overlay / 完成失敗</p>
+    <p><b>接下一張</b>：第 4 步：改標題和說明。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b71">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>改標題和說明</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Overlay / 完成失敗，點 Dialog。</li><li>右側 Title 那一格，寫你的標題，說出沒成功。講義寫的是下面第一段。</li><li>Description 那一格，寫你的說明，先講現在怎樣，再講接下來怎麼做。講義寫的是下面第二段。</li></ul><div class="copy">這件任務沒有標記成功</div><div class="copy">任務還在待處理，小安沒有收到通知。關掉後，再按一次「標記為完成」。</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：用講義的字，對話框還是 354 × 360，位置不用動。你的字比較長、對話框變高時，照第八章第 2 節，把 Dialog 的 Y 改成（874 − H）÷ 2。圖示還是綠色的勾，按鈕還是兩顆，下面幾步再改。</p>
+    <p><b>對應講義</b>：動手第 4 步：改標題和說明</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L3#b71">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>改標題和說明</h2>
+    <div class="body"><p class="see">做完會看到：用講義的字，對話框還是 354 × 360，位置不用動。你的字比較長、對話框變高時，照第八章第 2 節，把 Dialog 的 Y 改成（874 − H）÷ 2。圖示還是綠色的勾，按鈕還是兩顆，下面幾步再改。</p><figure class="shot wide"><img src="assets/ch12/L3-02-失敗框標題說明.png" alt="左側 Layers 選起 Overlay / 完成失敗 底下的 Dialog，標 ①；右側 Title、Description 兩格，換成了新的字，標 ②；畫布上對話框的標題是這件任務沒有標記成功，說明是任務還在待處理、小安沒有收到通知那兩句，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：改標題和說明的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 5 步：勾換成 x。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b72">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>勾換成 x</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Dialog、Icon，點 Icon / check。</li><li>右側最上面寫著 check，點它右邊的小箭頭，打開 Swap instance。</li><li>在搜尋格打 x，點 Icon / x。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：對話框上方的勾換成 x，Layers 裡是 Icon / x。圓底還是淡綠色。</p>
+    <p><b>對應講義</b>：動手第 5 步：勾換成 x</p>
+    <p><b>接下一張</b>：第 5 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b72">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>勾換成 x</h2>
+    <div class="body"><p class="see">做完會看到：對話框上方的勾換成 x，Layers 裡是 Icon / x。圓底還是淡綠色。</p><p class="cap">搜尋 x，清單裡也會出現 Checkbox，不要點它。</p><figure class="shot wide"><img src="assets/ch12/L3-03-換成Iconx.png" alt="左側 Layers 選起 Icon 底下的 Icon / check，標 ①；右側最上面寫著 check 和旁邊的小箭頭，標 ②；Swap instance 小視窗的搜尋格打了 x，標 ③；清單裡的 Icon / x，標 ④，它上面是 Checkbox" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 5 步：勾換成 x的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 6 步：圓底和 x 換成 Error 色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b73">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>圓底和 x 換成 Error 色</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 點 Icon，Icon / x 上面那一層，就是那個圓底。</li><li>右側往下捲到 Selection colors。寫著 Primary Soft 的那一列是圓底，另一列是 x 的線條。</li><li>照第五章第 4 節第 2 步，把 x 線條那一列換成 Error。</li><li>Primary Soft 那一列換成 Error Soft。</li><li>如果清單裡有好幾組 Error，選最上面那一組，那是你這個檔的顏色。</li></ul><p class="see">做完會看到：圓底是淡紅色，x 是紅色。Selection colors 兩列是 Error 和 Error Soft。</p></div><figure class="shot"><img src="assets/ch12/L3-04-SelectionColors換Error.png" alt="左側 Layers 選起 Icon，標 ①；右側 Selection colors 兩列，上面一列已經是 Error，下面一列還是 Primary Soft，標 ②；打開的顏色清單裡，最上面一組的 Error 和 Error Soft，標 ③，下面還有一組 Material 3 Design Kit" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：圓底是淡紅色，x 是紅色。Selection colors 兩列是 Error 和 Error Soft。</p>
+    <p><b>對應講義</b>：動手第 6 步：圓底和 x 換成 Error 色</p>
+    <p><b>接下一張</b>：第 7 步：藏起「取消」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b74">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>藏起「取消」</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Actions，裡面有兩個 Button，第一個是「取消」。</li><li>滑鼠移到第一個 Button 那一列，點右邊出現的眼睛。</li></ul><p class="see">做完會看到：Layers 裡第一個 Button 變成淡灰色。對話框下方只剩一顆「標記為完成」，撐滿整排。</p></div><figure class="shot"><img src="assets/ch12/L3-05-藏起取消.png" alt="左側 Layers 裡 Actions 底下第一個 Button 變成淡灰色，右邊有一個畫著斜線的眼睛，標 ①；畫布上對話框下方只剩一顆按鈕，撐滿整排，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡第一個 Button 變成淡灰色。對話框下方只剩一顆「標記為完成」，撐滿整排。</p>
+    <p><b>對應講義</b>：動手第 7 步：藏起「取消」</p>
+    <p><b>接下一張</b>：第 8 步：剩下那顆改成「關閉」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b75">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>剩下那顆改成「關閉」</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 點第二個 Button。</li><li>右側 Label 那一格，換成「關閉」。</li></ul><p class="see">做完會看到：按鈕寫著「關閉」，306 寬。</p></div><figure class="shot"><img src="assets/ch12/L3-06-Label改關閉.png" alt="左側 Layers 選起 Actions 底下第二個 Button，標 ①；右側 Label 那一格寫著關閉，標 ②；畫布上那顆按鈕寫著關閉，寬 306，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：按鈕寫著「關閉」，306 寬。</p>
+    <p><b>對應講義</b>：動手第 8 步：剩下那顆改成「關閉」</p>
+    <p><b>接下一張</b>：第 9 步：「關閉」改接 Close overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b76">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>「關閉」改接 Close overlay</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>「關閉」那顆 Button 還選著，右側切到 Prototype 分頁。</li><li>點 Interactions 底下 Click 那一列，打開小視窗。</li><li>點 Action 右邊的 Navigate to，選 Close overlay。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：小視窗只剩 Trigger、Action 兩格。Interactions 那一列寫著 Close ove…，原本那條往上的藍線不見了。</p></div><figure class="shot"><img src="assets/ch12/L3-08-關閉接CloseOverlay.png" alt="Interaction 小視窗：Trigger 是 On click，Action 是 Close overlay，標 ①；右側 Interactions 那一列變成 Click、Close ove…，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：小視窗只剩 Trigger、Action 兩格。Interactions 那一列寫著 Close ove…，原本那條往上的藍線不見了。</p>
+    <p><b>對應講義</b>：動手第 9 步：「關閉」改接 Close overlay</p>
+    <p><b>接下一張</b>：第 10 步：第二件確認對話框的「標記為完成」，改成 Swap overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b77">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>第二件確認對話框的「標記為完成」，改成 Swap overlay</h2>
+    <div class="body"><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點 Overlay / 確認完成 · 第二件 裡的「標記為完成」，點在字右邊的空白處。看 Layers，選起的要是 Button，在 Overlay / 確認完成 · 第二件、Dialog、Actions 底下的第二個。</li><li>點 Interactions 底下 Click 那一列，打開小視窗。</li><li>點 Action 右邊的 Navigate to，在清單第四組點 Swap overlay。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Action 是 Swap overlay，下面的 Overlay 那一格還寫著 Screen / Tasks · …，下一步重選。</p>
+    <p><b>對應講義</b>：動手第 10 步：第二件確認對話框的「標記為完成」，改成 Swap overlay</p>
+    <p><b>接下一張</b>：第 10 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b77">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>第二件確認對話框的「標記為完成」，改成 Swap overlay</h2>
+    <div class="body"><p class="see">做完會看到：Action 是 Swap overlay，下面的 Overlay 那一格還寫著 Screen / Tasks · …，下一步重選。</p><div class="pair fit"><figure class="shot"><img src="assets/ch12/L3-09-Action選SwapOverlay.png" alt="左側 Layers 選起 Actions 底下的第二個 Button，標 ①；打開的 Action 清單，第四組的 Swap overlay，標 ②，在 Open overlay 和 Close overlay 中間" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch12/L3-10-Overlay格沿用舊目的地.png" alt="Interaction 小視窗：Action 是 Swap overlay，下面 Overlay 那一格寫著 Screen / Tasks · …，標 ①" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 10 步：第二件確認對話框的「標記為完成」，改成 Swap overlay的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 11 步：Overlay 重選 Overlay / 完成失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b78">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>Overlay 重選 Overlay / 完成失敗</h2>
+    <div class="body"><ul class="pts"><li>點 Overlay 右邊的 Screen / Tasks · …，打開清單。</li><li>往下捲，看字點 Overlay / 完成失敗。</li><li>Animation、Easing、Duration 不用改。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Action 是 Swap overlay，Overlay 是 Overlay / 完成失敗，Dissolve、Ease out、300ms。小視窗裡沒有 Position 和兩個勾選框。</p>
+    <p><b>對應講義</b>：動手第 11 步：Overlay 重選 Overlay / 完成失敗</p>
+    <p><b>接下一張</b>：第 11 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b78">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>Overlay 重選 Overlay / 完成失敗</h2>
+    <div class="body"><p class="see">做完會看到：Action 是 Swap overlay，Overlay 是 Overlay / 完成失敗，Dissolve、Ease out、300ms。小視窗裡沒有 Position 和兩個勾選框。</p><div class="pair fit"><figure class="shot"><img src="assets/ch12/L3-11-Overlay清單.png" alt="打開的 Overlay 清單，名字照字母排，Overlay / Toast、Overlay / 完成失敗、Overlay / 確認完成 排在一起，Overlay / 完成失敗 標 ①" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch12/L3-12-SwapOverlay完成失敗.png" alt="Interaction 小視窗：Action 是 Swap overlay、Overlay 是 Overlay / 完成失敗，標 ①；Animation 是 Dissolve、Easing 是 Ease out、Duration 是 300ms，標 ②" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 11 步：Overlay 重選 Overlay / 完成失敗的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 12 步：第二件詳情的「標記為完成」，打開第二件的確認對話框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b79">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>第二件詳情的「標記為完成」，打開第二件的確認對話框</h2>
+    <div class="body"><ul class="pts"><li>在畫布上找到 Screen / Detail · 第二件。</li><li>按住 Cmd（Windows 是 Ctrl）點下方的「標記為完成」，點在字右邊的空白處。看 Layers，選起的要是 Button，在 Screen / Detail · 第二件、Action bar 底下。</li><li>點 Interactions 右邊的 ＋。</li><li>點 Action 右邊的 None，選 Open overlay。</li><li>點 Overlay 右邊的 None，往下捲，看字點 Overlay / 確認完成 · 第二件。</li><li>Position 保持 Centered，Close when clicking outside、Background 都保持不勾。</li><li>點 Animation 右邊的 Instant，選 Dissolve。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interactions 多一列 Click，後面寫著 Overlay / …。下面的 Press、Hover 還在。</p>
+    <p><b>對應講義</b>：動手第 12 步：第二件詳情的「標記為完成」，打開第二件的確認對話框</p>
+    <p><b>接下一張</b>：第 12 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH12-L3#b79">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>第二件詳情的「標記為完成」，打開第二件的確認對話框</h2>
+    <div class="body"><p class="see">做完會看到：Interactions 多一列 Click，後面寫著 Overlay / …。下面的 Press、Hover 還在。</p><p class="cap">Overlay 那一格的字太長，只看得到 Overlay / 確認完…。點開清單時，選名字後面有「· 第二件」的那一個。</p><figure class="shot wide"><img src="assets/ch12/L3-13-第二件OpenOverlay.png" alt="左側 Layers 選起 Screen / Detail · 第二件、Action bar 底下的 Button，標 ①；Interaction 小視窗：Action 是 Open overlay、Overlay 是 Overlay / 確認完…，標 ②；Position 是 Centered，兩個勾選框都沒勾，標 ③；Animation 是 Dissolve、Ease out、300ms，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 12 步：第二件詳情的「標記為完成」，打開第二件的確認對話框的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 13 步：加第五個起點：完成失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b80">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>加第五個起點：完成失敗</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上 Screen / Detail · 第二件 的框名，選起整張畫面。</li><li>點 Flow starting point 右邊的 ＋。</li><li>名字格裡的 Flow 1 已經選起來，直接貼上下面的名字，按 Return（Windows 是 Enter）。</li></ul><div class="copy">完成失敗</div><p class="see">做完會看到：第二件詳情的框名左邊，多了藍色的「完成失敗」。</p></div><figure class="shot"><img src="assets/ch12/L3-14-起點完成失敗.png" alt="左側 Layers 選起 Screen / Detail · 第二件，標 ①；畫布上第二件詳情的框名左邊，多了藍色的完成失敗，標 ②；右側 Flow starting point 的名字是完成失敗，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第二件詳情的框名左邊，多了藍色的「完成失敗」。</p>
+    <p><b>對應講義</b>：動手第 13 步：加第五個起點：完成失敗</p>
+    <p><b>接下一張</b>：第 14 步：從「完成失敗」播放。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b81">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>從「完成失敗」播放</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>照第 2 節第 8 步，在 Flows 把滑鼠移到「完成失敗」那一列，點最右邊的播放鈕。</li><li>按下方的「標記為完成」。</li><li>按對話框裡的「標記為完成」。</li><li>按「關閉」。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：確認對話框淡入，摘要是第二件。按「標記為完成」，對話框在原地換成紅色 x 的那一個，後面沒有變得更暗。按「關閉」，回到第二件的詳情。和說明段那張播放圖一樣。</p><p class="see">想確認第一件沒被改到，從「工作室任務 App」播：登入、點第一張卡、按「標記為完成」，再按對話框裡的「標記為完成」，卡片照舊變成已完成。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：確認對話框淡入，摘要是第二件。按「標記為完成」，對話框在原地換成紅色 x 的那一個，後面沒有變得更暗。按「關閉」，回到第二件的詳情。和說明段那張播放圖一樣。想確認第一件沒被改到，從「工作室任務 App」播：登入、點第一張卡、按「標記為完成」，再按對話框裡的「標記為完成」，卡片照舊變成已完成。</p>
+    <p><b>對應講義</b>：動手第 14 步：從「完成失敗」播放</p>
+    <p><b>接下一張</b>：第 15 步：畫面清單補三行，刪掉漏做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b82">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>畫面清單補三行，刪掉漏做</h2>
+    <div class="body"><ul class="pts"><li>右側切回 Design 分頁。在 IA / 工作室 裡的畫面清單，按住 Cmd（Windows 是 Ctrl）點第一列那一大段字，按 Return（Windows 是 Enter）。</li><li>在「Overlay / 確認完成：按「標記為完成」，先問一次 → 標記完成」那一行點一下，按 Cmd+→（Windows 是 End），游標跳到行尾。</li><li>按 Return（Windows 是 Enter）換行，貼上下面第一段的兩行。</li><li>在「Screen / Tasks · 完成後：回到清單，提示已標記為完成 → 標記完成」那一行點一下，按 Cmd+→（Windows 是 End）。</li><li>按 Return（Windows 是 Enter）換行，貼上下面第二段，按 Esc。</li><li>按住 Cmd（Windows 是 Ctrl）點第一列的小標「十七張畫面」，按 Return（Windows 是 Enter）選起整段，貼上「二十張畫面」，按 Esc。</li><li>在 Layers 展開 IA / 工作室、Screen List，點最後一個 Row。看畫布，選起的要是「漏做」那一列。</li><li>按 Delete（Windows 是 Delete 或 Backspace）。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第一列的小標是二十張畫面，新的三行字的樣子和其他行一樣。最下面只剩兩列「之後再做的入口」，漏做不見了。</p>
+    <p><b>對應講義</b>：動手第 15 步：畫面清單補三行，刪掉漏做（1／2）</p>
+    <p><b>接下一張</b>：第 15 步：畫面清單補三行，刪掉漏做（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b82">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>畫面清單補三行，刪掉漏做</h2>
+    <div class="body"><div class="copy">Overlay / 確認完成 · 第二件：第二件也先問一次 → 標記完成
+Overlay / 完成失敗：沒有標記成功，說要再按一次 → 標記完成</div><div class="copy">Overlay / Toast：提示已標記為完成，過一下自己收起 → 標記完成</div><div class="copy">二十張畫面</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 15 步：畫面清單補三行，刪掉漏做（2／2）</p>
+    <p><b>接下一張</b>：第 15 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b82">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>畫面清單補三行，刪掉漏做</h2>
+    <div class="body"><p class="see">做完會看到：第一列的小標是二十張畫面，新的三行字的樣子和其他行一樣。最下面只剩兩列「之後再做的入口」，漏做不見了。</p><figure class="shot wide"><img src="assets/ch12/L3-16-畫面清單二十張.png" alt="畫面清單第一列：小標二十張畫面，標 ①；Overlay / 確認完成 下面新的兩行，· 第二件 和完成失敗，標 ②；Screen / Tasks · 完成後 下面新的一行 Overlay / Toast，標 ③；最下面只剩兩列之後再做的入口，沒有漏做" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 15 步：畫面清單補三行，刪掉漏做的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 16 步：流程圖補上完成失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b83">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上完成失敗</h2>
+    <div class="body"><ul class="pts"><li>在畫布上找到 Flow / 完成一筆任務。</li><li>按住 Cmd（Windows 是 Ctrl）點 Overlay / 確認完成 方框裡的字，按一次 Shift+Return（Windows 是 Shift+Enter），選起方框。</li><li>按 Cmd+D（Windows 是 Ctrl+D），在右側把複本的 X、Y 改成 1040、20。複本會移到 Overlay / 確認完成 方框的正上方。</li><li>在 Layers 點 Flow / 完成一筆任務，把右側的 W 改回 1640。</li><li>按住 Cmd（Windows 是 Ctrl）點新方框裡的字，按 Return（Windows 是 Enter）選起整段，貼上下面第一段，按 Esc。</li><li>按 Shift+L（Windows 也是 Shift+L），從 Overlay / 確認完成 方框的上緣，往上拖到新方框的下緣，放開。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Overlay / 確認完成 上方多了 Overlay / 完成失敗，一條箭頭往上，一條回到 Screen / Detail，沒有穿過別的方框。兩段箭頭字和旁邊的「取消」一樣大。Flow / 完成一筆任務 的寬度回到 1640。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上完成失敗（1／2）</p>
+    <p><b>接下一張</b>：第 16 步：流程圖補上完成失敗（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b83">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上完成失敗</h2>
+    <div class="body"><ul class="pts"><li>再按一次 Shift+L（Windows 也是 Shift+L），從新方框的左緣，往左下拖到 Screen / Detail 方框的右上角，放開。</li><li>按 T（Windows 也是 T），在往上那條箭頭的左邊點一下，貼上「沒有標記成功」，按 Esc。</li><li>按 T（Windows 也是 T），在往左下那條箭頭的上方點一下，貼上「關閉」，按 Esc。</li><li>按住 Shift 點剛打的兩段字，一起選起。</li><li>右側 Typography 點開文字樣式清單，選 Body。</li></ul><div class="copy">Overlay / 完成失敗</div><div class="copy">沒有標記成功</div><div class="copy">關閉</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上完成失敗（2／2）</p>
+    <p><b>接下一張</b>：第 16 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b83">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上完成失敗</h2>
+    <div class="body"><p class="see">做完會看到：Overlay / 確認完成 上方多了 Overlay / 完成失敗，一條箭頭往上，一條回到 Screen / Detail，沒有穿過別的方框。兩段箭頭字和旁邊的「取消」一樣大。Flow / 完成一筆任務 的寬度回到 1640。</p><figure class="shot wide"><img src="assets/ch12/L3-17-流程圖失敗框.png" alt="流程圖第一排的右半：Overlay / 確認完成 方框的正上方，多了 Overlay / 完成失敗 方框，標 ①；從確認完成往上的箭頭，旁邊寫著沒有標記成功，標 ②；從完成失敗往左下回到 Screen / Detail 的箭頭，旁邊寫著關閉，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上完成失敗的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 17 步：規則表「原型」加一行蓋上一層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b84">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">17</span>規則表「原型」加一行蓋上一層</h2>
+    <div class="body"><ul class="pts"><li>在畫布上捲到規則表最下面，找到小標題「原型」。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，按 Return（Windows 是 Enter）。</li><li>按 →，游標跳到整段字的最後面。</li><li>按 Return（Windows 是 Enter）換行，貼上下面那一行，按 Esc。</li></ul><div class="copy">蓋上一層　打開用 Open overlay，收起用 Close overlay｜自己出現又收起的 Toast 用 After delay｜已經打開的要換成另一個，用 Swap overlay，不疊第二層</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「原型」底下那段字，最後多了「蓋上一層」，折成三行，字的樣子和上面一樣。這段字現在可能超出 Rules 的下緣，下一步拉高。</p>
+    <p><b>對應講義</b>：動手第 17 步：規則表「原型」加一行蓋上一層</p>
+    <p><b>接下一張</b>：第 17 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b84">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">17</span>規則表「原型」加一行蓋上一層</h2>
+    <div class="body"><p class="see">做完會看到：「原型」底下那段字，最後多了「蓋上一層」，折成三行，字的樣子和上面一樣。這段字現在可能超出 Rules 的下緣，下一步拉高。</p><figure class="shot wide"><img src="assets/ch12/L3-18-規則表蓋上一層.png" alt="規則表最下面：小標題原型，下面那段字前兩條是點了沒反應和轉場，最後多了蓋上一層那一條，折成三行，標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 17 步：規則表「原型」加一行蓋上一層的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 18 步：Rules 和主線拉高。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b85">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">18</span>Rules 和主線拉高</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開主線、Rules，點最上面那一列，名字開頭是「點了沒反應」，就是「原型」底下那段字。</li><li>記下右側的 Y 和 H。H 那一格是灰的，數字照樣看得到。</li><li>在 Layers 點 Rules，H 改成這段字的 Y ＋ H ＋ 16。</li><li>在 Layers 點主線，H 改成 Rules 的 H ＋ 20。</li></ul><div class="formula">這段字：Y 4228、H 192<br>Rules H：4228 ＋ 192 ＋ 16 ＝ 4436<br>主線 H：4436 ＋ 20 ＝ 4456</div><p class="see">做完會看到：整張規則表都在主線裡，下緣沒有蓋到字。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：整張規則表都在主線裡，下緣沒有蓋到字。</p>
+    <p><b>對應講義</b>：動手第 18 步：Rules 和主線拉高</p>
+    <p><b>接下一張</b>：第 19 步：「覆寫」那一行補一句。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b86">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">19</span>「覆寫」那一行補一句</h2>
+    <div class="body"><ul class="pts"><li>在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F），左邊打開搜尋格。如果沒出來，再按一次。</li><li>複製下面第一段，貼進搜尋格，按 Return（Windows 是 Enter）。</li><li>照第 2 節第 7 步，點搜尋格右邊的設定圖示，選 Replace。</li><li>複製下面第二段，貼進 Replace with，點 Replace。</li><li>做完點搜尋格右邊的 ×，關掉搜尋。</li></ul><div class="copy">改錯用 Reset instance</div><div class="copy">改錯用 Reset instance｜失敗的對話框換圖示 x、Error 色</div><p class="see">做完會看到：規則表「覆寫」那一行，最後多了「｜失敗的對話框換圖示 x、Error 色」，其他字沒變。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：規則表「覆寫」那一行，最後多了「｜失敗的對話框換圖示 x、Error 色」，其他字沒變。</p>
+    <p><b>對應講義</b>：動手第 19 步：「覆寫」那一行補一句</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b87 CH12-L3#b88">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>主線裡，第二件詳情的正下方是 Overlay / 確認完成 · 第二件，右邊是 Overlay / 完成失敗；主線的 W 是 7480。</li><li>完成失敗：標題說出沒成功，說明講現在怎樣、接下來怎麼做；圖示是 x，Error 和 Error Soft；只有一顆「關閉」。</li><li>「關閉」接 Close overlay；第二件確認對話框的「標記為完成」接 Swap overlay，Overlay / 完成失敗，Dissolve。</li><li>第二件詳情的「標記為完成」接 Open overlay，Overlay / 確認完成 · 第二件；原本那一層的「標記為完成」還是 Navigate to 完成前。</li><li>起點有五個，第五個是「完成失敗」；播放時失敗的對話框在原地換上來，按「關閉」回到第二件詳情。</li><li>畫面清單是二十張畫面，沒有漏做；流程圖多了 Overlay / 完成失敗 和兩條箭頭；規則表「原型」多了蓋上一層，「覆寫」多了失敗的對話框那一句。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：主線裡，第二件詳情的正下方是 Overlay / 確認完成 · 第二件，右邊是 Overlay / 完成失敗；主線的 W 是 7480；完成失敗：標題說出沒成功，說明講現在怎樣、接下來怎麼做；圖示是 x，Error 和 Error Soft；只有一顆「關閉」；「關閉」接 Close overlay；第二件確認對話框的「標記為完成」接 Swap overlay，Overlay / 完成失敗，Dissolve……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b89 CH12-L3#b90 CH12-L3#b91 CH12-L3#b92 CH12-L3#b93">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>Swap instance 的清單裡找不到 Icon / x</td><td>第 1 步的 x 還沒貼進 Components，或貼到了別的地方。在 Layers 看 Components 底下有沒有 Icon / x；沒有，照第 1 步再貼一次。</td></tr><tr><td>Overlay 清單裡有兩個 Overlay / 確認完成</td><td>第 2 步的名字沒改好，複本還叫 Overlay / 確認完成。回到畫布雙擊複本的框名，改成 Overlay / 確認完成 · 第二件。</td></tr><tr><td>搜尋格找不到「改錯用 Reset instance」</td><td>你的規則表那一行的寫法和講義的不一樣。直接雙擊規則表，點「覆寫」那一行的最後面，打上「｜失敗的對話框換圖示 x、Error 色」。</td></tr><tr><td>畫面清單的字，超出了 IA / 工作室 的下緣</td><td>你的清單比講義的長一點，就可能超出。在 Layers 點 IA / 工作室，把右側的 H 加大，直到字都在框裡面。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：Swap instance 的清單裡找不到 Icon / x；Overlay 清單裡有兩個 Overlay / 確認完成；搜尋格找不到「改錯用 Reset instance」；畫面清單的字，超出了 IA / 工作室 的下緣。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH12-L3#b94 CH12-L3#b95 CH12-L3#b96 CH12-L3#b97">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>確認對話框開著的時候要換成失敗的，用 Swap overlay 和用 Open overlay，播放時差在哪裡？</li><li>失敗的對話框，標題、說明各說了什麼？為什麼只留一顆按鈕？</li><li>只換標題和說明，不換圖示，會有什麼問題？</li><li>為什麼要另外複製一層第二件的確認對話框，不直接用原本那一層？</li><li>複製來的對話框，哪一條連線可以留著，哪一條要改？</li></ol><p class="next">第十二章做完了。確認對話框打得開、關得掉；完成之後，Toast 自己出現，也自己收起；沒成功的時候，對話框在原地換成說明失敗的那一個。需求摘要「標記完成」那一行，在原型上都看得到了。</p><p class="next">到目前為止，每張畫面的內容都剛好塞得進手機畫面。到了第十三章，處理清單變長、超出畫面的時候：讓內容捲得動，底部導覽、浮動按鈕這些該固定的留在原位。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第十二章做完了。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+// 圖片：<img> 都是 loading="lazy"，翻到哪張就把這張和前一張、後兩張改成立即載入
+function warm(n){for(let j=n-1;j<=n+2;j++){const s=slides[j];if(s)s.querySelectorAll('img[loading="lazy"]').forEach(im=>{im.loading='eager';});}}
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  warm(idx);
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
