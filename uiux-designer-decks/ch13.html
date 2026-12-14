@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<!-- 來源：CH13-R0 開場＋CH13-L1～L4 修飾稿（R0-開場 v3 m1、L1-讓清單捲得動 v2 m1、L2-把導覽和加號固定在原位 v1 m1、L3-讓標題停在頂端比較換行和左右滑 v2 m1、L4-從登入走到完成每一張清單都捲得動 v2 m1）。段落編號依 共學專案/工具/定稿檢查.py --編號（修飾稿與同版定稿區塊相同）。外殼（樣式、翻頁程式）沿用 ch12.html（同 ch08～ch11：2026-12-08 閱讀性調整、圖片延後載入）。第十三章沒有目錄頁，封面章名取自開場標題（CH13-R0#b02），去掉「開場：」。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第十三章｜清單比手機長，內容捲動，導覽留在原位｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 示意圖裡的截圖、並排兩張圖放在半邊欄時，限制在欄內 */
+  .demo figure img{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto}
+  .split .pair img{max-width:calc(50% - 1vw)}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排、兩張圖並排縮進欄內 */
+  figure.shot.wide img{max-height:52vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:30vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:52vh}
+  .callout + .callout{margin-top:1vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+  html.mobile-reader .pair.fit{grid-template-columns:1fr}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
+  html:not(.mobile-reader) .slide.img-sm figure.shot img{max-height:min(38vh,calc(100vh - 400px))}
+  html:not(.mobile-reader) .slide.img-sm .pair img{max-height:32vh}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第十三章｜清單比手機長，內容捲動，導覽留在原位<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH13-R0 開場＋L1～L4 修飾稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH13-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH13-R0#b01 CH13-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第十三章｜清單比手機長，內容捲動，導覽留在原位</h1>
+    
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。第十二章結束的時候，從登入、看詳情、標記完成到 Toast 收起，整條路都接好了。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；第十三章沒有目錄頁，章名取自開場標題。</p>
+    <p><b>接下一張</b>：開場：清單比手機長，內容捲動，導覽留在原位。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH13-R0#b02 CH13-R0#b03 CH13-R0#b04 CH13-R0#b05">
+  <div class="frame center-v">
+    <div class="kicker">第十三章</div>
+    <h1 class="h-hero">開場：清單比手機長，內容捲動，導覽留在原位</h1>
+    <p class="lead">第十二章結束的時候，從登入、看詳情、標記完成到 Toast 收起，整條路都接好了。還做不到的是捲動：待處理清單比手機畫面長，播放的時候卻滑不下去，第三張卡一直在畫面外面。這一章讓清單捲得動，滑到最底時最後一張不被擋住，底部導覽和「＋」留在原位。接著看兩種特別的捲法，最後從登入走一次完整流程。</p><p class="meta-row">這一章還在第三個階段「串成原型」。第一章開場的表上，這個階段的最後一步就是「長清單捲動」。這一章做完，第三個階段就走完了。</p><p class="meta-row">開場不用改你的檔案。中間會請你點一次成品展示的原型，在清單上往下滑，再播放一次自己的原型比一比。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章結束的時候，從登入、看詳情、標記完成到 Toast 收起，整條路都接好了。這一章還在第三個階段「串成原型」。開場不用改你的檔案。</p>
+    <p><b>對應講義</b>：開場的導言與後面兩段。</p>
+    <p><b>接下一張</b>：第七章說「之後可以往下滑」，就是這一章。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b06 CH13-R0#b07 CH13-R0#b08 CH13-R0#b09 CH13-R0#b10 CH13-R0#b11 CH13-R0#b12 CH13-R0#b13">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">第七章說「之後可以往下滑」，就是這一章</h2>
+    <div class="body"><ul class="pts"><li>第七章第 2 節把清單加到三張卡，第三張被擠到畫面外面。那時 Screen / Tasks 的 Clip content 有勾，超出畫面的部分先藏起來。卡片還在，只是看不到。</li><li>那一節也留了一段話：</li></ul><div class="callout q">「之後畫面可以往下滑，滑到最底，最後一張卡片要停在底部導覽的上面，不能被它蓋住。」<br><span class="cap">第七章第 2 節</span></div><ul class="pts"><li>為了這句話，第七章在畫面最下面留了一段空白。第八章第 4 節加上浮動按鈕「＋」，又把這段空白加大，用算的檢查最後一張的勾選框露得出來。</li><li>那時候畫面還不能滑，只能用算的。這一章要真的滑一次，看最後一張停在哪裡。</li><li>第十二章最後也預告了，這一章要讓內容捲得動，底部導覽、浮動按鈕這些該固定的留在原位。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第七章第 2 節把清單加到三張卡，第三張被擠到畫面外面。「之後畫面可以往下滑，滑到最底，最後一張卡片要停在底部導覽的上面，不能被它蓋住。」為了這句話，第七章在畫面最下面留了一段空白。那時候畫面還不能滑，只能用算的。第十二章最後也預告了，這一章要讓內容捲得動，底部導覽、浮動按鈕這些該固定的留在原位。</p>
+    <p><b>對應講義</b>：故事／第七章說「之後可以往下滑」，就是這一章</p>
+    <p><b>接下一張</b>：這一章要做的，對得到需求摘要。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-R0#b14 CH13-R0#b15 CH13-R0#b16 CH13-R0#b17 CH13-R0#b18 CH13-R0#b19">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章要做的，對得到需求摘要</h2>
+    <div class="body"><p class="body-zh">第九章第 1 節的需求摘要，必做有六行。這一章對得到的是下面兩行：</p><table class="tb small"><tr><th>必做</th><th>這一章哪裡做</th></tr><tr><td>待處理清單：用手機很快找到自己的工作</td><td>第 1 節：清單捲得到最後一張，下面留好不被擋的空白<br>第 2 節：往下滑的時候，底部導覽和「＋」留在原位<br>第 4 節：從登入走到完成，每一張清單都捲得動</td></tr><tr><td>完成的也找得到</td><td>第 3 節：已完成清單補到五張，往下滑時，上面的標題和篩選標籤停在頂端</td></tr></table><p class="body-zh">第一行來自訪談第 2 題，主管說「我最在意的是：用手機能很快找到待處理的工作」。第 9 題問到怎樣算解決，主管說：</p><div class="callout q">「成員能在手機上自己找到待處理的工作，看完內容就把它完成，不用再回群組問我『現在要做哪一件』。」<br><span class="cap">第九章第 1 節，訪談第 9 題</span></div><p class="body-zh">清單滑不到最後一張，最後那一件工作就等於不在清單上。成員找不到它，只好回群組問人，又回到主管想解決的老問題。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第九章第 1 節的需求摘要，必做有六行。第一行來自訪談第 2 題，主管說「我最在意的是：用手機能很快找到待處理的工作」。「成員能在手機上自己找到待處理的工作，看完內容就把它完成，不用再回群組問我『現在要做哪一件』。」清單滑不到最後一張，最後那一件工作就等於不在清單上。</p>
+    <p><b>對應講義</b>：故事／這一章要做的，對得到需求摘要（1／2）</p>
+    <p><b>接下一張</b>：這一章要做的，對得到需求摘要。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b20">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章要做的，對得到需求摘要</h2>
+    <div class="body"><ul class="pts big"><li>第二行來自第 4 題「完成的也要找得到」。已完成的會越來越多，往下滑的時候，上面的標題和篩選標籤捲到頂端就停住，捲到哪裡都看得到自己在看哪一類。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第二行來自第 4 題「完成的也要找得到」。</p>
+    <p><b>對應講義</b>：故事／這一章要做的，對得到需求摘要（2／2）</p>
+    <p><b>接下一張</b>：手機那一框，和裡面排的東西。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b21 CH13-R0#b22 CH13-R0#b23 CH13-R0#b24 CH13-R0#b25 CH13-R0#b26">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">手機那一框，和裡面排的東西</h2>
+    <div class="body"><ul class="pts"><li>看手機的時候，你看到的一直只有螢幕那一框。這一章把那一框叫做視窗，視窗裡排的東西叫做內容。在 Figma 裡，一張畫面就是一個視窗，要讓它能捲，是在畫面上設定，第 1 節會做。</li><li>內容比視窗短，全部放得下，就不用捲。登入畫面就是這樣，一框看完。內容比視窗長，多出來的部分在視窗外面，要往下滑，把它拉進視窗裡。</li><li>你每天都在滑。翻聊天的舊訊息，往上滑；看一則很長的貼文，往下滑。手機螢幕一直是那麼大，移動的是裡面的內容。</li><li>滑的時候，也有東西留在原地。在聊天裡往上翻舊訊息，最下面打字的那一格一直在。在購物 App 的商品頁往下看評價，最下面的「加入購物車」也一直都在，第七章第 6 節提過這個例子。一張會捲的畫面，每一樣東西都要決定它跟著內容走，還是留在視窗上。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看手機的時候，你看到的一直只有螢幕那一框。內容比視窗短，全部放得下，就不用捲。你每天都在滑。滑的時候，也有東西留在原地。</p>
+    <p><b>對應講義</b>：這一章在學什麼／手機那一框，和裡面排的東西</p>
+    <p><b>接下一張</b>：UX 常識：內容比可見範圍大，就讓它捲，也讓人看得出還有。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b27">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">UX 常識：內容比可見範圍大，就讓它捲，也讓人看得出還有</h2>
+    <div class="body"><ul class="pts"><li>Apple 的設計規範 Human Interface Guidelines 有一頁專講捲動。它說，捲動讓人看比可見範圍更大的內容，內容可以上下或左右移動。</li><li>捲動條不一定看得到，所以規範建議，要讓人看得出內容還沒完。例如在邊緣露出一部分內容，表示那個方向還有。</li></ul><p class="cap">出處：Apple，〈Scroll views〉，Human Interface Guidelines，developer.apple.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Apple 的設計規範 Human Interface Guidelines 有一頁專講捲動。捲動條不一定看得到，所以規範建議，要讓人看得出內容還沒完。</p>
+    <p><b>對應講義</b>：UX 常識：內容比可見範圍大，就讓它捲，也讓人看得出還有（重點框）。</p>
+    <p><b>接下一張</b>：套到成品展示上。打開待處理清單，第二張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b28 CH13-R0#b29">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">套到成品展示上。打開待處理清單，第二張卡</h2>
+    <div class="body"><ul class="pts big"><li>套到成品展示上。打開待處理清單，第二張卡在底部導覽上面露出上半截，看的人一眼就知道下面還有，自然會往下滑。</li><li>剛打開的時候被蓋住一截沒關係，往下滑就能把它拉上來。要修的是滑到最底還被蓋住，那一張就再也拉不上來了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：套到成品展示上。剛打開的時候被蓋住一截沒關係，往下滑就能把它拉上來。</p>
+    <p><b>對應講義</b>：這一章在學什麼／套到成品展示上。打開待處理清單，第二張卡</p>
+    <p><b>接下一張</b>：點一次成品展示，在清單上往下滑。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-R0#b30 CH13-R0#b31 CH13-R0#b32 CH13-R0#b33 CH13-R0#b34 CH13-R0#b35 CH13-R0#b36 CH13-R0#b37 CH13-R0#b38">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">點一次成品展示，在清單上往下滑</h2>
+    <div class="body split img-r"><div><p class="body-zh">點下面的按鈕，打開成品展示的原型，按「登入」，來到待處理清單。</p><p><a class="btn" href="https://www.figma.com/proto/AZdV6OYZINL8KPDWmssroK/?node-id=20-455&starting-point-node-id=20-455&scaling=scale-down" target="_blank" rel="noopener">點點看成品展示的原型</a></p><ul class="pts"><li>等原型載入完，把滑鼠移到手機畫面上，用滾輪或觸控板往下捲。還在載入的時候捲不動，等一下再試。</li><li>① 剛打開的時候，第二張卡的下半截被底部導覽蓋住，第三張在視窗外面，看不到。</li><li>② 往下滑到底，三張卡和上面的摘要一起往上移，最上面的時間和問候捲出視窗。第三張停在「＋」上面，整張看得到，勾選框也點得到。</li><li>那一列時間是成品展示畫上去的，所以也跟著捲走了。真的手機上，這一列由手機自己顯示，一直都在。你的畫面沒有畫這一列，不用管它。</li><li>底部導覽和「＋」從頭到尾沒有動，內容從它們後面捲過去。</li></ul></div><figure class="shot"><img src="assets/ch13/R0-1-捲動時導覽不動.png" alt="成品展示的待處理清單，兩張手機畫面並排，中間用紅色箭頭接起來。① 剛打開：最上面是時間、問候和本週進度，下面是待處理三個字和篩選標籤，第一張卡完整，第二張卡的下半截被底部導覽蓋住，右下角有圓形的「＋」。② 往下滑到底：時間和問候捲出畫面，三張卡都看得到，第三張「登入畫面對比檢查」停在「＋」上面；底部導覽和「＋」在畫面上的位置和 ① 一樣" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：點下面的按鈕，打開成品展示的原型，按「登入」，來到待處理清單。等原型載入完，把滑鼠移到手機畫面上，用滾輪或觸控板往下捲。① 剛打開的時候，第二張卡的下半截被底部導覽蓋住，第三張在視窗外面，看不到。② 往下滑到底，三張卡和上面的摘要一起往上移，最上面的時間和問候捲出視窗。</p>
+    <p><b>對應講義</b>：這一章在學什麼／點一次成品展示，在清單上往下滑（1／2）</p>
+    <p><b>接下一張</b>：點一次成品展示，在清單上往下滑。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b39">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">點一次成品展示，在清單上往下滑</h2>
+    <div class="body"><ul class="pts big"><li>接著播放你自己的原型，登入後在清單上往下捲。畫面不會動，第三張一直藏著。成品展示和你的檔案差的這一段，就是這一章要做的事。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著播放你自己的原型，登入後在清單上往下捲。</p>
+    <p><b>對應講義</b>：這一章在學什麼／點一次成品展示，在清單上往下滑（2／2）</p>
+    <p><b>接下一張</b>：捲動時，東西有四種樣子。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b40 CH13-R0#b41 CH13-R0#b42 CH13-R0#b43">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">捲動時，東西有四種樣子</h2>
+    <div class="body"><p class="body-zh">下面這張表，列出這一章會遇到的四種樣子，和它們在哪一節做。</p><table class="tb small"><tr><th>捲動時</th><th>這一章的例子</th><th>在哪一節</th></tr><tr><td>跟著內容走</td><td>問候、摘要、任務卡</td><td>第 1 節</td></tr><tr><td>留在原位</td><td>底部導覽、「＋」</td><td>第 2 節</td></tr><tr><td>捲到頂端停住</td><td>已完成清單上面的標題和篩選標籤</td><td>第 3 節</td></tr><tr><td>左右滑</td><td>多到一排放不下的篩選標籤</td><td>第 3 節</td></tr></table><p class="body-zh">後面兩種各在什麼時候用，第 3 節再說。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：下面這張表，列出這一章會遇到的四種樣子，和它們在哪一節做。後面兩種各在什麼時候用，第 3 節再說。</p>
+    <p><b>對應講義</b>：這一章在學什麼／捲動時，東西有四種樣子</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b44 CH13-R0#b45 CH13-R0#b46 CH13-R0#b47 CH13-R0#b48 CH13-R0#b49 CH13-R0#b50">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts"><li>講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。</li><li>截圖裡的任務是講義預設的工作室任務。你在第七章換成自己的了，字和截圖不一樣是正常的。</li><li>如果你是從第十二章範例複製一份接著做的，那份檔案還是工作室綠。照第五章第 6 節，改色卡裡 Primary 那 4 個顏色，再用 Find and replace 改規則表，就接回你的品牌。</li><li>任務內容，照第七章第 2 節換成你自己的。第二張卡的詳情，照你自己的第二張卡改。</li><li>需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</li><li>讀完開場，你會說得出：視窗和內容差在哪裡，什麼時候才需要捲；捲動時，哪些東西跟著內容走、哪些留在原位；為什麼清單一定要捲得到最後一張。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。截圖裡的任務是講義預設的工作室任務。如果你是從第十二章範例複製一份接著做的，那份檔案還是工作室綠。任務內容，照第七章第 2 節換成你自己的。需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</p>
+    <p><b>對應講義</b>：這一章在學什麼／講義的截圖是綠色，內容是工作室的任務（1／2）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b51">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts big"><li>這一章學完，你會讓清單捲得動、最後一張不被擋住；會把底部導覽和「＋」固定在原位；分得出什麼時候讓標題捲到頂端停住、什麼時候讓標籤左右滑；最後從登入走完整條流程，每一張清單都捲得動。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一章學完，你會讓清單捲得動、最後一張不被擋住；會把底部導覽和「＋」固定在原位；分得出什麼時候讓標題捲到頂端停住、什麼時候讓標籤左右滑；最後從登入走完整條流程，每一張清單都捲得動。</p>
+    <p><b>對應講義</b>：這一章在學什麼／講義的截圖是綠色，內容是工作室的任務（2／2）</p>
+    <p><b>接下一張</b>：四節，一節做一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b52 CH13-R0#b53 CH13-R0#b54 CH13-R0#b55 CH13-R0#b56">
+  <div class="frame">
+    <div class="kicker">開場｜第十三章怎麼走</div>
+    <h2 class="h-xl">四節，一節做一件事</h2>
+    <div class="body"><p class="body-zh">和前幾章一樣，在同一份檔案裡接著做。</p><ul class="pts"><li>第 1 節：讓待處理清單可以上下捲，在最後一張下面留好空白。</li><li>第 2 節：把底部導覽和「＋」固定，捲動時留在原位。</li><li>第 3 節：已完成清單補到五張，讓上面的標題和篩選標籤捲到頂端停住；再做兩張比較用的畫面，看篩選標籤多了，換行和左右滑各是什麼樣子。</li><li>第 4 節：其他幾張清單照樣設好，從登入播到完成，再把捲動的規則寫進規則表。</li></ul><p class="body-zh">每一節也會教：設錯了，怎麼改回來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和前幾章一樣，在同一份檔案裡接著做。第 1 節：讓待處理清單可以上下捲，在最後一張下面留好空白。每一節也會教：設錯了，怎麼改回來。</p>
+    <p><b>對應講義</b>：第十三章怎麼走／四節，一節做一件事</p>
+    <p><b>接下一張</b>：打開第十三章範例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b57 CH13-R0#b58 CH13-R0#b59 CH13-R0#b60 CH13-R0#b61 CH13-R0#b62 CH13-R0#b63 CH13-R0#b64 CH13-R0#b65">
+  <div class="frame">
+    <div class="kicker">開場｜看範例</div>
+    <h2 class="h-xl">打開第十三章範例</h2>
+    <div class="body"><p class="body-zh">範例是第 1～4 節做完的樣子，只看不改。範例的主色是工作室綠。</p><p><a class="btn" href="https://www.figma.com/design/IagiHVtLFY2ue8jwApXYSz/" target="_blank" rel="noopener">打開第十三章範例</a></p><p class="body-zh">找三個地方：</p><ul class="pts"><li>① 主線裡的已完成清單多了兩張卡，第 3 節會做。</li><li>② 規則表「原型」那一區，多了一行捲動的規則。</li><li>③ 播放：點右上角播放按鈕旁邊的小箭頭，選 Present。在新分頁左上角打開側欄，列出六個起點，第六個是第 3 節加的左右滑比較畫面。</li></ul><ul class="pts"><li>從第一個起點播，登入後在清單上往下捲，看到的就是剛剛成品展示的樣子。</li><li>找不到東西的時候，點右上角的百分比數字，選 Zoom to fit，整個畫布會縮回畫面中央。</li><li>範例和你現在的檔案不一樣的地方，都是接下來要做的，現在不一樣是正常的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例是第 1～4 節做完的樣子，只看不改。① 主線裡的已完成清單多了兩張卡，第 3 節會做。從第一個起點播，登入後在清單上往下捲，看到的就是剛剛成品展示的樣子。找不到東西的時候，點右上角的百分比數字，選 Zoom to fit，整個畫布會縮回畫面中央。</p>
+    <p><b>對應講義</b>：看範例／打開第十三章範例</p>
+    <p><b>接下一張</b>：試著不看講義，用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-R0#b66 CH13-R0#b67 CH13-R0#b68 CH13-R0#b69">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">試著不看講義，用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>視窗和內容各是什麼？什麼時候才需要讓畫面捲動？</li><li>登入畫面為什麼不用捲？待處理清單為什麼要？</li><li>成品展示往下滑的時候，哪些東西跟著走，哪些留在原位？</li><li>剛打開清單時，第二張卡露出上半截。這對看的人有什麼用？</li><li>清單滑不到最後一張，對工作室的成員會有什麼影響？</li></ol><p class="next">第 1 節讓待處理清單可以上下捲，再播放檢查：滑到最底時，最後一張停在哪裡。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 1 節讓待處理清單可以上下捲，再播放檢查：滑到最底時，最後一張停在哪裡。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：讓清單捲得動，把空白留在清單上。</p>
+  </aside>
+</section>
+
+<!-- ===== CH13-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH13-L1#b01 CH13-L1#b02 CH13-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十三章｜第 1 節</div>
+    <h1 class="h-hero">讓清單捲得動，把空白留在清單上</h1>
+    <p class="lead">開場播放你自己的原型，待處理清單滑不下去，第三張一直藏在下面。這一節讓 Screen / Tasks 可以上下捲，再看第七章留在畫面最下面的那段空白，滑的時候到底有沒有用。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場播放你自己的原型，待處理清單滑不下去，第三張一直藏在下面。這一節讓 Screen / Tasks 可以上下捲，再看第七章留在畫面最下面的那段空白，滑的時候到底有沒有用。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 1 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b04">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">學完第 1 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出一張畫面什麼時候才要捲</li><li>用 Scroll overflow（內容超出畫面時怎麼捲）讓畫面上下捲</li><li>知道最後一張下面的空白要留在清單上，畫面自己的下內距，捲動時不算。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會。</p>
+    <p><b>接下一張</b>：哪一張要捲，哪一張不用。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b05 CH13-L1#b06 CH13-L1#b07 CH13-L1#b08 CH13-L1#b09">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">哪一張要捲，哪一張不用</h2>
+    <div class="body"><ul class="pts big"><li>開場說過，內容比視窗長，才需要捲。在 Figma 裡，一張畫面就是一個視窗，這門課的手機畫面都是 874 高。</li><li>Screen / Tasks 要捲。三張卡排下來超出 874，第三張在畫面外面，不往下滑就看不到。</li><li>Screen / Detail 不用。從上面的返回鍵，到下面的「標記為完成」，全部都在畫面裡，一框就看完了。設了捲動也滑不動，看檔案的人還會以為下面有東西沒看到。放得下的畫面，就不用設捲動。</li><li>這一節只設 Screen / Tasks。其他幾張清單，第 4 節再照同樣的做法設。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，內容比視窗長，才需要捲。Screen / Tasks 要捲。Screen / Detail 不用。這一節只設 Screen / Tasks。</p>
+    <p><b>對應講義</b>：哪一張要捲，哪一張不用</p>
+    <p><b>接下一張</b>：捲動設在畫面上：Scroll overflow。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b10 CH13-L1#b11 CH13-L1#b12 CH13-L1#b13 CH13-L1#b14">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">捲動設在畫面上：Scroll overflow</h2>
+    <div class="body"><p class="body-zh">選起畫面，右側切到 Prototype 分頁，最下面的 Preferences 區有一格 <b>Scroll overflow</b>，意思是內容超出畫面時怎麼捲。預設是 No scrolling，不捲。</p><table class="tb small"><tr><th>選項</th><th>意思</th></tr><tr><td>No scrolling</td><td>不捲，超出的看不到</td></tr><tr><td>Horizontal</td><td>左右捲</td></tr><tr><td>Vertical</td><td>上下捲</td></tr><tr><td>Both directions</td><td>上下、左右都能捲</td></tr></table><ul class="pts"><li>清單是由上往下排的，所以選 Vertical（垂直捲動）。放得下的畫面，像 Screen / Detail，就保持 No scrolling。</li><li>這一格要設在 Screen / Tasks 上。畫面是那一框視窗，清單是框裡的內容。視窗設成可以捲，裡面的內容才會在框裡上下移動。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：選起畫面，右側切到 Prototype 分頁，最下面的 Preferences 區有一格 Scroll overflow ，意思是內容超出畫面時怎麼捲。清單是由上往下排的，所以選 Vertical（垂直捲動）。這一格要設在 Screen / Tasks 上。</p>
+    <p><b>對應講義</b>：捲動設在畫面上：Scroll overflow</p>
+    <p><b>接下一張</b>：第七章留的空白，捲動時不算。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b15 CH13-L1#b16 CH13-L1#b17 CH13-L1#b18 CH13-L1#b19 CH13-L1#b20">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">第七章留的空白，捲動時不算</h2>
+    <div class="body"><ul class="pts"><li>開場提過，第七章在畫面最下面留了一段空白，第八章加上「＋」之後，又把它加大到 204。這段空白是 Screen / Tasks 的下內距。</li><li>設好 Vertical 播放，滑到最底，會發現這段空白不見了。第三張卡的下緣貼著手機底部就停住，下面一點空都沒有。</li><li>Figma 捲動的時候，只捲到畫面裡最下面那個東西的下緣為止。在 Screen / Tasks，最下面的是清單，清單的下緣就是第三張卡的下緣。</li><li>第三章說過，內距是隊伍和外框之間的空。畫面的下內距在清單外面，不屬於任何一個東西，捲動就不把它算進去。</li><li>現在滑到最底，第三張整張看得到，是因為底部導覽和「＋」也跟著捲走了。第 2 節會把它們固定在手機下面。到時候空白如果還留在畫面上，滑到最底，第三張會被底部導覽蓋住，只露出最上面的狀態標籤。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場提過，第七章在畫面最下面留了一段空白，第八章加上「＋」之後，又把它加大到 204。設好 Vertical 播放，滑到最底，會發現這段空白不見了。Figma 捲動的時候，只捲到畫面裡最下面那個東西的下緣為止。第三章說過，內距是隊伍和外框之間的空。</p>
+    <p><b>對應講義</b>：第七章留的空白，捲動時不算（1／2）</p>
+    <p><b>接下一張</b>：第七章留的空白，捲動時不算。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b21 CH13-L1#b22 CH13-L1#b23 CH13-L1#b24">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">第七章留的空白，捲動時不算</h2>
+    <div class="body split img-r"><div><p class="body-zh">要讓空白算進去，就把它搬到清單上。清單 Tasks / Task list 的下內距，是清單裡面的空，算在清單的高度裡。清單變高了，它的下緣跟著往下移，就能多滑一段。</p><p class="cap">兩張都是滑到最底的樣子。① 是這一節剛設好捲動時，② 是空白搬到清單之後。</p><p class="body-zh">規則表的「任務清單」「浮動按鈕」兩行，還寫著「畫面下內距 204」。第 4 節把捲動的規則寫進規則表的時候，再一起改。</p></div><figure class="shot"><img src="assets/ch13/L1-03-空白在畫面上和在清單上.png" alt="播放原型、滑到最底的兩張手機畫面並排。① 空白留在畫面上：第三張卡貼著手機下緣，底部導覽和「＋」跟著捲上來，停在第二、三張卡之間。② 空白搬到清單上：第三張卡下面多出一段空白，底部導覽和「＋」也跟著捲上來" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：要讓空白算進去，就把它搬到清單上。規則表的「任務清單」「浮動按鈕」兩行，還寫著「畫面下內距 204」。</p>
+    <p><b>對應講義</b>：第七章留的空白，捲動時不算（2／2）</p>
+    <p><b>接下一張</b>：底部導覽和「＋」，這一節還會跟著跑。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b25 CH13-L1#b26 CH13-L1#b27 CH13-L1#b28">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">底部導覽和「＋」，這一節還會跟著跑</h2>
+    <div class="body"><ul class="pts big"><li>上面那張圖的兩個畫面裡，底部導覽和「＋」都跟著內容捲上來，停在卡片中間。畫面上每一樣東西，預設都跟著內容一起走，它們也是。第 2 節會把它們固定在原位。</li><li>固定之後，底部導覽和「＋」會一直待在手機下面，剛好蓋在第三張下面那段空白上。第八章算過，204 剛好放得下底部導覽、「＋」和它們上下的間距。空白夠大，第三張就會停在「＋」上面，整張看得到。</li><li>第七章說「滑到最底，最後一張卡片要停在底部導覽的上面」。這一節先把位置留好，第 2 節固定之後，播放就看得到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上面那張圖的兩個畫面裡，底部導覽和「＋」都跟著內容捲上來，停在卡片中間。固定之後，底部導覽和「＋」會一直待在手機下面，剛好蓋在第三張下面那段空白上。第七章說「滑到最底，最後一張卡片要停在底部導覽的上面」。</p>
+    <p><b>對應講義</b>：底部導覽和「＋」，這一節還會跟著跑</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b29 CH13-L1#b30 CH13-L1#b31 CH13-L1#b32 CH13-L1#b33">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>選成 Horizontal</b>：播放的時候清單上下滑不動。選起 Screen / Tasks，在 Prototype 分頁把 Scroll overflow 改成 Vertical。</li><li><b>設到清單上了</b>：選起的是 Tasks / Task list，它的 Preferences 也有一格 Scroll overflow。清單沒有超出自己，設了也不會捲。把它改回 No scrolling，再選起 Screen / Tasks 設。</li><li><b>204 填錯格</b>：清單最上面或左右多出一段空白。把那一格改回 0，再把右下那一格（下面）改成 204。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：選成 Horizontal ：播放的時候清單上下滑不動。設到清單上了 ：選起的是 Tasks / Task list，它的 Preferences 也有一格 Scroll overflow。204 填錯格 ：清單最上面或左右多出一段空白。改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：選起 Screen / Tasks，切到 Prototype 分頁。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b34 CH13-L1#b35">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選起 Screen / Tasks，切到 Prototype 分頁</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上的框名 Screen / Tasks，名字後面沒有「·」的那一張。</li><li>右側切到 Prototype 分頁。</li><li>看最下面的 Preferences 區。</li></ul><p class="see">做完會看到：Preferences 區只有一格 Scroll overflow，寫著 No scrolling。</p></div><figure class="shot"><img src="assets/ch13/L1-01-選起畫面看Scrolloverflow.png" alt="畫布上被選起的 Screen / Tasks，框名標 ①；右側上方的 Prototype 分頁，標 ②；分頁最下面 Preferences 區的 Scroll overflow，寫著 No scrolling，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Preferences 區只有一格 Scroll overflow，寫著 No scrolling。</p>
+    <p><b>對應講義</b>：動手第 1 步：選起 Screen / Tasks，切到 Prototype 分頁</p>
+    <p><b>接下一張</b>：第 2 步：Scroll overflow 選 Vertical。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b36">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>Scroll overflow 選 Vertical</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Scroll overflow 右邊的 No scrolling，打開清單。</li><li>點 Vertical。</li></ul><p class="see">做完會看到：Scroll overflow 寫著 Vertical。畫布上的 Screen / Tasks 看起來沒有變，超出的部分在播放時才看得到。</p></div><figure class="shot"><img src="assets/ch13/L1-02-選Vertical.png" alt="打開的 Scroll overflow 清單，由上到下是 No scrolling、Horizontal、Vertical、Both directions，其中 Vertical 標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Scroll overflow 寫著 Vertical。畫布上的 Screen / Tasks 看起來沒有變，超出的部分在播放時才看得到。</p>
+    <p><b>對應講義</b>：動手第 2 步：Scroll overflow 選 Vertical</p>
+    <p><b>接下一張</b>：第 3 步：播放，滑到最底。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b37">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>播放，滑到最底</h2>
+    <div class="body"><ul class="pts"><li>Screen / Tasks 還選著，按 Shift+Space（Windows 也是 Shift+Space），從這一張開始播。</li><li>等播放視窗載入完，把滑鼠移到手機畫面上，用滾輪或觸控板往下捲，捲到不能再捲。</li><li>看完，點播放視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：清單滑得動了。滑到最底，第三張卡貼著手機下緣停住，就是前面那張圖的 ①。底部導覽和「＋」跟著捲上來，第 2 節處理。</p><p class="see">還在載入時捲不動，等一下再捲。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：清單滑得動了。滑到最底，第三張卡貼著手機下緣停住，就是前面那張圖的 ①。底部導覽和「＋」跟著捲上來，第 2 節處理。還在載入時捲不動，等一下再捲。</p>
+    <p><b>對應講義</b>：動手第 3 步：播放，滑到最底</p>
+    <p><b>接下一張</b>：第 4 步：畫面的下內距改成 0。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b38">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>畫面的下內距改成 0</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點一下 Screen / Tasks 的框名，右側切回 Design 分頁。</li><li>Auto layout 區的 Padding 有四格。右下那一格（下面），204 改成 0。</li></ul><p class="see">做完會看到：Padding 四格是 24、68、24、0。畫布上看起來沒有變。</p></div><figure class="shot"><img src="assets/ch13/L1-04-畫面的下內距.png" alt="選起 Screen / Tasks 的 Design 分頁，Auto layout 區 Padding 四格是 24、68、24、204，右下寫著 204 的那一格標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 24、68、24、0。畫布上看起來沒有變。</p>
+    <p><b>對應講義</b>：動手第 4 步：畫面的下內距改成 0</p>
+    <p><b>接下一張</b>：第 5 步：選起清單，打開四格內距。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b39">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>選起清單，打開四格內距</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Screen / Tasks，點 Tasks / Task list。</li><li>Padding 只有兩格，點右邊的 Individual padding（個別內距）。</li></ul><p class="see">做完會看到：Padding 從兩格變成四格，四格都是 0。</p></div><figure class="shot"><img src="assets/ch13/L1-05-選起清單打開個別內距.png" alt="左側 Layers 展開 Screen / Tasks，選起的 Tasks / Task list，標 ①，下面是三張 Card / Task；右側 Padding 只有兩格 0、0，右邊的 Individual padding 圖示，標 ②，旁邊浮出提示 Individual padding" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 從兩格變成四格，四格都是 0。</p>
+    <p><b>對應講義</b>：動手第 5 步：選起清單，打開四格內距</p>
+    <p><b>接下一張</b>：第 6 步：清單的下內距改成 204。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b40">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>清單的下內距改成 204</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>右下那一格（下面），0 改成 204。</li></ul><p class="see">做完會看到：Padding 四格是 0、0、0、204。上方的 H 從 510 變成 714，清單高了 204。畫布上看起來沒有變，多出來的在畫面外面。</p></div><figure class="shot"><img src="assets/ch13/L1-06-清單的下內距204.png" alt="選起 Tasks / Task list 的 Design 分頁：Padding 四格 0、0、0、204，右下 204 那一格標 ①；上方 H 從 510 變成 714，旁邊寫 Hug，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 0、0、0、204。上方的 H 從 510 變成 714，清單高了 204。畫布上看起來沒有變，多出來的在畫面外面。</p>
+    <p><b>對應講義</b>：動手第 6 步：清單的下內距改成 204</p>
+    <p><b>接下一張</b>：第 7 步：再播放一次，滑到最底。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b41">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>再播放一次，滑到最底</h2>
+    <div class="body"><ul class="pts"><li>點一下 Screen / Tasks 的框名，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>等載入完，往下捲到不能再捲。</li><li>看完，點播放視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：比上一次多滑了一段，第三張卡下面多出一段空白，就是前面那張圖的 ②。底部導覽和「＋」還是跟著捲上來，第 2 節固定之後，它們就會停在這段空白上。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：比上一次多滑了一段，第三張卡下面多出一段空白，就是前面那張圖的 ②。底部導覽和「＋」還是跟著捲上來，第 2 節固定之後，它們就會停在這段空白上。</p>
+    <p><b>對應講義</b>：動手第 7 步：再播放一次，滑到最底</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b42 CH13-L1#b43">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Screen / Tasks：Prototype 分頁的 Scroll overflow 是 Vertical。</li><li>Screen / Tasks：Design 分頁的 Padding 是 24、68、24、0。</li><li>Tasks / Task list：Padding 是 0、0、0、204，H 是 714。</li><li>播放：清單滑得動，滑到最底，第三張下面有一段空白。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Screen / Tasks：Prototype 分頁的 Scroll overflow 是 Vertical；Screen / Tasks：Design 分頁的 Padding 是 24、68、24、0；Tasks / Task list：Padding 是 0、0、0、204，H 是 714……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b44 CH13-L1#b45 CH13-L1#b46 CH13-L1#b47 CH13-L1#b48">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>播放時清單還是滑不動</td><td>先等播放視窗載入完，滑鼠要停在手機畫面上再捲。還是不動，選起 Screen / Tasks，看 Prototype 分頁的 Scroll overflow。寫著 Horizontal，改成 Vertical。寫著 No scrolling，可能設到清單上了，照「做錯了怎麼退」改回來。</td></tr><tr><td>Padding 只有兩格，找不到下面那一格</td><td>兩格的時候，上下合成一格、左右合成一格。點 Padding 最右邊的 Individual padding，就會分成四格。</td></tr><tr><td>改完內距，滑到最底還是沒有空白</td><td>204 可能還留在畫面上，或填到清單的別格。選起 Tasks / Task list，看右下那一格是不是 204；再選起 Screen / Tasks，看右下那一格是不是 0。</td></tr><tr><td>播放時，底部導覽和「＋」跑到卡片中間</td><td>這一節還沒固定它們，跟著內容捲是正常的。第 2 節會把它們固定在原位。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：播放時清單還是滑不動；Padding 只有兩格，找不到下面那一格；改完內距，滑到最底還是沒有空白；播放時，底部導覽和「＋」跑到卡片中間。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b49">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L1#b50 CH13-L1#b51 CH13-L1#b52">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>為什麼 Screen / Tasks 要捲，Screen / Detail 不用？</li><li>Scroll overflow 為什麼要設在畫面上，不是設在清單上？</li><li>第八章加大到 204、留在畫面上的那段空白，為什麼滑到最底時看不到？</li><li>空白搬到清單上之後，為什麼就能多滑一段？</li><li>這一節播放時，底部導覽和「＋」跑到卡片中間。第 2 節固定之後，第三張下面那段空白會變成什麼用途？</li></ol><p class="next">第 2 節把底部導覽和「＋」固定在原位，捲動的時候不跟著跑，再播放檢查：滑到最底，第三張停在「＋」上面。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 2 節把底部導覽和「＋」固定在原位，捲動的時候不跟著跑，再播放檢查：滑到最底，第三張停在「＋」上面。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：把底部導覽和「＋」固定在原位。</p>
+  </aside>
+</section>
+
+<!-- ===== CH13-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH13-L2#b01 CH13-L2#b02 CH13-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十三章｜第 2 節</div>
+    <h1 class="h-hero">把底部導覽和「＋」固定在原位</h1>
+    <p class="lead">第 1 節讓清單捲得動，也把空白搬到了清單上。可是播放時，底部導覽和「＋」也跟著捲上來，停在卡片中間。這一節把它們固定在手機下面，捲動時不動，再看滑到最底時，第三張停在哪裡。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 1 節讓清單捲得動，也把空白搬到了清單上。可是播放時，底部導覽和「＋」也跟著捲上來，停在卡片中間。這一節把它們固定在手機下面，捲動時不動，再看滑到最底時，第三張停在哪裡。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 2 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b04">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">學完第 2 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>分得出「不排進隊伍」和「捲動時不跟著走」是兩個不同的設定</li><li>用 Position 把底部導覽和「＋」固定在原位</li><li>說得出固定的東西會蓋住後面的內容，所以清單下面那段空白不能拿掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會。</p>
+    <p><b>接下一張</b>：捲動時要一直在的東西。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b05 CH13-L2#b06 CH13-L2#b07 CH13-L2#b08">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">捲動時要一直在的東西</h2>
+    <div class="body"><ul class="pts big"><li>第四章第 5 節說過，右下角的「＋」和最下面的底部導覽，捲動清單的時候不會跟著跑，浮在任務卡上面。第八章開場也說，浮動按鈕一直待在右下角。</li><li>到第 1 節為止，你的原型還做不到。播放的時候往下滑，它們跟著卡片一起往上移，最後停在卡片中間，蓋住任務。</li><li>開場說過，一張會捲的畫面，每一樣東西都要決定跟著內容走，還是留在視窗上。問候、摘要和任務卡，看過就可以捲走。底部導覽和「＋」不一樣，滑到哪裡都可能要用。滑到一半想去行事曆，或想新增一件任務，手指一伸就按得到，不用先找它們在哪。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第四章第 5 節說過，右下角的「＋」和最下面的底部導覽，捲動清單的時候不會跟著跑，浮在任務卡上面。到第 1 節為止，你的原型還做不到。開場說過，一張會捲的畫面，每一樣東西都要決定跟著內容走，還是留在視窗上。</p>
+    <p><b>對應講義</b>：捲動時要一直在的東西</p>
+    <p><b>接下一張</b>：UX 常識：底部導覽在畫面最下面，浮動按鈕捲動時留在原位。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b09">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">UX 常識：底部導覽在畫面最下面，浮動按鈕捲動時留在原位</h2>
+    <div class="body"><ul class="pts"><li>Google 的設計規範 Material Design 3 在浮動按鈕那一頁寫，捲動時，浮動按鈕留在原位。</li><li>Apple 的 Human Interface Guidelines 說，iOS 的底部導覽浮在內容上面，在畫面最下面。它也提醒，切到 App 的哪一區，都要讓底部導覽看得到；把它藏起來，人會忘了自己在哪一區。</li><li>Material Design 3 的底部導覽也一直放在視窗最下面。它另外允許一種做法：往下滑時把底部導覽收起來，往上滑再出現。這門課用最基本的做法，固定在原位。</li></ul><p class="cap">出處：Google，〈FAB〉、〈Navigation bar〉Guidelines，Material Design 3，m3.material.io；Apple，〈Tab bars〉，Human Interface Guidelines，developer.apple.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Google 的設計規範 Material Design 3 在浮動按鈕那一頁寫，捲動時，浮動按鈕留在原位。Apple 的 Human Interface Guidelines 說，iOS 的底部導覽浮在內容上面，在畫面最下面。Material Design 3 的底部導覽也一直放在視窗最下面。</p>
+    <p><b>對應講義</b>：UX 常識：底部導覽在畫面最下面，浮動按鈕捲動時留在原位（重點框）。</p>
+    <p><b>接下一張</b>：不排進隊伍，和捲動時不跟著走，是兩件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b10 CH13-L2#b11 CH13-L2#b12 CH13-L2#b13">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">不排進隊伍，和捲動時不跟著走，是兩件事</h2>
+    <div class="body"><ul class="pts"><li>第八章第 3 節替底部導覽、第 4 節替「＋」開了 Ignore auto layout，它們就不排進畫面的隊伍，不會把清單往下擠。但第 1 節播放的時候，它們還是跟著捲。</li><li>原因是，Ignore auto layout 管的是排隊。捲動的時候跟不跟著走，是另一格設定管的，在 Prototype 分頁 Preferences 區的 <b>Position</b>，意思是捲動時這樣東西放在哪裡。</li><li>Design 分頁也有一區叫做 Position，第八章就是在那一區開 Ignore auto layout，管的是東西放在畫面的哪個位置。名字一樣，但這一節要設的是 Prototype 分頁裡的那一格。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章第 3 節替底部導覽、第 4 節替「＋」開了 Ignore auto layout，它們就不排進畫面的隊伍，不會把清單往下擠。原因是，Ignore auto layout 管的是排隊。Design 分頁也有一區叫做 Position，第八章就是在那一區開 Ignore auto layout，管的是東西放在畫面的哪個位置。</p>
+    <p><b>對應講義</b>：不排進隊伍，和捲動時不跟著走，是兩件事（1／2）</p>
+    <p><b>接下一張</b>：不排進隊伍，和捲動時不跟著走，是兩件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b14 CH13-L2#b15 CH13-L2#b16">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">不排進隊伍，和捲動時不跟著走，是兩件事</h2>
+    <div class="body"><table class="tb small"><tr><th>Position 的選項</th><th>捲動時</th></tr><tr><td>Scroll with parent</td><td>跟著內容捲，這是預設</td></tr><tr><td>Fixed (stay in place)</td><td>固定在原位，不跟著捲</td></tr><tr><td>Sticky (stop at top edge)</td><td>捲到頂端停住，第 3 節再用</td></tr></table><ul class="pts"><li>底部導覽和「＋」要選 Fixed（固定）。Position 要選起畫面裡面的東西才會出現。第 1 節選起 Screen / Tasks 的時候，Preferences 區只有 Scroll overflow，那是整張畫面捲不捲；Position 是畫面裡每一樣東西各自的設定。</li><li>排在隊伍裡的東西，像頁首 Header、清單 Tasks / Task list，Position 清單裡的 Fixed 是灰的，選不了。開了 Ignore auto layout 的東西，才能固定在原位。第八章替底部導覽和「＋」開好了，這一節直接設。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：底部導覽和「＋」要選 Fixed（固定）。排在隊伍裡的東西，像頁首 Header、清單 Tasks / Task list，Position 清單裡的 Fixed 是灰的，選不了。</p>
+    <p><b>對應講義</b>：不排進隊伍，和捲動時不跟著走，是兩件事（2／2）</p>
+    <p><b>接下一張</b>：固定的東西，會蓋住後面的內容。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b17 CH13-L2#b18 CH13-L2#b19 CH13-L2#b20 CH13-L2#b21 CH13-L2#b22 CH13-L2#b23">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">固定的東西，會蓋住後面的內容</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>固定之後，底部導覽和「＋」一直待在手機下面，內容從它們後面捲過去。它們蓋住的那一塊，內容要能再往上捲一點，才露得出來。</li><li>第八章第 4 節說過：「最後一張卡後面沒有東西了，被蓋住的地方，再怎麼滑都露不出來。」第 1 節把 204 從畫面搬到清單，就是為了這個時候。</li></ul><p class="cap">兩張都已經固定，都滑到最底。① 是空白還留在畫面上，② 是你第 1 節做完的樣子。</p><ul class="pts"><li>① 的空白在畫面上，捲動的時候不算，第三張的下緣只捲到手機底部。底部導覽固定在那裡，就把第三張蓋住了。</li><li>② 的空白在清單上，清單多出 204，可以再往上捲一段。第三張被推到「＋」上面，整張看得到，勾選框也點得到。</li></ul></div><figure class="shot"><img src="assets/ch13/L2-05-固定後空白在畫面上和在清單上.png" alt="底部導覽和「＋」固定之後，播放滑到最底的兩張手機畫面並排。① 空白留在畫面上：第三張卡只露出最上面的「進行中」標籤，下面被底部導覽蓋住，「＋」蓋在它的右上角。② 空白在清單上：三張卡都完整，第三張「登入畫面對比檢查」停在「＋」上面，勾選框看得到，底部導覽在最下面" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：固定之後，底部導覽和「＋」一直待在手機下面，內容從它們後面捲過去。第八章第 4 節說過：「最後一張卡後面沒有東西了，被蓋住的地方，再怎麼滑都露不出來。」第 1 節把 204 從畫面搬到清單，就是為了這個時候。① 的空白在畫面上，捲動的時候不算，第三張的下緣只捲到手機底部。</p>
+    <p><b>對應講義</b>：固定的東西，會蓋住後面的內容（1／2）</p>
+    <p><b>接下一張</b>：固定的東西，會蓋住後面的內容。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b24">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">固定的東西，會蓋住後面的內容</h2>
+    <div class="body"><ul class="pts big"><li>你在聊天 App 裡也看得到同一件事。滑到最新一則訊息，它停在打字那一格的上面，不會被那一格蓋住。打字那一格固定在下面，下面就要留出它的位置。你的清單也一樣，固定之後，清單下面那段 204 的空白要一直留著，第 4 節替其他幾張清單設捲動的時候也照這樣留。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：你在聊天 App 裡也看得到同一件事。</p>
+    <p><b>對應講義</b>：固定的東西，會蓋住後面的內容（2／2）</p>
+    <p><b>接下一張</b>：詳情的貼底列，這一節不設。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b25 CH13-L2#b26 CH13-L2#b27 CH13-L2#b28 CH13-L2#b29">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">詳情的貼底列，這一節不設</h2>
+    <div class="body"><p class="body-zh">第七章第 6 節說過：</p><div class="callout q">「之後把畫面串成原型時，內容可以往下捲，貼底列留在原地，內容從它後面捲過去。」<br><span class="cap">第七章第 6 節</span></div><ul class="pts"><li>詳情最下面的「標記為完成」，也是捲動時要留在原位的東西。不過第 1 節看過，Screen / Detail 放得下，不用捲，沒有內容會從它後面捲過去。內容比畫面長，才需要固定它。第十四章換成比較矮的手機檢查的時候，再回來看詳情。</li><li>你自己的詳情如果清單多了幾項、超出畫面，先在 Layers 點 Content，把 Design 分頁 H 那一格從 Fill container 改成 Hug contents（滑鼠停在 H 那一格上，點右邊的小箭頭）：Content 是 Fill container 的時候，高度跟著畫面，項目再多也不會變長，多的被它自己裁掉，畫面就沒有東西可以捲。改好之後，照第 1 節選起 Screen / Detail 開 Vertical，Action bar 照這一節設 Fixed。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「之後把畫面串成原型時，內容可以往下捲，貼底列留在原地，內容從它後面捲過去。」詳情最下面的「標記為完成」，也是捲動時要留在原位的東西。</p>
+    <p><b>對應講義</b>：詳情的貼底列，這一節不設</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b30 CH13-L2#b31 CH13-L2#b32 CH13-L2#b33 CH13-L2#b34 CH13-L2#b35">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>找不到 Position</b>：選起的是 Screen / Tasks 本身。在 Layers 展開 Screen / Tasks，點 Tab bar 或 FAB。</li><li><b>Position 是灰的，點不下去</b>：選到的是 Tab bar 裡面的一格，例如 Tab item。在 Layers 點 Tab bar 那一列。</li><li><b>Fixed 是灰的，選不了</b>：選到的是排在隊伍裡的東西。選到的是 Tasks / Task list 這類清單，改選 Tab bar 或 FAB。選的就是 Tab bar 或 FAB，Fixed 還是灰的，切到 Design 分頁看 Position 那一區右上角的 Ignore auto layout 有沒有亮；沒亮，照第八章第 3、4 節打開，再回來設。</li><li><b>固定錯了，想改回跟著捲</b>：選起它，把 Position 改回 Scroll with parent。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：找不到 Position ：選起的是 Screen / Tasks 本身。Position 是灰的，點不下去 ：選到的是 Tab bar 裡面的一格，例如 Tab item。Fixed 是灰的，選不了 ：選到的是排在隊伍裡的東西。固定錯了，想改回跟著捲 ：選起它，把 Position 改回 Scroll with parent。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：選起 Tab bar，切到 Prototype 分頁。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b36 CH13-L2#b37">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>選起 Tab bar，切到 Prototype 分頁</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Screen / Tasks，點 Tab bar。</li><li>右側切到 Prototype 分頁。</li><li>看最下面的 Preferences 區。</li></ul><p class="see">做完會看到：Preferences 區第一格是 Position，寫著 Scroll with parent。面板窄的時候只看得到前半。</p></div><figure class="shot"><img src="assets/ch13/L2-01-選起Tabbar看Position.png" alt="左側 Layers 展開 Screen / Tasks，選起的 Tab bar，標 ①，下面是 FAB；右側上方的 Prototype 分頁，標 ②；Preferences 區第一格 Position，寫著 Scroll with p…，標 ③；畫布上底部導覽被選起，下面寫 402 × 100 Hug" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Preferences 區第一格是 Position，寫著 Scroll with parent。面板窄的時候只看得到前半。</p>
+    <p><b>對應講義</b>：動手第 1 步：選起 Tab bar，切到 Prototype 分頁</p>
+    <p><b>接下一張</b>：第 2 步：Position 選 Fixed。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b38">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>Position 選 Fixed</h2>
+    <div class="body"><ul class="pts"><li>點 Position 右邊那一格，打開清單。</li><li>點 Fixed (stay in place)。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Position 寫著 Fixed。Layers 裡 Screen / Tasks 底下分成兩組，FIXED 裡是 Tab bar，SCROLLS 裡是其他會跟著捲的東西。畫布上看起來沒有變。</p>
+    <p><b>對應講義</b>：動手第 2 步：Position 選 Fixed</p>
+    <p><b>接下一張</b>：第 2 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-L2#b38">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>Position 選 Fixed</h2>
+    <div class="body"><p class="see">做完會看到：Position 寫著 Fixed。Layers 裡 Screen / Tasks 底下分成兩組，FIXED 裡是 Tab bar，SCROLLS 裡是其他會跟著捲的東西。畫布上看起來沒有變。</p><div class="pair fit"><figure class="shot"><img src="assets/ch13/L2-02-選Fixed.png" alt="打開的 Position 清單，由上到下是 Scroll with parent（打勾）、Fixed (stay in place)、Sticky (stop at top edge)，其中 Fixed (stay in place) 標 ①" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch13/L2-03-Tabbar固定後Layers分組.png" alt="Tab bar 設好之後：左側 Layers 的 Screen / Tasks 底下多了 FIXED 一組，裡面是 Tab bar，標 ①；下面 SCROLLS 一組，依序是 Header、Tasks / Summary、Tasks / Pending、Tasks / Task list、FAB，標 ②；右側 Position 寫著 Fixed (stay i…，標 ③" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 2 步：Position 選 Fixed的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 3 步：FAB 也選 Fixed。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b39">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>FAB 也選 Fixed</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 點 SCROLLS 那一組最下面的 FAB。</li><li>Position 一樣選 Fixed (stay in place)。</li></ul><p class="see">做完會看到：FIXED 那一組有 FAB 和 Tab bar 兩個，FAB 排到了 Tab bar 上面。這是 Figma 自己排的，不用拖回去。</p></div><figure class="shot"><img src="assets/ch13/L2-04-FAB也固定.png" alt="FAB 設好之後：左側 Layers 的 FIXED 一組裡有 FAB 和 Tab bar 兩個，FAB 在上，標 ①；右側 Position 寫著 Fixed (stay i…，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：FIXED 那一組有 FAB 和 Tab bar 兩個，FAB 排到了 Tab bar 上面。這是 Figma 自己排的，不用拖回去。</p>
+    <p><b>對應講義</b>：動手第 3 步：FAB 也選 Fixed</p>
+    <p><b>接下一張</b>：第 4 步：播放，滑到最底。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b40">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>播放，滑到最底</h2>
+    <div class="body"><ul class="pts"><li>點一下 Screen / Tasks 的框名，按 Shift+Space（Windows 也是 Shift+Space），從這一張開始播。</li><li>等播放視窗載入完，把滑鼠移到手機畫面上，慢慢往下捲，捲到不能再捲。</li><li>看完，點播放視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：往下捲時，底部導覽和「＋」留在手機下面不動，卡片從它們後面捲過去。滑到最底，第三張停在「＋」上面，整張看得到，就是前面那張圖的 ②。</p><p class="see">還在載入時捲不動，等一下再捲。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：往下捲時，底部導覽和「＋」留在手機下面不動，卡片從它們後面捲過去。滑到最底，第三張停在「＋」上面，整張看得到，就是前面那張圖的 ②。還在載入時捲不動，等一下再捲。</p>
+    <p><b>對應講義</b>：動手第 4 步：播放，滑到最底</p>
+    <p><b>接下一張</b>：做完之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b41 CH13-L2#b42">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">做完之後</h2>
+    <div class="body"><ul class="pts big"><li>規則表「浮動按鈕」那一行，還寫著 FAB「排在 Tab bar 後面」。第 4 節把捲動的規則寫進規則表時，和第 1 節說的「畫面下內距 204」一起改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表「浮動按鈕」那一行，還寫著 FAB「排在 Tab bar 後面」。</p>
+    <p><b>對應講義</b>：做完之後</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b43">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Tab bar：Prototype 分頁的 Position 是 Fixed。</li><li>FAB：Position 是 Fixed。</li><li>Layers：Screen / Tasks 底下分成 FIXED、SCROLLS 兩組，FIXED 裡是 FAB 和 Tab bar。</li><li>Tasks / Task list 的 Padding 還是 0、0、0、204。</li><li>播放：捲動時底部導覽和「＋」不動；滑到最底，第三張停在「＋」上面。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Tab bar：Prototype 分頁的 Position 是 Fixed；FAB：Position 是 Fixed；Layers：Screen / Tasks 底下分成 FIXED、SCROLLS 兩組，FIXED 裡是 FAB 和 Tab bar……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b44 CH13-L2#b45 CH13-L2#b46 CH13-L2#b47 CH13-L2#b48">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>播放時，底部導覽還是跟著捲上來</td><td>關掉播放視窗，選起 Tab bar，看 Prototype 分頁的 Position 是不是 Fixed。FAB 也照樣看一次。改好之後，點一下 Screen / Tasks 的框名，再按 Shift+Space（Windows 也是 Shift+Space）播放。</td></tr><tr><td>滑到最底，第三張被底部導覽蓋住</td><td>空白可能還留在畫面上。選起 Screen / Tasks，看 Padding 右下那一格是不是 0；再選起 Tasks / Task list，看右下那一格是不是 204。不對的照第 1 節改。</td></tr><tr><td>Layers 裡 FAB 和 Tab bar 的順序變了</td><td>設成 Fixed 之後，Figma 會把它們搬進 FIXED 那一組，順序也跟著換。這是正常的，不用拖回去。兩樣不重疊，誰在上面看起來都一樣。</td></tr><tr><td>Position 清單裡的 Sticky 是什麼</td><td>捲到頂端停住。第 3 節會用在已完成清單上面的標題和篩選標籤。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：播放時，底部導覽還是跟著捲上來；滑到最底，第三張被底部導覽蓋住；Layers 裡 FAB 和 Tab bar 的順序變了；Position 清單裡的 Sticky 是什麼。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b49">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L2#b50 CH13-L2#b51 CH13-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>為什麼底部導覽和「＋」要固定，問候和任務卡不用？</li><li>第八章已經開了 Ignore auto layout，為什麼第 1 節播放時，它們還是跟著捲？</li><li>Position 為什麼要選起 Tab bar 才找得到，選起畫面找不到？</li><li>固定之後，清單下面那段 204 的空白為什麼不能拿掉？</li><li>詳情的「標記為完成」，為什麼這一節不設？</li></ol><p class="next">第 3 節看兩種特別的捲法：讓已完成清單上面的標題和篩選標籤捲到頂端停住，和讓多到一排放不下的篩選標籤左右滑，再比一比各在什麼時候用。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 3 節看兩種特別的捲法：讓已完成清單上面的標題和篩選標籤捲到頂端停住，和讓多到一排放不下的篩選標籤左右滑，再比一比各在什麼時候用。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：讓標題停在頂端，比較換行和左右滑。</p>
+  </aside>
+</section>
+
+<!-- ===== CH13-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH13-L3#b01 CH13-L3#b02 CH13-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十三章｜第 3 節</div>
+    <h1 class="h-hero">讓標題停在頂端，比較換行和左右滑</h1>
+    <p class="lead">第 2 節把底部導覽和「＋」固定在手機下面。這一節做兩件和捲動有關的事。先讓已完成清單上面的標題和篩選標籤，往下捲時停在最上面。再看篩選標籤多到一排放不下的時候，換行和左右滑兩種做法，各做一張出來比。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節把底部導覽和「＋」固定在手機下面。這一節做兩件和捲動有關的事。先讓已完成清單上面的標題和篩選標籤，往下捲時停在最上面。再看篩選標籤多到一排放不下的時候，換行和左右滑兩種做法，各做一張出來比。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 3 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b04">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">學完第 3 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出捲到頂端停住要三樣都有才成立：捲得到頂、有底色、畫在卡片上面</li><li>在已完成清單把標題和篩選標籤設成 Sticky</li><li>標籤多到一排放不下時，做出換行和左右滑兩種樣子，說得出各自的好處和代價。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會。</p>
+    <p><b>接下一張</b>：捲到頂端停住。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b05 CH13-L3#b06 CH13-L3#b07 CH13-L3#b08 CH13-L3#b09">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">捲到頂端停住</h2>
+    <div class="body"><ul class="pts"><li>通訊錄這種人很多的清單，常照名字的第一個字分組，每一組上面放一個字母。往下捲的時候，A 這個字母停在最上面，你一直知道自己在看 A 開頭的人。捲到 B 開頭的人，B 再把 A 推上去，換成 B 停在那裡。</li><li>這種捲到頂端就停住的做法，Figma 叫做 <b>Sticky</b>（到頂停住）。第 2 節的 Position 清單裡已經看過它，寫著 Sticky (stop at top edge)。</li><li>你的已完成清單也用得上。Screen / Tasks · 已完成 最上面有問候和摘要，下面是「已完成」這個標題和一排篩選標籤，再下面才是卡片。卡片一多，往下捲的時候標題和標籤跟著捲走，捲到一半想切回「待處理」，要先捲回最上面才按得到。</li><li>讓標題和標籤停在頂端，捲到哪裡都看得到自己在哪一組，也隨時切得了篩選。你的清單只有「已完成」一組，所以它只會停住，不會被推走。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：通訊錄這種人很多的清單，常照名字的第一個字分組，每一組上面放一個字母。這種捲到頂端就停住的做法，Figma 叫做 Sticky （到頂停住）。你的已完成清單也用得上。讓標題和標籤停在頂端，捲到哪裡都看得到自己在哪一組，也隨時切得了篩選。</p>
+    <p><b>對應講義</b>：捲到頂端停住</p>
+    <p><b>接下一張</b>：UX 常識：分組的清單，標題捲到頂端停住；停住的那一塊要有不透明的底色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b10">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">UX 常識：分組的清單，標題捲到頂端停住；停住的那一塊要有不透明的底色</h2>
+    <div class="body"><ul class="pts"><li>Android 的開發者文件說，捲到頂端停住的標題，適合用在分組的清單；它舉的例子，就是照名字第一個字分組的通訊錄。Google 早期的 Material Design 也寫過，捲動時，清單的分組標題停在畫面最上面，直到被下一個分組標題推走。</li><li>研究使用體驗的 Nielsen Norman Group 提醒，停在上面的東西一直佔著畫面，手機螢幕小，佔掉的地方更明顯，所以要做得小。它的底色要不透明，和下面的內容不同色；半透明的話，後面捲過去的內容會透出來，字很難讀。</li></ul><p class="cap">出處：Android Developers，〈Lists and grids〉Sticky headers，developer.android.com；Google，〈Subheaders〉，Material Design（第一版，已停止維護），m1.material.io；Page Laubheimer，〈Sticky Headers: 5 Ways to Make Them Better〉，Nielsen Norman Group，2021，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Android 的開發者文件說，捲到頂端停住的標題，適合用在分組的清單；它舉的例子，就是照名字第一個字分組的通訊錄。研究使用體驗的 Nielsen Norman Group 提醒，停在上面的東西一直佔著畫面，手機螢幕小，佔掉的地方更明顯，所以要做得小。</p>
+    <p><b>對應講義</b>：UX 常識：分組的清單，標題捲到頂端停住；停住的那一塊要有不透明的底色（重點框）。</p>
+    <p><b>接下一張</b>：為什麼做在已完成清單，主畫面不做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b11 CH13-L3#b12 CH13-L3#b13">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">為什麼做在已完成清單，主畫面不做</h2>
+    <div class="body"><ul class="pts big"><li>Sticky 要捲得夠遠，那一塊才碰得到頂端。主畫面 Screen / Tasks 的「待處理」標題，離手機最上面大約 400。可是它只有三張卡，最多只能往下捲 340 左右，還沒碰到頂就捲到底了。設了 Sticky，播放也看不出來。</li><li>已完成清單的篩選標籤寫著「已完成 5」，卡片卻只有三張。這一節先補到五張，數字對上了，也捲得夠遠。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Sticky 要捲得夠遠，那一塊才碰得到頂端。已完成清單的篩選標籤寫著「已完成 5」，卡片卻只有三張。</p>
+    <p><b>對應講義</b>：為什麼做在已完成清單，主畫面不做</p>
+    <p><b>接下一張</b>：停住的那一塊，要三樣都有。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b14 CH13-L3#b15 CH13-L3#b16 CH13-L3#b17 CH13-L3#b18">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">停住的那一塊，要三樣都有</h2>
+    <div class="body split img-r"><div><p class="body-zh">只把 Position 選成 Sticky，播放的時候標題和標籤確實會停在頂端，但下一刻卡片就從上面蓋過去，整塊看不到。要停得好，下面三樣都要有。</p><table class="tb small"><tr><th>要有的</th><th>沒有的話</th></tr><tr><td>捲得到頂：清單夠長</td><td>還沒碰到頂就捲到底，看不出停住</td></tr><tr><td>底色：停住的那一塊有填色</td><td>停住了，後面的卡片從字的縫隙透出來</td></tr><tr><td>畫在卡片上面：畫面的疊放順序改成前面的在上</td><td>卡片從上面蓋過去，標題和標籤看不到</td></tr></table><p class="cap">三張都是播放時往下捲的樣子。③ 是這一節做完的樣子。</p></div><figure class="shot"><img src="assets/ch13/L3-06-Sticky三種播放結果.png" alt="已完成清單播放時往下捲的三張手機畫面並排。① 只設 Sticky：最上面是卡片，標題和篩選標籤被蓋住看不到。② 沒有底色：「已完成」和篩選標籤停在最上面，但第一張卡的字從它們後面透出來，疊在一起。③ 三樣都設好：「已完成」和四顆篩選標籤停在最上面，乾淨看得清楚，卡片從它們下面捲過去" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：只把 Position 選成 Sticky，播放的時候標題和標籤確實會停在頂端，但下一刻卡片就從上面蓋過去，整塊看不到。</p>
+    <p><b>對應講義</b>：停住的那一塊，要三樣都有（1／3）</p>
+    <p><b>接下一張</b>：停住的那一塊，要三樣都有。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b19 CH13-L3#b20 CH13-L3#b21 CH13-L3#b22">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">停住的那一塊，要三樣都有</h2>
+    <div class="body"><ul class="pts"><li>先說底色。「已完成」標題和篩選標籤包在 Tasks / Pending 這一塊裡。這一塊是從主畫面複製來的，所以名字還叫做 Pending（待處理）。它原本沒有填色，是透明的，停在頂端的時候，卡片從它後面捲過去，就透出來了。</li><li>替它填上畫面的底色 Surface，後面就遮住了。卡片用的是 Card 的白色，和 Surface 不同色，捲過去的時候看得出分界。</li><li>再說疊放順序。畫面是一條由上往下的隊伍，平常隊伍裡的東西不會疊在一起，看不出誰在上面。Sticky 讓 Tasks / Pending 停住、卡片從它那裡捲過去，兩樣就疊在一起了。</li><li>這時誰畫在上面，看 Auto layout 設定裡的 <b>Canvas stacking</b>（畫面上的疊放）。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先說底色。替它填上畫面的底色 Surface，後面就遮住了。再說疊放順序。這時誰畫在上面，看 Auto layout 設定裡的 Canvas stacking （畫面上的疊放）。</p>
+    <p><b>對應講義</b>：停住的那一塊，要三樣都有（2／3）</p>
+    <p><b>接下一張</b>：停住的那一塊，要三樣都有。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b23 CH13-L3#b24">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">停住的那一塊，要三樣都有</h2>
+    <div class="body"><table class="tb small"><tr><th>Canvas stacking</th><th>疊在一起時</th><th>這張畫面會怎樣</th></tr><tr><td>Last on top（預設）</td><td>隊伍裡排在後面的，畫在上面</td><td>清單排在 Tasks / Pending 後面，卡片蓋過標題</td></tr><tr><td>First on top</td><td>隊伍裡排在前面的，畫在上面</td><td>Tasks / Pending 畫在卡片上面</td></tr></table><p class="body-zh">Sticky 還要設在畫面直接底下的那一層，也就是 Tasks / Pending。設在它裡面的 Filter chips，整塊會跟著捲走，不會停。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Sticky 還要設在畫面直接底下的那一層，也就是 Tasks / Pending。</p>
+    <p><b>對應講義</b>：停住的那一塊，要三樣都有（3／3）</p>
+    <p><b>接下一張</b>：做錯了怎麼退：Sticky。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b25 CH13-L3#b26 CH13-L3#b27 CH13-L3#b28 CH13-L3#b29 CH13-L3#b30">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退：Sticky</h2>
+    <div class="body"><ul class="pts"><li><b>停住了，卡片從字後面透出來</b>：Tasks / Pending 沒有底色。選起它，照第 4 步替 Fill 加上 Surface。</li><li><b>卡片從上面蓋過去，標題看不到</b>：疊放順序還是 Last on top。選起 Screen / Tasks · 已完成，照第 5 步改成 First on top。</li><li><b>整塊捲走，沒有停住</b>：Sticky 可能設在 Filter chips 上了。把它的 Position 改回 Scroll with parent，在 Layers 點 Tasks / Pending 再設。也看一下清單是不是補到五張了。</li><li><b>不想停了</b>：選起 Tasks / Pending，Position 改回 Scroll with parent。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：停住了，卡片從字後面透出來 ：Tasks / Pending 沒有底色。卡片從上面蓋過去，標題看不到 ：疊放順序還是 Last on top。整塊捲走，沒有停住 ：Sticky 可能設在 Filter chips 上了。不想停了 ：選起 Tasks / Pending，Position 改回 Scroll with parent。</p>
+    <p><b>對應講義</b>：做錯了怎麼退：Sticky</p>
+    <p><b>接下一張</b>：第 1 步：已完成清單補到五張。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-L3#b31 CH13-L3#b32">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>已完成清單補到五張</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Screen / Tasks · 已完成、Tasks / Task list，點第三張 Card / Task，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>複本排在第四張。右側 Title、Description、Due、ID 四格，換成下面第四張的字。</li><li>在 Layers 點第二張 Card / Task，按 Cmd+D（Windows 是 Ctrl+D）。複本排在第三張。</li><li>右側四格換成下面第五張的字。</li><li>複本選著，按兩次 ↓ 鍵，它排到最後一張。</li></ul><div class="formula">第四張：<code>匯出社群貼文尺寸</code>／<code>貼文、限時動態各匯出一份</code>／<code>上週四 17:00</code>／<code>#A-093</code><br>第五張：<code>備份上月專案檔案</code>／<code>上傳到共用雲端，資料夾照月份命名</code>／<code>上週三 12:00</code>／<code>#A-089</code></div><p class="body-zh">你的清單換成了自己的任務的話，填兩件你自己做完的事。</p><p class="body-zh">↓ 鍵在第三章第 2 節用過：選起隊伍裡的一樣東西，每按一次 ↓，它往後移一格；按過頭了，按 ↑ 往前移回來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Tasks / Task list 底下有五張 Card / Task，最後兩張是 #A-093、#A-089。第三張複製出來的那張，頭像是宇、晴；第二張複製出來的，頭像是晴、安。</p>
+    <p><b>對應講義</b>：動手第 1 步：已完成清單補到五張</p>
+    <p><b>接下一張</b>：第 1 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-L3#b32">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>已完成清單補到五張</h2>
+    <div class="body"><p class="see">做完會看到：Tasks / Task list 底下有五張 Card / Task，最後兩張是 #A-093、#A-089。第三張複製出來的那張，頭像是宇、晴；第二張複製出來的，頭像是晴、安。</p><figure class="shot wide"><img src="assets/ch13/L3-01-五張卡排好.png" alt="左側 Layers 展開 Screen / Tasks · 已完成、Tasks / Task list，底下五個 Card / Task，標 ①；右側 Task 區的 Title「備份上月專案檔案」、Description、Due「上週三 12:00」、ID「#A-089」四格，標 ②；畫布上的已完成清單，篩選標籤寫著已完成 5" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 1 步：已完成清單補到五張的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 2 步：照第 1、2 節設好捲動和固定。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b33">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>照第 1、2 節設好捲動和固定</h2>
+    <div class="body"><ul class="pts"><li>選起 Screen / Tasks · 已完成，Design 分頁 Padding 右下那一格 204 改成 0。</li><li>在 Layers 點它的 Tasks / Task list，Padding 右邊點 Individual padding，右下那一格 0 改成 204。</li><li>選起 Screen / Tasks · 已完成，Prototype 分頁最下面 Preferences 區的 Scroll overflow 選 Vertical。</li><li>在 Layers 展開 Screen / Tasks · 已完成，點 Tab bar，Position 選 Fixed (stay in place)；FAB 也一樣。</li></ul><p class="see">做完會看到：Layers 裡 Screen / Tasks · 已完成 底下分成 FIXED、SCROLLS 兩組，FIXED 裡是 FAB 和 Tab bar，和第 2 節做完的 Screen / Tasks 一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 Screen / Tasks · 已完成 底下分成 FIXED、SCROLLS 兩組，FIXED 裡是 FAB 和 Tab bar，和第 2 節做完的 Screen / Tasks 一樣。</p>
+    <p><b>對應講義</b>：動手第 2 步：照第 1、2 節設好捲動和固定</p>
+    <p><b>接下一張</b>：第 3 步：Tasks / Pending 選 Sticky。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b34">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>Tasks / Pending 選 Sticky</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 的 SCROLLS 那一組，點 Tasks / Pending。</li><li>Prototype 分頁 Preferences 區，點 Position 右邊那一格，打開清單。</li><li>點 Sticky (stop at top edge)。</li></ul><p class="see">做完會看到：Position 寫著 Sticky。Fixed 是灰的，選不了，這是正常的：Tasks / Pending 排在隊伍裡，只能選 Sticky。Layers 不會像固定那樣多分一組。</p></div><figure class="shot"><img src="assets/ch13/L3-02-選起Pending選Sticky.png" alt="左側 Layers 選起的 Tasks / Pending，標 ①；右側打開的 Position 清單，Scroll with parent 打勾，下面的 Fixed (stay in place) 是灰的，標 ②；最下面的 Sticky (stop at top edge)，標 ③；畫布上「已完成」標題和篩選標籤那一塊被選起，寫著 354 Fill × 76 Hug" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Position 寫著 Sticky。Fixed 是灰的，選不了，這是正常的：Tasks / Pending 排在隊伍裡，只能選 Sticky。Layers 不會像固定那樣多分一組。</p>
+    <p><b>對應講義</b>：動手第 3 步：Tasks / Pending 選 Sticky</p>
+    <p><b>接下一張</b>：第 4 步：替 Tasks / Pending 填上底色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b35">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>替 Tasks / Pending 填上底色</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>Tasks / Pending 選著，切到 Design 分頁，往下找到 Fill。</li><li>點 Fill 右邊的 ＋，旁邊跳出調色盤。</li><li>點調色盤上方的 Libraries，點 Surface。</li></ul><p class="see">做完會看到：Fill 那一列寫著 Surface。畫布上看不出差別，因為它和畫面的底色一樣。</p></div><figure class="shot"><img src="assets/ch13/L3-03-Fill選Surface.png" alt="右側 Design 分頁 Fill 右邊的 ＋，標 ①；跳出的調色盤上方的 Libraries 分頁，標 ②；清單裡的 Surface，標 ③；Fill 那一列寫著 FFFFFF 100%" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Fill 那一列寫著 Surface。畫布上看不出差別，因為它和畫面的底色一樣。</p>
+    <p><b>對應講義</b>：動手第 4 步：替 Tasks / Pending 填上底色</p>
+    <p><b>接下一張</b>：第 5 步：畫面的疊放改成 First on top。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b36">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>畫面的疊放改成 First on top</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Screen / Tasks · 已完成。</li><li>Design 分頁的 Auto layout 區，點 Gap 右邊的 Auto layout settings（滑桿的圖示），打開小視窗。</li><li>點 Canvas stacking 右邊那一格，選 First on top。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Canvas stacking 寫著 First on top。畫布上，手機下面的底部導覽和「＋」不見了，被卡片蓋住。這是畫布上才會這樣，播放時它們還在最上面，下一步就看得到。</p>
+    <p><b>對應講義</b>：動手第 5 步：畫面的疊放改成 First on top</p>
+    <p><b>接下一張</b>：第 5 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b36">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>畫面的疊放改成 First on top</h2>
+    <div class="body"><p class="see">做完會看到：Canvas stacking 寫著 First on top。畫布上，手機下面的底部導覽和「＋」不見了，被卡片蓋住。這是畫布上才會這樣，播放時它們還在最上面，下一步就看得到。</p><div class="grid-3c"><figure class="shot"><img src="assets/ch13/L3-04-打開Autolayout設定.png" alt="左側 Layers 選起的 Screen / Tasks · 已完成，標 ①；右側 Auto layout 區 Gap 右邊的滑桿圖示，標 ②；打開的 Auto layout settings 小視窗，Canvas stacking 那一格寫著 Last on top，標 ③" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch13/L3-05-選FirstOnTop.png" alt="Canvas stacking 打開的清單，First on top 標 ①，下面的 Last on top 打勾；上方 Preview 是 1、2、3 三個圓疊在一起" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch13/L3-07-畫布上導覽和加號被蓋住.png" alt="改成 First on top 之後的畫布：已完成清單的手機下半部，原本底部導覽和「＋」的位置露出第二張卡和頭像列，標 ①" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 5 步：畫面的疊放改成 First on top的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 6 步：播放，往下捲。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b37">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>播放，往下捲</h2>
+    <div class="body"><ul class="pts"><li>點一下 Screen / Tasks · 已完成 的框名，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>等播放視窗載入完，把滑鼠移到手機畫面上，慢慢往下捲。</li><li>看完，點右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：剛打開時，底部導覽和「＋」在手機下面。</p><p class="see">往下捲，「已完成」和篩選標籤捲到頂端就停住，卡片從它們下面捲過去，就是前面那張圖的 ③。</p><p class="see">「已完成」幾個字貼著手機最上緣，上面沒有留白：Sticky 停在手機框的最頂端，不算畫面上方的內距。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：剛打開時，底部導覽和「＋」在手機下面。往下捲，「已完成」和篩選標籤捲到頂端就停住，卡片從它們下面捲過去，就是前面那張圖的 ③。「已完成」幾個字貼著手機最上緣，上面沒有留白：Sticky 停在手機框的最頂端，不算畫面上方的內距。</p>
+    <p><b>對應講義</b>：動手第 6 步：播放，往下捲</p>
+    <p><b>接下一張</b>：標籤多到一排放不下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b38 CH13-L3#b39 CH13-L3#b40 CH13-L3#b41 CH13-L3#b42 CH13-L3#b43">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">標籤多到一排放不下</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>再來看篩選標籤。現在四顆「待處理 3、今天 1、逾期 1、已完成 5」，剛好排滿 Filter chips 的一排。</li><li>工作室的事一多，分類常會跟著變多。摘要的第三格寫著「1 進行中」，這一節就加一顆「進行中 1」。加了之後，五顆就超過 Filter chips 的寬度 354，一排放不下。你的工作室有別的分類，也可以加自己的。</li><li>放不下的時候，可以換行，也可以左右滑。換行用的是第七章第 3 節替 Filter chips 開的 Wrap，放不下的自己換到下一排。左右滑是讓標籤留在同一排，超出的部分藏在右邊，用手指往左滑才看得到，影音 App 首頁最上面那一排分類常這樣做。</li></ul><p class="cap">兩張都加了「進行中 1」。① 開著 Wrap，② 關掉 Wrap 改成左右滑。</p></div><figure class="shot"><img src="assets/ch13/L3-08-換行和左右滑並排.png" alt="兩張 Screen / Tasks 的畫布畫面並排，都加了「進行中 1」。① 換行：篩選標籤排成兩排，第一排待處理 3、今天 1、逾期 1、進行中 1，第二排已完成 5，下面的第一張卡被往下推。② 左右滑：篩選標籤排成一排，最右邊只露出一小截，第一張卡在原來的位置" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：再來看篩選標籤。工作室的事一多，分類常會跟著變多。放不下的時候，可以換行，也可以左右滑。</p>
+    <p><b>對應講義</b>：標籤多到一排放不下（1／2）</p>
+    <p><b>接下一張</b>：標籤多到一排放不下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b44 CH13-L3#b45 CH13-L3#b46">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">標籤多到一排放不下</h2>
+    <div class="body"><ul class="pts big"><li>換行的好處是全部看得到。代價是篩選多了一排，下面的卡片被往下推了 44。標籤再多，排數越多，第一張卡越往下。</li><li>左右滑的好處是只佔一排，卡片留在原來的位置。代價是後面的標籤要滑了才看得到。這一節做出來的那張，剛打開的時候最右邊那顆只露出很小一截，不注意就不知道後面還有。</li><li>選哪一種，看你的標籤會不會一直變多，還有看的人要不要一眼看完全部。這一節兩種都做出來，放在一起比。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：換行的好處是全部看得到。左右滑的好處是只佔一排，卡片留在原來的位置。選哪一種，看你的標籤會不會一直變多，還有看的人要不要一眼看完全部。</p>
+    <p><b>對應講義</b>：標籤多到一排放不下（2／2）</p>
+    <p><b>接下一張</b>：UX 常識：標籤預設排成好幾排；限制成一排時，才包進可以左右捲的框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b47">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">UX 常識：標籤預設排成好幾排；限制成一排時，才包進可以左右捲的框</h2>
+    <div class="body"><ul class="pts"><li>Google 替 Android 寫的元件說明裡，一組篩選標籤預設會排成好幾排；限制成一排時，可能要包在可以左右捲的框裡。它附的圖，第四顆標籤只露出一部分。</li><li>Apple 的 Human Interface Guidelines 說，上下捲的畫面裡放一條左右捲的，沒有問題。要避免的是同一個方向的捲動套在一起，人會控制不了。它也說，在邊緣露出一部分內容，就是告訴人那個方向還有東西。</li><li>YouTube 的說明中心介紹首頁最上面那一排時，也是叫人捲動那一排，找想看的內容。</li></ul><p class="cap">出處：Material Components for Android，〈Chips〉，github.com/material-components；Apple，〈Scroll views〉，Human Interface Guidelines，developer.apple.com；YouTube 說明中心，〈How to explore feeds on the YouTube app〉，support.google.com/youtube。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Google 替 Android 寫的元件說明裡，一組篩選標籤預設會排成好幾排；限制成一排時，可能要包在可以左右捲的框裡。Apple 的 Human Interface Guidelines 說，上下捲的畫面裡放一條左右捲的，沒有問題。YouTube 的說明中心介紹首頁最上面那一排時，也是叫人捲動那一排，找想看的內容。</p>
+    <p><b>對應講義</b>：UX 常識：標籤預設排成好幾排；限制成一排時，才包進可以左右捲的框（重點框）。</p>
+    <p><b>接下一張</b>：換行那張只要多加一顆標籤。左右滑那張要再。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b48 CH13-L3#b49 CH13-L3#b50">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">換行那張只要多加一顆標籤。左右滑那張要再</h2>
+    <div class="body"><p class="body-zh">換行那張只要多加一顆標籤。左右滑那張要再改三個設定，都在 Filter chips 上。</p><table class="tb small"><tr><th>Filter chips 上的設定</th><th>為什麼</th></tr><tr><td>Wrap 點掉</td><td>標籤才會排在同一排</td></tr><tr><td>Clip content 勾起來</td><td>畫布上超出框的標籤才會裁掉，看起來和播放時一樣</td></tr><tr><td>Scroll overflow 選 Horizontal（左右捲動）</td><td>播放時才拖得動</td></tr></table><p class="body-zh">第 1 節的 Scroll overflow 是設在整張畫面上，讓整張上下捲。這一次設在 Filter chips 上，只有標籤那一排左右捲。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：換行那張只要多加一顆標籤。第 1 節的 Scroll overflow 是設在整張畫面上，讓整張上下捲。</p>
+    <p><b>對應講義</b>：換行那張只要多加一顆標籤。左右滑那張要再</p>
+    <p><b>接下一張</b>：做錯了怎麼退：左右滑。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b51 CH13-L3#b52 CH13-L3#b53 CH13-L3#b54 CH13-L3#b55">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退：左右滑</h2>
+    <div class="body"><ul class="pts"><li><b>標籤還是排成兩排</b>：Wrap 還開著。選起 Filter chips，在 Design 分頁把 Wrap 點掉。</li><li><b>播放時拖不動標籤</b>：Scroll overflow 可能設到畫面上了。選起 Filter chips 看它自己的 Scroll overflow 是不是 Horizontal；畫面的那一格要維持 Vertical。</li><li><b>畫布上最後一顆一路露到畫面右緣</b>：Clip content 沒勾。選起 Filter chips，在 Design 分頁勾起來。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：標籤還是排成兩排 ：Wrap 還開著。播放時拖不動標籤 ：Scroll overflow 可能設到畫面上了。畫布上最後一顆一路露到畫面右緣 ：Clip content 沒勾。改了好幾下，想退回去 ：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</p>
+    <p><b>對應講義</b>：做錯了怎麼退：左右滑</p>
+    <p><b>接下一張</b>：第 7 步：複製兩張 Screen / Tasks，改名。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b56 CH13-L3#b57">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>複製兩張 Screen / Tasks，改名</h2>
+    <div class="body"><ul class="pts"><li>點一下 Screen / Tasks 的框名，按 Cmd+D（Windows 是 Ctrl+D）。複本會出現在主線最右邊，不用去找，它是選著的。</li><li>右側 X、Y 改成 2680、1920，放到 Screen / Tasks · 已完成 下面。</li><li>複本選著，再按一次 Cmd+D（Windows 是 Ctrl+D），X、Y 改成 3160、1920。</li><li>雙擊框名，第一張改成 <code>Screen / Tasks · 標籤換行</code>，第二張改成 <code>Screen / Tasks · 標籤左右滑</code>。</li><li>主線被複本撐寬了。在 Layers 點「主線」，把右側的 W 改回 7480。</li></ul><p class="body-zh">你的 Screen / Tasks · 已完成 不在 X 2680 的話，X 照它的位置放，Y 改成 1920，第二張再往右 480。</p><p class="see">做完會看到：已完成清單下面多了兩張一模一樣的主畫面，主線的 W 是 7480。複製時，卡片、「已完成 5」和「＋」上的連線也跟著複製過來，不用管。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：已完成清單下面多了兩張一模一樣的主畫面，主線的 W 是 7480。複製時，卡片、「已完成 5」和「＋」上的連線也跟著複製過來，不用管。</p>
+    <p><b>對應講義</b>：動手第 7 步：複製兩張 Screen / Tasks，改名</p>
+    <p><b>接下一張</b>：第 8 步：換行那張加「進行中 1」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b58">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>換行那張加「進行中 1」</h2>
+    <div class="body"><ul class="pts"><li>在畫布上點 Screen / Tasks · 標籤換行 的「逾期 1」。先選到的是整塊 Tasks / Pending。</li><li>再雙擊兩次，選到「逾期 1」那一顆。右側上方寫著 Chip 就對了。</li><li>按 Cmd+D（Windows 是 Ctrl+D），複本排在它後面。</li><li>右側 Chip 那一區的 Label 改成 <code>進行中 1</code>。</li></ul><p class="body-zh">雙擊太多次，會選到標籤裡的字。這時按 Esc 會整個取消選取，從第一項重新點一次。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「已完成 5」換到第二排，Filter chips 變高，下面的卡片往下移。這一張到這裡就做好了。Layers 裡每一顆 Chip 底下的字，名字都叫「待處理 3」。那是元件裡原本的名字，換了 Label 也不會跟著改，不是選錯了。</p>
+    <p><b>對應講義</b>：動手第 8 步：換行那張加「進行中 1」</p>
+    <p><b>接下一張</b>：第 8 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide img-sm compact light" data-source="CH13-L3#b58">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>換行那張加「進行中 1」</h2>
+    <div class="body"><p class="see">做完會看到：「已完成 5」換到第二排，Filter chips 變高，下面的卡片往下移。這一張到這裡就做好了。</p><p class="see">Layers 裡每一顆 Chip 底下的字，名字都叫「待處理 3」。那是元件裡原本的名字，換了 Label 也不會跟著改，不是選錯了。</p><figure class="shot wide"><img src="assets/ch13/L3-09-換行那張加進行中1.png" alt="左側 Layers 裡 Filter chips 底下選起的第四個 Chip，展開後的字圖層名叫「待處理 3」，標 ①；右側 Chip 區的 Label 格寫著進行中 1，標 ②；畫布上的篩選標籤排成兩排，第一排待處理 3、今天 1、逾期 1、進行中 1，第二排已完成 5，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 8 步：換行那張加「進行中 1」的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 9 步：左右滑那張也加「進行中 1」，關掉 Wrap。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b59">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>左右滑那張也加「進行中 1」，關掉 Wrap</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在畫布上點 Screen / Tasks · 標籤左右滑 的「逾期 1」，再雙擊兩次，選到那一顆 Chip。</li><li>按 Cmd+D（Windows 是 Ctrl+D），右側 Label 改成 <code>進行中 1</code>。</li><li>在 Layers 點它上面一層的 Filter chips。</li><li>Design 分頁的 Auto layout 區，點 Flow 那一列最右邊的 Wrap，把它點掉。</li><li>同一區下面的 Clip content 勾起來。</li></ul><p class="see">做完會看到：標籤排回一排，Filter chips 變矮，卡片回到原來的位置。勾了 Clip content 之後，「已完成 5」只剩右邊一小截。</p></div><figure class="shot"><img src="assets/ch13/L3-10-關Wrap勾ClipContent.png" alt="左側 Layers 選起的 Filter chips，標 ①；右側 Auto layout 區 Flow 那一列最右邊的 Wrap 按鈕，標 ②；下方的 Clip content 勾選框，標 ③；畫布上的篩選標籤排成一排，進行中 1 後面露出一小截" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：標籤排回一排，Filter chips 變矮，卡片回到原來的位置。勾了 Clip content 之後，「已完成 5」只剩右邊一小截。</p>
+    <p><b>對應講義</b>：動手第 9 步：左右滑那張也加「進行中 1」，關掉 Wrap</p>
+    <p><b>接下一張</b>：第 10 步：Filter chips 的 Scroll overflow 選 Horizontal。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b60">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>Filter chips 的 Scroll overflow 選 Horizontal</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>Filter chips 選著，切到 Prototype 分頁。</li><li>Preferences 區的 Scroll overflow，選 Horizontal。</li></ul><p class="see">做完會看到：Scroll overflow 寫著 Horizontal。上面的 Position 還是 Scroll with parent，不用動。</p></div><figure class="shot"><img src="assets/ch13/L3-11-ScrollOverflow選Horizontal.png" alt="右側上方的 Prototype 分頁，標 ①；Preferences 區打開的 Scroll overflow 清單，由上到下是 No scrolling（打勾）、Horizontal、Vertical、Both directions，其中 Horizontal 標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Scroll overflow 寫著 Horizontal。上面的 Position 還是 Scroll with parent，不用動。</p>
+    <p><b>對應講義</b>：動手第 10 步：Filter chips 的 Scroll overflow 選 Horizontal</p>
+    <p><b>接下一張</b>：第 11 步：加一個起點，播放往左拖。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>加一個起點，播放往左拖</h2>
+    <div class="body split img-r"><div><p class="body-zh">第九章第 5 節說過，起點像影片的章節，一條路一個。這張比較畫面不接進主線，自己是一條路，加一個起點，之後要比的時候就從它播。</p><ul class="pts"><li>點一下 Screen / Tasks · 標籤左右滑 的框名，在 Prototype 分頁 Flow starting point 右邊點 ＋，名字填 <code>標籤左右滑</code>。</li><li>按 Shift+Space（Windows 也是 Shift+Space）播放，等載入完。</li><li>在「進行中 1」上按住，往左拖。</li><li>看完，點右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：標籤那一排跟著手指往左走，「已完成 5」整顆露出來，下面的卡片不動。</p><p class="see">換行那張在畫布上就看得到兩排，和左右滑那張並排看，就比得出差別。</p></div><figure class="shot"><img src="assets/ch13/L3-12-播放左右滑拖曳前後.png" alt="播放時的兩張手機畫面並排。① 剛打開：篩選標籤待處理 3、今天 1、逾期 1、進行中 1，最右邊露出一小截。② 往左拖之後：待處理 3 捲到左邊外面，最右邊的已完成 5 整顆露出來；兩張下面的卡片都在原來的位置" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第九章第 5 節說過，起點像影片的章節，一條路一個。這張比較畫面不接進主線，自己是一條路，加一個起點，之後要比的時候就從它播。 做完會看到：標籤那一排跟著手指往左走，「已完成 5」整顆露出來，下面的卡片不動。換行那張在畫布上就看得到兩排，和左右滑那張並排看，就比得出差別。</p>
+    <p><b>對應講義</b>：動手第 11 步：加一個起點，播放往左拖</p>
+    <p><b>接下一張</b>：做完之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b62 CH13-L3#b63">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">做完之後</h2>
+    <div class="body"><ul class="pts big"><li>兩張比較用的畫面不接進主線，留在檔案裡，之後想比的時候再播；第 4 節不會用到它們。主畫面 Screen / Tasks 還是四顆標籤、開著 Wrap，這一節沒有動它。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩張比較用的畫面不接進主線，留在檔案裡，之後想比的時候再播；第 4 節不會用到它們。</p>
+    <p><b>對應講義</b>：做完之後</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b64">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Screen / Tasks · 已完成：五張卡；畫面 Padding 右下 0，Tasks / Task list 右下 204；Scroll overflow 是 Vertical；Tab bar、FAB 是 Fixed。</li><li>Tasks / Pending：Position 是 Sticky，Fill 是 Surface。</li><li>Screen / Tasks · 已完成 的 Canvas stacking 是 First on top。</li><li>播放已完成清單：「已完成」和篩選標籤停在頂端，卡片從下面捲過去，看不到透出來的字。</li><li>Screen / Tasks · 標籤換行：五顆標籤排成兩排。</li><li>Screen / Tasks · 標籤左右滑：五顆排成一排；Filter chips 的 Wrap 關掉、Clip content 勾著、Scroll overflow 是 Horizontal；起點「標籤左右滑」；播放拖得動。</li><li>主線的 W 是 7480。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Screen / Tasks · 已完成：五張卡；畫面 Padding 右下 0，Tasks / Task list 右下 204；Scroll overflow 是 Vertical；Tab bar、FAB 是 Fixed；Tasks / Pending：Position 是 Sticky，Fill 是 Surface；Screen / Tasks · 已完成 的 Canvas stacking 是 First on top……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b65 CH13-L3#b66 CH13-L3#b67 CH13-L3#b68 CH13-L3#b69">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>畫布上，已完成清單的底部導覽和「＋」不見了</td><td>這是第 5 步改成 First on top 的結果。Layers 裡 FIXED 那一組列在最上面，但 Figma 其實把固定的兩樣排在隊伍最後面；改成前面的在上之後，它們在畫布上畫在最下面，被卡片蓋住。播放時它們還是在最上面，不用改回去。</td></tr><tr><td>停住的時候，「已完成」貼著手機最上緣</td><td>Sticky 停在手機框的最頂端，不算畫面上方的內距 68，所以字的上面沒有留白。這是正常的。</td></tr><tr><td>從「已完成 5」上起手拖，會跳到已完成清單嗎</td><td>不會。在標籤上按住拖曳只會捲動，不會跳到別張畫面。</td></tr><tr><td>比較用的畫面帶著連線，要刪掉嗎</td><td>不用。那是從 Screen / Tasks 複製過來的，播放比較時不去點卡片和標籤，就不會跳走。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：畫布上，已完成清單的底部導覽和「＋」不見了；停住的時候，「已完成」貼著手機最上緣；從「已完成 5」上起手拖，會跳到已完成清單嗎；比較用的畫面帶著連線，要刪掉嗎。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b70">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L3#b71 CH13-L3#b72 CH13-L3#b73">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>已完成清單的標題和篩選標籤，為什麼要捲到頂端停住？</li><li>只設 Sticky，播放時會發生什麼事？要再補哪兩樣？</li><li>主畫面的「待處理」為什麼不設 Sticky？</li><li>標籤多到一排放不下時，換行和左右滑各要付出什麼？你的工作室會選哪一種，為什麼？</li><li>左右滑的 Scroll overflow，為什麼設在 Filter chips 上，不設在畫面上？</li></ol><p class="next">第 4 節把捲動用到整個流程：替完成前、完成後的清單也設好捲動，從登入一路播到完成任務，再把捲動的規則寫進規則表。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 4 節把捲動用到整個流程：替完成前、完成後的清單也設好捲動，從登入一路播到完成任務，再把捲動的規則寫進規則表。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：從登入走到完成，每一張清單都捲得動。</p>
+  </aside>
+</section>
+
+<!-- ===== CH13-L4 ===== -->
+<section class="slide dark hero divider" data-source="CH13-L4#b01 CH13-L4#b02 CH13-L4#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十三章｜第 4 節</div>
+    <h1 class="h-hero">從登入走到完成，每一張清單都捲得動</h1>
+    <p class="lead">前三節設好了主畫面和已完成清單。從登入一路按到完成任務，中間還會換上另外兩張清單：按下完成那一刻的完成前，和數字更新好的完成後。這一節替這兩張也設好捲動，從登入播到完成，最後把這一章的捲動規則寫進規則表。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：前三節設好了主畫面和已完成清單。從登入一路按到完成任務，中間還會換上另外兩張清單：按下完成那一刻的完成前，和數字更新好的完成後。這一節替這兩張也設好捲動，從登入播到完成，最後把這一章的捲動規則寫進規則表。</p>
+    <p><b>對應講義</b>：第 4 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 4 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b04">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">學完第 4 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>找得出一個流程會經過哪幾張長清單，每一張都要設捲動</li><li>照第 1、2 節的做法，替其他清單設好捲動和固定</li><li>說得出完成前、完成後是同一張清單，兩張要照同一套設</li><li>把捲動的規則寫進規則表，之後做新的清單照著設。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的四個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 4 節，你會。</p>
+    <p><b>接下一張</b>：一個流程，會經過好幾張清單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b05 CH13-L4#b06 CH13-L4#b07">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">一個流程，會經過好幾張清單</h2>
+    <div class="body"><ul class="pts big"><li>第十章到第十二章，你把畫面一張一張串了起來。從登入進到待處理，點一張卡看詳情，按「標記為完成」，在對話框裡確認，清單就換成完成後的樣子，下方跳出一行 Toast。</li><li>這一路上，看起來一直是同一張待處理清單。在 Figma 裡，它其實是好幾張畫面。第 1、2 節設的是 Screen / Tasks，第 3 節設的是 · 已完成。按完成之後換上來的完成前和完成後，到現在都還沒設。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十章到第十二章，你把畫面一張一張串了起來。這一路上，看起來一直是同一張待處理清單。</p>
+    <p><b>對應講義</b>：一個流程，會經過好幾張清單（1／2）</p>
+    <p><b>接下一張</b>：一個流程，會經過好幾張清單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b08 CH13-L4#b09">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">一個流程，會經過好幾張清單</h2>
+    <div class="body"><table class="tb small"><tr><th>名字是 Screen / Tasks 開頭的畫面</th><th>捲動</th></tr><tr><td>Screen / Tasks</td><td>第 1、2 節設好</td></tr><tr><td>· 已完成</td><td>第 3 節設好</td></tr><tr><td>· 標籤換行、· 標籤左右滑</td><td>第 3 節從 Screen / Tasks 複製，設定跟著帶過來</td></tr><tr><td>· 沒有任務</td><td>放得下，不設</td></tr><tr><td>· 完成前</td><td>這一節設，有「＋」</td></tr><tr><td>· 完成後</td><td>這一節設，沒有「＋」</td></tr></table><p class="body-zh">· 沒有任務 只有一段沒有任務的提示，整張放得下。第 1 節說過，內容比畫面長才需要捲，這一張不用設。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：· 沒有任務 只有一段沒有任務的提示，整張放得下。</p>
+    <p><b>對應講義</b>：一個流程，會經過好幾張清單（2／2）</p>
+    <p><b>接下一張</b>：完成後沒設，捲不下去。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b10 CH13-L4#b11 CH13-L4#b12 CH13-L4#b13 CH13-L4#b14 CH13-L4#b15">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">完成後沒設，捲不下去</h2>
+    <div class="body split img-r"><div><p class="body-zh">假如只設了完成前，完成後沒設。按完成之後，畫面換成完成後，停在最上面，往下怎麼捲都不動。</p><p class="cap">兩張都是按完成之後的完成後。① 還沒設捲動，② 照這一節設好。</p><ul class="pts"><li>① 的第二張被底部導覽擋住一半，第三張整張看不到。成員剛把一件事標成完成，想看看還剩下哪幾件，卻看不到最後一件。</li><li>② 開了 Vertical，空白在清單上，底部導覽也固定了。捲到底的時候，第三張停在底部導覽上面，整張看得到。</li></ul></div><figure class="shot"><img src="assets/ch13/L4-01-完成後沒設和設好.png" alt="兩張播放中的完成後手機畫面並排。① 完成後沒設：畫面在最上面，摘要寫著 6 / 8 件已完成，篩選標籤是待處理 2、今天 1、逾期 0、已完成 6；第一張卡整理交付包給客戶打了勾；第二張確認首頁格線與跨欄只露出上半，下半被底部導覽擋住。② 完成後也設好：捲到底，三張卡都完整，第三張登入畫面對比檢查停在底部導覽上面，中間還有一條淡淡的 Toast 已標記為完成，已通知小安" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：假如只設了完成前，完成後沒設。① 的第二張被底部導覽擋住一半，第三張整張看不到。② 開了 Vertical，空白在清單上，底部導覽也固定了。</p>
+    <p><b>對應講義</b>：完成後沒設，捲不下去</p>
+    <p><b>接下一張</b>：完成前和完成後，要設得一樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b16 CH13-L4#b17 CH13-L4#b18 CH13-L4#b19 CH13-L4#b20">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">完成前和完成後，要設得一樣</h2>
+    <div class="body"><p class="body-zh">第十一章第 3 節說過：</p><div class="callout q">「第 2 節那張卡能在原地變成已完成，是因為前後兩張清單裡，它的名字一樣，放的那一層也一樣。」<br><span class="cap">第十一章第 3 節</span></div><ul class="pts"><li>完成前和完成後，是同一張清單的前一刻和後一刻。Smart Animate 把兩張配在一起，成員看起來，一直是同一張清單在原地打勾、改數字。它在完成前捲得動，換到完成後也要捲得動，所以兩張照同一套設：開 Vertical、底部導覽固定、空白放在清單上。</li><li>要固定的東西，兩張稍微不同。完成前有「＋」，底部導覽和「＋」兩樣都要固定；完成後沒有「＋」，只固定底部導覽。規則表「浮動按鈕」那一行寫著，完成後有 Toast，不放「＋」。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「第 2 節那張卡能在原地變成已完成，是因為前後兩張清單裡，它的名字一樣，放的那一層也一樣。」完成前和完成後，是同一張清單的前一刻和後一刻。要固定的東西，兩張稍微不同。</p>
+    <p><b>對應講義</b>：完成前和完成後，要設得一樣</p>
+    <p><b>接下一張</b>：完成後的空白，也用 204。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b21 CH13-L4#b22 CH13-L4#b23 CH13-L4#b24">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">完成後的空白，也用 204</h2>
+    <div class="body"><ul class="pts big"><li>完成後畫面上的下內距是 140，和完成前的 204 不一樣。第八章第 4 節說過，導覽上面多了一顆「＋」，140 就不夠了，才改成 204。完成後沒有「＋」，下內距是 140。</li><li>完成後沒有「＋」，留 140 也不會被底部導覽擋住。這一節搬到清單上的時候，還是改成 204，和完成前一樣。兩張是同一張清單，空白也留一樣多。</li><li>第 8 步會把規則表「任務清單」那一行改成「清單下內距 204」。每一張清單都照這一個數字設，之後檢查也只要記一個數字。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：完成後畫面上的下內距是 140，和完成前的 204 不一樣。完成後沒有「＋」，留 140 也不會被底部導覽擋住。第 8 步會把規則表「任務清單」那一行改成「清單下內距 204」。</p>
+    <p><b>對應講義</b>：完成後的空白，也用 204</p>
+    <p><b>接下一張</b>：從詳情返回，清單回到最上面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b25 CH13-L4#b26 CH13-L4#b27">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">從詳情返回，清單回到最上面</h2>
+    <div class="body"><ul class="pts big"><li>在待處理捲到一半，點一張卡看詳情，再按左上角返回，清單回到了最上面，沒有停在剛才捲到的地方。</li><li>這是你的原型播放時本來的樣子。返回用的是 Back 還是 Navigate to，回到清單都在最上面。你設的沒有錯，不用修。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：在待處理捲到一半，點一張卡看詳情，再按左上角返回，清單回到了最上面，沒有停在剛才捲到的地方。這是你的原型播放時本來的樣子。</p>
+    <p><b>對應講義</b>：從詳情返回，清單回到最上面</p>
+    <p><b>接下一張</b>：UX 常識：從詳情返回清單，最好停在原來的位置。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b28">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">UX 常識：從詳情返回清單，最好停在原來的位置</h2>
+    <div class="body"><ul class="pts"><li>研究使用體驗的 Nielsen Norman Group 說，從詳情返回清單時，大多應該停在剛才看到的地方。沒停住的話，人要從頭再捲一次，找自己看到哪裡。</li><li>它也說了例外。內容一直在更新的清單，像聊天，回到最新的地方比較好；隔了很久才回來，人可能忘了剛才在找什麼，從最上面開始也比較好。</li><li>你的原型做不到停在原位，這件事要等做成真的 App 時才處理。播放時回到最上面，不用管它。</li></ul><p class="cap">出處：Megan Chan，〈Designing Scroll Behavior: When to Save a User's Place〉，Nielsen Norman Group，2025，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：研究使用體驗的 Nielsen Norman Group 說，從詳情返回清單時，大多應該停在剛才看到的地方。它也說了例外。你的原型做不到停在原位，這件事要等做成真的 App 時才處理。</p>
+    <p><b>對應講義</b>：UX 常識：從詳情返回清單，最好停在原來的位置（重點框）。</p>
+    <p><b>接下一張</b>：把捲動寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b29 CH13-L4#b30 CH13-L4#b31 CH13-L4#b32">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">把捲動寫進規則表</h2>
+    <div class="body"><p class="body-zh">規則表裡有兩行，還是設捲動以前的寫法。第 1 節說過，「任務清單」「浮動按鈕」兩行寫著「畫面下內距 204」，空白現在已經搬到清單上了。第 2 節說過，「浮動按鈕」那一行寫 FAB「排在 Tab bar 後面」，固定之後 Figma 把它排到了 Tab bar 上面，也對不上了。</p><table class="tb small"><tr><th>那一行</th><th>原本寫的</th><th>換成</th></tr><tr><td>任務清單</td><td>超出的先藏起來｜畫面下內距 204（見「浮動按鈕」），之後滑到最底</td><td>超出的往下捲｜清單下內距 204（見「浮動按鈕」），滑到最底</td></tr><tr><td>浮動按鈕</td><td>（排在 Tab bar 後面）</td><td>，捲動時 Fixed</td></tr><tr><td>浮動按鈕</td><td>畫面下內距 204，滑到最底</td><td>清單下內距 204，滑到最底</td></tr></table><p class="body-zh">換好之後，再在「原型」區加一行捲動，把這一章四節的設法收在一起。之後你做新的長清單，照這一行設，就不會漏掉哪一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表裡有兩行，還是設捲動以前的寫法。換好之後，再在「原型」區加一行捲動，把這一章四節的設法收在一起。</p>
+    <p><b>對應講義</b>：把捲動寫進規則表（1／2）</p>
+    <p><b>接下一張</b>：把捲動寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b33">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">把捲動寫進規則表</h2>
+    <div class="body"><ul class="pts big"><li>規則表「詳情畫面」那一行也寫著「之後滑到最底」。詳情放得下，這一章不設捲動，那一行先不改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表「詳情畫面」那一行也寫著「之後滑到最底」。</p>
+    <p><b>對應講義</b>：把捲動寫進規則表（2／2）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b34 CH13-L4#b35 CH13-L4#b36 CH13-L4#b37 CH13-L4#b38">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>完成後還是捲不動</b>：選起 Screen / Tasks · 完成後，看 Prototype 分頁的 Scroll overflow 是不是 Vertical。</li><li><b>捲到底，第三張被底部導覽蓋住</b>：底部導覽可能沒固定，或空白還在畫面上。選起那張畫面的 Tab bar，看 Position 是不是 Fixed；再看畫面和清單右下那一格的內距，完成前照第 1、2 步，完成後照第 4、5 步。</li><li><b>搜尋格寫著 No results</b>：貼進去的字和規則表上的差了一點。重新複製下面那一段，整段貼上，不要自己打。也可能這一處已經換過了，看一眼規則表那一行。</li><li><b>換錯了，或改了好幾下想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：完成後還是捲不動 ：選起 Screen / Tasks · 完成後，看 Prototype 分頁的 Scroll overflow 是不是 Vertical。捲到底，第三張被底部導覽蓋住 ：底部導覽可能沒固定，或空白還在畫面上。搜尋格寫著 No results ：貼進去的字和規則表上的差了一點。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：完成前：畫面的下內距改成 0。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b39 CH13-L4#b40">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>完成前：畫面的下內距改成 0</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上的框名 Screen / Tasks · 完成前。</li><li>右側 Design 分頁，Auto layout 區 Padding 右下那一格，204 改成 0。</li></ul><p class="see">做完會看到：Padding 四格是 24、68、24、0。畫布上看起來沒有變。</p></div><figure class="shot"><img src="assets/ch13/L4-02-完成前畫面的下內距.png" alt="畫布上被選起的 Screen / Tasks · 完成前，框名標 ①；左側 Layers 裡 Screen / Tasks · 完成前那一列也亮著；右側 Design 分頁 Auto layout 區，Padding 四格是 24、68、24、204，右下寫著 204 的那一格標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 24、68、24、0。畫布上看起來沒有變。</p>
+    <p><b>對應講義</b>：動手第 1 步：完成前：畫面的下內距改成 0</p>
+    <p><b>接下一張</b>：第 2 步：完成前：清單的下內距改成 204。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b41">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>完成前：清單的下內距改成 204</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Screen / Tasks · 完成前，點 Tasks / Task list。</li><li>點 Padding 最右邊的 Individual padding，分成四格。</li><li>右下那一格，0 改成 204。</li></ul><p class="see">做完會看到：Padding 四格是 0、0、0、204。上方的 H 從 510 變成 714。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 0、0、0、204。上方的 H 從 510 變成 714。</p>
+    <p><b>對應講義</b>：動手第 2 步：完成前：清單的下內距改成 204</p>
+    <p><b>接下一張</b>：第 3 步：完成前：開 Vertical，固定底部導覽和「＋」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b42">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>完成前：開 Vertical，固定底部導覽和「＋」</h2>
+    <div class="body"><ul class="pts"><li>點一下 Screen / Tasks · 完成前 的框名，右側切到 Prototype 分頁。</li><li>Preferences 區的 Scroll overflow，No scrolling 改成 Vertical。</li><li>在 Layers 點 Tab bar，Position 改成 Fixed (stay in place)。</li><li>再點 FAB，Position 也改成 Fixed (stay in place)。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Scroll overflow 寫著 Vertical。Flow starting point「完成任務」和 Interactions 的 Delay 那一條都還在，不用動。Layers 裡 FIXED 那一組是 FAB 和 Tab bar。</p>
+    <p><b>對應講義</b>：動手第 3 步：完成前：開 Vertical，固定底部導覽和「＋」</p>
+    <p><b>接下一張</b>：第 3 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH13-L4#b42">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>完成前：開 Vertical，固定底部導覽和「＋」</h2>
+    <div class="body"><p class="see">做完會看到：Scroll overflow 寫著 Vertical。Flow starting point「完成任務」和 Interactions 的 Delay 那一條都還在，不用動。Layers 裡 FIXED 那一組是 FAB 和 Tab bar。</p><div class="pair fit"><figure class="shot"><img src="assets/ch13/L4-03-完成前Scrolloverflow.png" alt="選起 Screen / Tasks · 完成前：右側上方的 Prototype 分頁，標 ①；Flow starting point 是完成任務，Interactions 有一條 Delay 連到 Screen / T…；最下面 Preferences 區的 Scroll overflow 寫著 No scrolling，標 ②" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch13/L4-04-完成前FAB和Tabbar固定.png" alt="FAB 設好之後：左側 Layers 的 Screen / Tasks · 完成前 底下，FIXED 一組裡有 FAB 和 Tab bar，標 ①，下面 SCROLLS 一組是 Header、Tasks / Summary、Tasks / Pending、Tasks / Task list；右側 Position 寫著 Fixed (stay i…，標 ②" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 3 步：完成前：開 Vertical，固定底部導覽和「＋」的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 4 步：完成後：畫面的下內距改成 0。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b43">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>完成後：畫面的下內距改成 0</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>右側切回 Design 分頁。</li><li>點畫布上的框名 Screen / Tasks · 完成後。</li><li>Padding 右下那一格，140 改成 0。</li></ul><p class="see">做完會看到：Padding 四格是 24、68、24、0。</p></div><figure class="shot"><img src="assets/ch13/L4-05-完成後畫面的下內距140.png" alt="畫布上被選起的 Screen / Tasks · 完成後，框名標 ①，畫面上沒有「＋」；右側 Design 分頁 Padding 四格是 24、68、24、140，右下寫著 140 的那一格標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 24、68、24、0。</p>
+    <p><b>對應講義</b>：動手第 4 步：完成後：畫面的下內距改成 0</p>
+    <p><b>接下一張</b>：第 5 步：完成後：清單的下內距改成 204。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b44">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>完成後：清單的下內距改成 204</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Screen / Tasks · 完成後，點 Tasks / Task list。</li><li>點 Padding 最右邊的 Individual padding，分成四格。</li><li>右下那一格，0 改成 204。</li></ul><p class="see">做完會看到：Padding 四格是 0、0、0、204，H 變成 714。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 0、0、0、204，H 變成 714。</p>
+    <p><b>對應講義</b>：動手第 5 步：完成後：清單的下內距改成 204</p>
+    <p><b>接下一張</b>：第 6 步：完成後：開 Vertical，固定底部導覽。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b45">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>完成後：開 Vertical，固定底部導覽</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點一下 Screen / Tasks · 完成後 的框名，右側切到 Prototype 分頁。</li><li>Scroll overflow 改成 Vertical。</li><li>在 Layers 點 Tab bar，Position 改成 Fixed (stay in place)。</li></ul><p class="see">做完會看到：Layers 裡 FIXED 那一組只有 Tab bar。上面這張圖是完成後第 4～6 步都做完，再選起 Tasks / Task list 時的樣子。</p></div><figure class="shot"><img src="assets/ch13/L4-06-完成後清單204和Tabbar固定.png" alt="完成後三步都做好：左側 Layers 的 Screen / Tasks · 完成後 底下，FIXED 一組只有 Tab bar，標 ①；SCROLLS 一組裡的 Tasks / Task list，標 ②；右側 Design 分頁 Padding 四格是 0、0、0、204，右下 204 那一格標 ③，上方 H 714 Hug" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 FIXED 那一組只有 Tab bar。上面這張圖是完成後第 4～6 步都做完，再選起 Tasks / Task list 時的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：完成後：開 Vertical，固定底部導覽</p>
+    <p><b>接下一張</b>：第 7 步：從登入播到完成。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b46">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>從登入播到完成</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選，右側切到 Prototype 分頁。</li><li>Flows 底下，滑鼠移到「工作室任務 App」那一列，點那一列最右邊的播放鈕，和第十一章第 3 節從「完成任務」播放一樣。</li><li>在登入畫面點「登入」。</li><li>到了待處理，往下捲到底。</li><li>點第一張卡。</li><li>在詳情按左上角的返回。</li><li>再點第一張卡。</li><li>在詳情按「標記為完成」。</li><li>在對話框裡按「標記為完成」。</li><li>等清單換好，往下捲到底。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：待處理捲到底，第三張停在「＋」上面，就是 ①。從詳情返回時，清單回到最上面。按完成之後，畫面在最上面，第一張打了勾，就是 ②。往下捲到底，第三張停在底部導覽上面，就是「完成後沒設，捲不下去」那張圖的 ②。</p>
+    <p><b>對應講義</b>：動手第 7 步：從登入播到完成</p>
+    <p><b>接下一張</b>：第 7 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide img-sm compact light" data-source="CH13-L4#b46">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>從登入播到完成</h2>
+    <div class="body"><p class="see">做完會看到：待處理捲到底，第三張停在「＋」上面，就是 ①。從詳情返回時，清單回到最上面。</p><p class="see">按完成之後，畫面在最上面，第一張打了勾，就是 ②。往下捲到底，第三張停在底部導覽上面，就是「完成後沒設，捲不下去」那張圖的 ②。</p><figure class="shot wide"><img src="assets/ch13/L4-07-播放待處理和完成後.png" alt="播放中的兩張手機畫面並排。① 待處理捲到底：三張卡都完整，第三張登入畫面對比檢查停在右下角的「＋」上面，底部導覽在最下面。② 按完成之後：回到最上面，摘要寫著 6 / 8 件已完成，篩選標籤是待處理 2、今天 1、逾期 0、已完成 6，第一張卡整理交付包給客戶打了勾，下方淡淡的 Toast 正在出現" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 7 步：從登入播到完成的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 8 步：規則表「任務清單」那一行換一段。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b47">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>規則表「任務清單」那一行換一段</h2>
+    <div class="body"><ul class="pts"><li>右側切到 Design 分頁。</li><li>在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F），左邊打開搜尋格。如果沒出來，再按一次。</li><li>複製下面第一段，貼進搜尋格，按 Return（Windows 是 Enter）。</li><li>照第十二章第 2 節第 7 步，點搜尋格右邊的設定圖示，選 Replace。</li><li>複製下面第二段，貼進 Replace with，點 Replace。</li></ul><div class="copy">超出的先藏起來｜畫面下內距 204（見「浮動按鈕」），之後滑到最底</div><div class="copy">超出的往下捲｜清單下內距 204（見「浮動按鈕」），滑到最底</div><p class="see">做完會看到：畫面下方出現 Replaced 1 result on this page。規則表「任務清單」那一行，中間那段換成新的，其他字沒變。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：畫面下方出現 Replaced 1 result on this page。規則表「任務清單」那一行，中間那段換成新的，其他字沒變。</p>
+    <p><b>對應講義</b>：動手第 8 步：規則表「任務清單」那一行換一段</p>
+    <p><b>接下一張</b>：第 9 步：「浮動按鈕」那一行換兩處。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b48">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>「浮動按鈕」那一行換兩處</h2>
+    <div class="body"><ul class="pts"><li>搜尋格還開著。把搜尋格裡的字換成下面第一段，按 Return（Windows 是 Enter）。</li><li>Replace with 裡的字換成第二段，點 Replace。</li><li>搜尋格換成第三段，按 Return（Windows 是 Enter）。</li><li>Replace with 換成第四段，點 Replace。</li><li>做完點搜尋格右邊的 ×，關掉搜尋。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：兩次都出現 Replaced 1 result on this page。「浮動按鈕」那一行寫著「放在畫面這一層，捲動時 Fixed」，後面是「清單下內距 204，滑到最底」。</p>
+    <p><b>對應講義</b>：動手第 9 步：「浮動按鈕」那一行換兩處（1／2）</p>
+    <p><b>接下一張</b>：第 9 步：「浮動按鈕」那一行換兩處（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b48">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>「浮動按鈕」那一行換兩處</h2>
+    <div class="body"><div class="copy">（排在 Tab bar 後面）</div><div class="copy">，捲動時 Fixed</div><div class="copy">畫面下內距 204，滑到最底</div><div class="copy">清單下內距 204，滑到最底</div><p class="see">做完會看到：兩次都出現 Replaced 1 result on this page。「浮動按鈕」那一行寫著「放在畫面這一層，捲動時 Fixed」，後面是「清單下內距 204，滑到最底」。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：兩次都出現 Replaced 1 result on this page。「浮動按鈕」那一行寫著「放在畫面這一層，捲動時 Fixed」，後面是「清單下內距 204，滑到最底」。</p>
+    <p><b>對應講義</b>：動手第 9 步：「浮動按鈕」那一行換兩處（2／2）</p>
+    <p><b>接下一張</b>：第 10 步：規則表「原型」加一行捲動。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b49">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>規則表「原型」加一行捲動</h2>
+    <div class="body"><ul class="pts"><li>在畫布上捲到規則表最下面，找到小標題「原型」。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，按 Return（Windows 是 Enter）。</li><li>按 →，游標跳到整段字的最後面。</li><li>按 Return（Windows 是 Enter）換行。</li><li>貼上下面那一行。</li><li>按 Esc。</li><li>在 Layers 展開主線、Rules，點最下面那一層，名字是「點了沒反應」開頭的那段字。</li><li>記下右側的 Y 和 H。</li><li>在 Layers 點 Rules，H 改成這段字的 Y ＋ H ＋ 16。</li><li>在 Layers 點主線，H 改成 Rules 的 H ＋ 20。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「原型」底下那段字，最後多了一行捲動，字的樣子和上面幾行一樣。整張規則表都在主線裡，下緣沒有蓋到字。</p>
+    <p><b>對應講義</b>：動手第 10 步：規則表「原型」加一行捲動（1／2）</p>
+    <p><b>接下一張</b>：第 10 步：規則表「原型」加一行捲動（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b49">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>規則表「原型」加一行捲動</h2>
+    <div class="body"><div class="copy">捲動　內容比畫面長才捲：畫面開 Vertical，放得下的不設｜空白放在清單的下內距，畫面的內距捲動時不算｜捲動時要一直在的設 Fixed：底部導覽、浮動按鈕｜到頂停住用 Sticky：設在畫面直接底下那一層，加底色，Canvas stacking 改 First on top｜標籤一排放不下：換行（開 Wrap），或左右滑（Wrap 點掉、Clip content 打勾、Scroll overflow 選 Horizontal）｜完成前、完成後設一樣</div><div class="formula">這段字：Y 4228、H 336<br>Rules H：4228 ＋ 336 ＋ 16 ＝ 4580<br>主線 H：4580 ＋ 20 ＝ 4600</div><p class="body-zh">範例是照講義的字算的。你的規則表字數不一樣，數字也會不一樣，照你自己的數字算。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 10 步：規則表「原型」加一行捲動（2／2）</p>
+    <p><b>接下一張</b>：第 10 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b49">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>規則表「原型」加一行捲動</h2>
+    <div class="body"><p class="see">做完會看到：「原型」底下那段字，最後多了一行捲動，字的樣子和上面幾行一樣。整張規則表都在主線裡，下緣沒有蓋到字。</p><figure class="shot wide"><img src="assets/ch13/L4-08-規則表捲動一行.png" alt="規則表最下面：小標題原型，下面那段字依序是點了沒反應、轉場、蓋上一層三行，最後新的一行：捲動　內容比畫面長才捲：畫面開 Vertical，放得下的不設｜空白放在清單的下內距…｜完成前、完成後設一樣，折成六行，標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 10 步：規則表「原型」加一行捲動的截圖與做完會看到</p>
+    <p><b>接下一張</b>：做完之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b50 CH13-L4#b51">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">做完之後</h2>
+    <div class="body"><ul class="pts big"><li>第十三章到這裡做完了。你的原型從登入一路走到完成，每一張超出畫面的清單都捲得到最後一張，底部導覽和「＋」停在原位，已完成清單的標題捲到頂端會停住。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十三章到這裡做完了。</p>
+    <p><b>對應講義</b>：做完之後</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b52">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>· 完成前：Scroll overflow 是 Vertical；畫面 Padding 24、68、24、0；Tasks / Task list 是 0、0、0、204。</li><li>· 完成前：Layers 的 FIXED 裡是 FAB 和 Tab bar。</li><li>· 完成後：Scroll overflow 是 Vertical；畫面 Padding 24、68、24、0；Tasks / Task list 是 0、0、0、204。</li><li>· 完成後：Layers 的 FIXED 裡只有 Tab bar。</li><li>播放：從登入走到完成，每一張清單捲到底，第三張都看得到。</li><li>規則表：找不到「畫面下內距 204」和「排在 Tab bar 後面」；「原型」最後一行是捲動。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：· 完成前：Scroll overflow 是 Vertical；畫面 Padding 24、68、24、0；Tasks / Task list 是 0、0、0、204；· 完成前：Layers 的 FIXED 裡是 FAB 和 Tab bar；· 完成後：Scroll overflow 是 Vertical；畫面 Padding 24、68、24、0；Tasks / Task list 是 0、0、0、204……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b53 CH13-L4#b54 CH13-L4#b55 CH13-L4#b56 CH13-L4#b57 CH13-L4#b58">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>從詳情返回，清單跳回最上面</td><td>原型播放時本來就這樣，不用修。真的 App 最好停在原來的位置，見「從詳情返回，清單回到最上面」那一段。</td></tr><tr><td>按完成之後，完成後停在最上面</td><td>在對話框裡按「標記為完成」換到完成前時，完成前在最上面，換到完成後也跟著停在最上面。往下捲，捲得到底就對了。</td></tr><tr><td>完成後要不要也放一顆「＋」</td><td>不用。規則表「浮動按鈕」那一行寫著只放待處理，完成後下方有 Toast，不放「＋」。</td></tr><tr><td>· 沒有任務要不要設捲動</td><td>不用，它放得下。之後你在上面加了東西、超出畫面，再照第 1 節開 Vertical。</td></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：從詳情返回，清單跳回最上面；按完成之後，完成後停在最上面；完成後要不要也放一顆「＋」；· 沒有任務要不要設捲動；按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH13-L4#b59 CH13-L4#b60 CH13-L4#b61">
+  <div class="frame">
+    <div class="kicker">第 4 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>第 1、2 節已經設好 Screen / Tasks，為什麼完成前、完成後還要再設一次？</li><li>完成後沒設捲動，按完成之後會看到什麼？</li><li>完成前和完成後，要固定的東西有什麼不同？為什麼？</li><li>完成後原本的下內距是 140，為什麼這一節也改成 204？</li><li>從詳情返回，清單回到最上面，要不要修？真的 App 最好怎麼做？</li></ol><p class="next">第十四章開始測試你的原型：照著任務走一遍，看哪裡卡住、哪裡看不懂，再回來改。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第十四章開始測試你的原型：照著任務走一遍，看哪裡卡住、哪裡看不懂，再回來改。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+// 圖片：<img> 都是 loading="lazy"，翻到哪張就把這張和前一張、後兩張改成立即載入
+function warm(n){for(let j=n-1;j<=n+2;j++){const s=slides[j];if(s)s.querySelectorAll('img[loading="lazy"]').forEach(im=>{im.loading='eager';});}}
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  warm(idx);
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
