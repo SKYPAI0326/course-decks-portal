@@ -1,0 +1,2906 @@
+<!DOCTYPE html>
+<!-- 來源：CH14-R0 開場＋CH14-L1～L5 修飾稿（R0-開場 v1 m1、L1-任務卡和測試計畫 v2 m1、L2-走查 v1 m1、L3-換成360x800照卡走 v2 m1、L4-問題分三級排先後 v2 m1、L5-修正前後並排與回歸 v2 m1）。段落編號依 共學專案/工具/定稿檢查.py --編號（修飾稿與同版定稿區塊相同）。外殼（樣式、翻頁程式）沿用 ch13.html（同 ch08～ch12：2026-12-08 閱讀性調整、圖片延後載入）。第十四章沒有目錄頁，封面章名取自開場標題（CH14-R0#b02），去掉「開場：」。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第十四章｜做的人看不出問題，照著任務走一遍才找得到｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 示意圖裡的截圖、並排兩張圖放在半邊欄時，限制在欄內 */
+  .demo figure img{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto}
+  .split .pair img{max-width:calc(50% - 1vw)}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排、兩張圖並排縮進欄內 */
+  figure.shot.wide img{max-height:52vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:30vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:52vh}
+  .callout + .callout{margin-top:1vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+  html.mobile-reader .pair.fit{grid-template-columns:1fr}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
+  html:not(.mobile-reader) .slide.img-sm figure.shot img{max-height:min(38vh,calc(100vh - 400px))}
+  html:not(.mobile-reader) .slide.img-sm .pair img{max-height:32vh}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>第十四章｜做的人看不出問題，照著任務走一遍才找得到<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：CH14-R0 開場＋L1～L5 修飾稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== CH14-R0 ===== -->
+<section class="slide dark hero cover" data-source="CH14-R0#b01 CH14-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">第十四章｜做的人看不出問題，照著任務走一遍才找得到</h1>
+    
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：整章封面。第十三章結束的時候，從登入到完成，每一張清單都捲得動，每一條路都播放得通。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；第十四章沒有目錄頁，章名取自開場標題。</p>
+    <p><b>接下一張</b>：開場：做的人看不出問題，照著任務走一遍才找得到。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="CH14-R0#b02 CH14-R0#b03 CH14-R0#b04 CH14-R0#b05">
+  <div class="frame center-v">
+    <div class="kicker">第十四章</div>
+    <h1 class="h-hero">開場：做的人看不出問題，照著任務走一遍才找得到</h1>
+    <p class="lead">第十三章結束的時候，從登入到完成，每一張清單都捲得動，每一條路都播放得通。可是那是你自己點的，你知道每一顆按鈕在哪裡、按了會到哪一張。這一章換一個方式檢查：先寫下成員要完成的事，再換到一支比較矮的手機，只看著這些事照著走，記下哪裡卡住。最後修最嚴重的那一處，修完再從頭走一次。</p><p class="meta-row">這一章進入第四個階段「測試與交付」，也是最後一個階段。第一章開場的表上，這個階段的第一步是「找人試用、修正」。對工作室成員來說，這一步是確認成員真的不用再回群組問人，再交給工程師做成真的。</p><p class="meta-row">開場不用改你的檔案，讀完就好。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十三章結束的時候，從登入到完成，每一張清單都捲得動，每一條路都播放得通。這一章進入第四個階段「測試與交付」，也是最後一個階段。開場不用改你的檔案，讀完就好。</p>
+    <p><b>對應講義</b>：開場的導言與後面兩段。</p>
+    <p><b>接下一張</b>：前面幾章都說過「之後要測試」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b06 CH14-R0#b07 CH14-R0#b08 CH14-R0#b09 CH14-R0#b10 CH14-R0#b11">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">前面幾章都說過「之後要測試」</h2>
+    <div class="body"><ul class="pts big"><li>第一章開場就說過，畫好的畫面要串成可以點的樣品，給成員試過、修好，才交給工程師。第九章開場又提了一次：原型串好以後，App 寫出來之前，主管和成員就能先試用。</li><li>第八章第 7 節把手機畫面縮到 360 寬看過一次，也說了後面測試原型的時候，會用 360 寬的畫面。</li><li>第十三章第 2 節看詳情的時候說，它放得下，不用捲，等換成比較矮的手機檢查時再回來看。</li><li>第十三章最後一節的結尾，預告的就是這一章：照著任務走一遍，看哪裡卡住、哪裡看不懂，再回來改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一章開場就說過，畫好的畫面要串成可以點的樣品，給成員試過、修好，才交給工程師。第八章第 7 節把手機畫面縮到 360 寬看過一次，也說了後面測試原型的時候，會用 360 寬的畫面。第十三章第 2 節看詳情的時候說，它放得下，不用捲，等換成比較矮的手機檢查時再回來看。</p>
+    <p><b>對應講義</b>：故事／前面幾章都說過「之後要測試」</p>
+    <p><b>接下一張</b>：這一章測的，是需求摘要的六條必做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b12 CH14-R0#b13 CH14-R0#b14 CH14-R0#b15">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章測的，是需求摘要的六條必做</h2>
+    <div class="body"><ul class="pts big"><li>前面每一章做的事，都對得到第九章第 1 節需求摘要的某幾行。這一章不做新畫面，改成把六條必做全部測一次。</li><li>第 1 節會替每一條必做寫至少一張任務卡。任務卡上只寫成員要完成的一件事和當時的情況，不寫要點哪裡。</li><li>這裡的任務卡是測試用的小卡，和清單上那一張一張的任務卡片是兩回事。六條必做寫成八張，對照如下。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：前面每一章做的事，都對得到第九章第 1 節需求摘要的某幾行。第 1 節會替每一條必做寫至少一張任務卡。這裡的任務卡是測試用的小卡，和清單上那一張一張的任務卡片是兩回事。</p>
+    <p><b>對應講義</b>：故事／這一章測的，是需求摘要的六條必做（1／3）</p>
+    <p><b>接下一張</b>：這一章測的，是需求摘要的六條必做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b16">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章測的，是需求摘要的六條必做</h2>
+    <div class="body"><table class="tb small"><tr><th>必做</th><th>任務卡</th></tr><tr><td>登入：填錯時說資料不正確，讓人回去改</td><td>① 登入，看到今天要做的工作<br>② 密碼打錯了，照 App 說的改好再登入</td></tr><tr><td>待處理清單：用手機很快找到自己的工作</td><td>③ 找出今天下午要交的那一件，看它幾點截止</td></tr><tr><td>任務詳情：標題、說明、期限、是不是完成</td><td>④ 看第二件任務要做什麼、有幾項要檢查</td></tr><tr><td>標記完成：先確認一次；沒成功要有提示，不能看起來像成功</td><td>⑤ 你做完了一件，把它記成完成<br>⑥ 記完成時網路斷了，確認它到底有沒有記上</td></tr><tr><td>完成的也找得到</td><td>⑦ 確認昨天做完的那一件有沒有記成完成</td></tr><tr><td>新增任務：主管把當天的工作放進 App，取代貼群組</td><td>⑧ 清單空了，主管交代一件新工作，把它加進去</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖。</p>
+    <p><b>對應講義</b>：故事／這一章測的，是需求摘要的六條必做（2／3）</p>
+    <p><b>接下一張</b>：這一章測的，是需求摘要的六條必做。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b17 CH14-R0#b18 CH14-R0#b19 CH14-R0#b20">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">這一章測的，是需求摘要的六條必做</h2>
+    <div class="body"><ul class="pts"><li>卡上的任務是講義預設的工作室任務。第 1 節寫卡的時候，照你自己清單上的任務換字。</li><li>怎樣才算測過了，也要回到主管說的話。第九章訪談第 9 題，主管說：</li></ul><div class="callout q">「成員能在手機上自己找到待處理的工作，看完內容就把它完成，不用再回群組問我『現在要做哪一件』。」<br><span class="cap">第九章第 1 節，訪談第 9 題</span></div><p class="body-zh">八張卡都能自己走完，成員就不用回群組問人。只要有一張走到一半卡住、走不下去，成員到了那裡，就只好又去問主管。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡上的任務是講義預設的工作室任務。怎樣才算測過了，也要回到主管說的話。「成員能在手機上自己找到待處理的工作，看完內容就把它完成，不用再回群組問我『現在要做哪一件』。」八張卡都能自己走完，成員就不用回群組問人。</p>
+    <p><b>對應講義</b>：故事／這一章測的，是需求摘要的六條必做（3／3）</p>
+    <p><b>接下一張</b>：做的人，最看不出自己的畫面哪裡不清楚。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b21 CH14-R0#b22 CH14-R0#b23 CH14-R0#b24 CH14-R0#b25 CH14-R0#b26 CH14-R0#b27">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">做的人，最看不出自己的畫面哪裡不清楚</h2>
+    <div class="body"><ul class="pts"><li>每一張畫面都是你畫的。你知道「＋」是新增任務，知道完成的任務要點「已完成」那顆標籤才看得到，也知道哪一顆按了會跳到哪一張。播放的時候，你不用找，手就點到了。</li><li>「每一條路都播放得通」，說明的只是連線都接好了。第一次拿到這個 App 的成員看不看得懂、點不點得到，它說明不了。</li><li>生活裡也常這樣。報路給第一次來你家的朋友，你說「過了便利商店右轉，看到紅色鐵門就是了」。這條路你走過幾百次，覺得講得很清楚。朋友到了路口，才發現那附近有兩家便利商店，天黑了也看不出哪一扇門是紅色的。</li><li>自己寫的報告也一樣。讀自己的字的時候，腦中早就有想說的那句話，眼睛就順著那句話讀過去，打錯的字一直沒看到。換一個人讀，一下就挑出來了。</li><li>報路和改錯字卡住的原因一樣，你已經知道答案，就很難想像不知道答案的人會停在哪裡。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：每一張畫面都是你畫的。「每一條路都播放得通」，說明的只是連線都接好了。生活裡也常這樣。自己寫的報告也一樣。報路和改錯字卡住的原因一樣，你已經知道答案，就很難想像不知道答案的人會停在哪裡。</p>
+    <p><b>對應講義</b>：這一章在學什麼／做的人，最看不出自己的畫面哪裡不清楚</p>
+    <p><b>接下一張</b>：UX 常識：你不是使用者。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b28">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">UX 常識：你不是使用者</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 是專門研究介面好不好用的顧問公司。他們有一篇文章談「錯誤共識效應」（false-consensus effect）：人容易以為別人的想法、做法都和自己一樣。</li><li>文章說，設計師、工程師、做研究的人都會這樣，把自己的反應當成使用者的反應。</li></ul><p class="cap">出處：Raluca Budiu，〈You Are Not the User: The False-Consensus Effect〉，Nielsen Norman Group，2017，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 是專門研究介面好不好用的顧問公司。文章說，設計師、工程師、做研究的人都會這樣，把自己的反應當成使用者的反應。</p>
+    <p><b>對應講義</b>：UX 常識：你不是使用者（重點框）。</p>
+    <p><b>接下一張</b>：套到你的原型上，你覺得「＋」一看就懂，是。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b29">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">套到你的原型上，你覺得「＋」一看就懂，是</h2>
+    <div class="body"><ul class="pts big"><li>套到你的原型上，你覺得「＋」一看就懂，是因為它是你畫的，你也一直在用它。成員看不看得懂，要換成不知道答案的眼睛來看才知道。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：套到你的原型上，你覺得「＋」一看就懂，是因為它是你畫的，你也一直在用它。</p>
+    <p><b>對應講義</b>：這一章在學什麼／套到你的原型上，你覺得「＋」一看就懂，是</p>
+    <p><b>接下一張</b>：一個人測，用四個辦法補。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b30 CH14-R0#b31 CH14-R0#b32">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">一個人測，用四個辦法補</h2>
+    <div class="body"><p class="body-zh">最好的做法，是找一位沒看過這個原型的人來試，例如工作室的成員。手邊不一定找得到人，這一章的主路線就是你一個人測，用下面四個辦法，盡量看到第一次用的人會看到的樣子。找得到人的時候怎麼請他試，第 3 節會寫。</p><table class="tb small"><tr><th>辦法</th><th>幫你補上什麼</th><th>在哪一節</th></tr><tr><td>任務卡只寫要完成的事</td><td>卡上沒寫要點哪裡，你得自己從畫面上找路，像第一次用的人一樣</td><td>第 1 節</td></tr><tr><td>走查清單</td><td>拿一張固定的清單，一張畫面一張畫面對著看，不靠「感覺沒問題」</td><td>第 2 節</td></tr><tr><td>隔一段時間再測</td><td>走查完先去做別的事，至少隔一小時，記憶淡一點再照卡走</td><td>第 2、3 節</td></tr><tr><td>換成 360 × 800</td><td>成員的手機不一定和你的一樣大。比 402 × 874 窄一點、矮一點，看熟的畫面換了樣子，原本放得下的東西不一定還放得下</td><td>第 3 節</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：最好的做法，是找一位沒看過這個原型的人來試，例如工作室的成員。</p>
+    <p><b>對應講義</b>：這一章在學什麼／一個人測，用四個辦法補（1／2）</p>
+    <p><b>接下一張</b>：一個人測，用四個辦法補。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b33">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">一個人測，用四個辦法補</h2>
+    <div class="body"><ul class="pts big"><li>照講義做到第十三章的檔案，拿這八張卡在 360 × 800 走一次，還是會找到三處問題。是哪三處，第 3 節走的時候就會看到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照講義做到第十三章的檔案，拿這八張卡在 360 × 800 走一次，還是會找到三處問題。</p>
+    <p><b>對應講義</b>：這一章在學什麼／一個人測，用四個辦法補（2／2）</p>
+    <p><b>接下一張</b>：找到以後，先修最嚴重的，修完再走一次。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b34 CH14-R0#b35 CH14-R0#b36 CH14-R0#b37">
+  <div class="frame">
+    <div class="kicker">開場｜這一章在學什麼</div>
+    <h2 class="h-xl">找到以後，先修最嚴重的，修完再走一次</h2>
+    <div class="body"><ul class="pts big"><li>找到的問題不會一樣嚴重。第 4 節把它們分成三級：做不下去、做得到但容易誤會、小問題，先修做不下去的。</li><li>有時好幾個問題是同一個原因造成的，修一處就全好了。這種只記一筆，免得同一件事修好幾次。</li><li>修好一處，可能弄壞別的地方。第 5 節修完以後，先重做卡住的那一步，再從起點把八張卡都走一次，最後改回 402 × 874 再走一遍。這叫做回歸：改過以後，回頭確認原本好的地方還是好的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：找到的問題不會一樣嚴重。有時好幾個問題是同一個原因造成的，修一處就全好了。修好一處，可能弄壞別的地方。</p>
+    <p><b>對應講義</b>：這一章在學什麼／找到以後，先修最嚴重的，修完再走一次</p>
+    <p><b>接下一張</b>：成品展示多了一區「測試與修正」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b38 CH14-R0#b39 CH14-R0#b40 CH14-R0#b41 CH14-R0#b42 CH14-R0#b43 CH14-R0#b44">
+  <div class="frame">
+    <div class="kicker">開場｜成品展示</div>
+    <h2 class="h-xl">成品展示多了一區「測試與修正」</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>成品展示的設計檔裡，多了一區「⑥ 測試與修正」。下面是這一區的前兩樣，左邊是測試計畫，右邊是任務卡。第 1 節會在你的檔案裡做出一樣的兩張。</li><li>測試計畫只有四列。前兩列寫測的就是上面那六條必做，用 360 × 800 測，測完改回 402 × 874 再走一次。最後一列是走的時候要記下來的四樣東西，第 3 節會照著記。</li><li>第三列寫怎樣算成功：八張任務卡都走得完，問題清單上也沒有「做不下去」的問題。問題清單是第 4 節要做的那一張，把找到的問題分級列出來。</li><li>右邊的任務卡，就是上面表裡的八張。每張下面多一行起點，寫這張卡從原型的哪一個起點開始播。起點是第九章第 5 節開始設的。</li></ul></div><figure class="shot"><img src="assets/ch14/R0-1-測試計畫和任務卡.png" alt="成品展示的兩張白底卡片並排。左邊「Test Plan｜測試計畫」四列：測什麼（需求摘要的六條必做：登入、待處理清單、任務詳情、標記完成、完成的也找得到、新增任務）、在哪支手機（360 × 800，測完改回 402 × 874 再走一次）、什麼算成功（八張任務卡都走得完，問題清單沒有「做不下去」）、要記什麼（停在哪、第一次點錯哪裡、看不懂的字、有沒有走完）。右邊「Task Cards｜任務卡」卡 ① 到卡 ⑧，每張一行要完成的事，下一行寫起點，例如卡 ② 的起點是登入失敗，卡 ⑧ 的起點是沒有任務" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：成品展示的設計檔裡，多了一區「⑥ 測試與修正」。測試計畫只有四列。第三列寫怎樣算成功：八張任務卡都走得完，問題清單上也沒有「做不下去」的問題。右邊的任務卡，就是上面表裡的八張。</p>
+    <p><b>對應講義</b>：成品展示／成品展示多了一區「測試與修正」</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b45 CH14-R0#b46 CH14-R0#b47 CH14-R0#b48 CH14-R0#b49 CH14-R0#b50 CH14-R0#b51">
+  <div class="frame">
+    <div class="kicker">開場｜成品展示</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts"><li>講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。</li><li>截圖裡的任務是講義預設的工作室任務。你在第七章換成自己的了，字和截圖不一樣是正常的。</li><li>如果你是從第十三章範例複製一份接著做的，那份檔案還是工作室綠。照第五章第 6 節，改色卡裡 Primary 那 4 個顏色，再用 Find and replace 改規則表，就接回你的品牌。</li><li>任務內容，照第七章第 2 節換成你自己的。清單上第二件任務的詳情，照你自己的第二件改。</li><li>需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</li><li>讀完開場，你會說得出：每一條路都播放得通，為什麼還要測；做的人為什麼看不出自己畫面的問題；一個人測的時候，任務卡、走查清單、隔一段時間、換手機各補上了什麼。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。截圖裡的任務是講義預設的工作室任務。如果你是從第十三章範例複製一份接著做的，那份檔案還是工作室綠。任務內容，照第七章第 2 節換成你自己的。需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</p>
+    <p><b>對應講義</b>：成品展示／講義的截圖是綠色，內容是工作室的任務（1／2）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b52">
+  <div class="frame">
+    <div class="kicker">開場｜成品展示</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts big"><li>這一章學完，你會從需求摘要寫出只寫目標的任務卡；會拿清單一張一張走查畫面；會換到 360 × 800 照卡走，記下卡在哪裡；會把問題分成三級，先修做不下去的；修完會從起點再走一次，確認沒有弄壞別的地方。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一章學完，你會從需求摘要寫出只寫目標的任務卡；會拿清單一張一張走查畫面；會換到 360 × 800 照卡走，記下卡在哪裡；會把問題分成三級，先修做不下去的；修完會從起點再走一次，確認沒有弄壞別的地方。</p>
+    <p><b>對應講義</b>：成品展示／講義的截圖是綠色，內容是工作室的任務（2／2）</p>
+    <p><b>接下一張</b>：五節，一節做一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b53 CH14-R0#b54 CH14-R0#b55 CH14-R0#b56 CH14-R0#b57">
+  <div class="frame">
+    <div class="kicker">開場｜第十四章怎麼走</div>
+    <h2 class="h-xl">五節，一節做一件事</h2>
+    <div class="body"><p class="body-zh">和前幾章一樣，在同一份檔案裡接著做。測試的紀錄也放在這份檔案裡，第 1 節會開一個新的 Section 放它們。</p><ul class="pts"><li>第 1 節：從六條必做寫出八張任務卡，再寫一頁測試計畫。</li><li>第 2 節：拿走查清單，一張畫面一張畫面看，記下看到什麼、會怎樣。看完先不改，隔一段時間再測。</li><li>第 3 節：先存一個版本，把畫面改成 360 × 800，只看任務卡照著走，記下卡在哪裡。找得到人的話，也請他照卡走一次。</li><li>第 4 節：把看到的問題分成三級，同一個原因只記一筆，排出先修哪一個。</li><li>第 5 節：修最嚴重的那一處，修完從起點再走八張卡，改回 402 × 874 再走一次。</li></ul><p class="body-zh">每一節也會教：做錯了，怎麼退回來。第 3 節測之前會先存一個版本，改亂了、怎麼退都退不回來的時候，可以回到那個版本。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和前幾章一樣，在同一份檔案裡接著做。第 1 節：從六條必做寫出八張任務卡，再寫一頁測試計畫。每一節也會教：做錯了，怎麼退回來。</p>
+    <p><b>對應講義</b>：第十四章怎麼走／五節，一節做一件事</p>
+    <p><b>接下一張</b>：試著不看講義，用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-R0#b58 CH14-R0#b59 CH14-R0#b60 CH14-R0#b61">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">試著不看講義，用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>第十三章做完時每一條路都播放得通，為什麼還要測？</li><li>做的人為什麼最看不出自己畫面的問題？用報路或改錯字的例子說一次。</li><li>你覺得自己畫的「＋」一看就懂，為什麼這還不能代表成員也看得懂？</li><li>一個人測的時候，為什麼要隔一段時間，還要換到 360 × 800？</li><li>怎樣算這一章測過了？這和主管說的「不用再回群組問我」有什麼關係？</li></ol><p class="next">第 1 節從需求摘要的六條必做，寫出八張任務卡和一頁測試計畫，放進一個新的 Section。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 1 節從需求摘要的六條必做，寫出八張任務卡和一頁測試計畫，放進一個新的 Section。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：從必做寫出任務卡和測試計畫。</p>
+  </aside>
+</section>
+
+<!-- ===== CH14-L1 ===== -->
+<section class="slide dark hero divider" data-source="CH14-L1#b01 CH14-L1#b02 CH14-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十四章｜第 1 節</div>
+    <h1 class="h-hero">從必做寫出任務卡和測試計畫</h1>
+    <p class="lead">開場說過，做的人知道答案，最看不出畫面哪裡不清楚。這一節先把要測的事寫下來：替需求摘要的六條必做寫出八張任務卡，卡上只寫成員要完成的事，不寫要點哪裡。再寫一頁測試計畫，先講好怎樣才算測過。兩樣都放進一個新的 Section。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，做的人知道答案，最看不出畫面哪裡不清楚。這一節先把要測的事寫下來：替需求摘要的六條必做寫出八張任務卡，卡上只寫成員要完成的事，不寫要點哪裡。再寫一頁測試計畫，先講好怎樣才算測過。兩樣都放進一個新的 Section。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 1 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b04">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">學完第 1 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>寫出只有目標和情況的任務卡</li><li>看得出一張卡哪裡洩漏了步驟</li><li>從一條必做裡，找出要多寫一張卡的情況</li><li>替每張卡選對起點</li><li>在測之前寫好測什麼、在哪支手機、怎樣算成功、要記什麼。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的五個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會。</p>
+    <p><b>接下一張</b>：任務卡只寫要完成的事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b05 CH14-L1#b06 CH14-L1#b07 CH14-L1#b08 CH14-L1#b09 CH14-L1#b10">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">任務卡只寫要完成的事</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>這一章的任務卡，是測試時拿在手上的小卡。它和清單上那一張一張的任務卡片不同，下面提到清單上的，都寫「任務卡片」。</li><li>先看同一件事的兩種寫法。兩張卡測的都是新增任務，都從清單空了的那一張畫面開始。</li><li>寫法一說的「下方的＋」，就是畫面下方那顆「＋ 新增任務」。拿寫法一去測，照著做一定做得完。卡已經指出要點哪一顆，測的人不用自己找，成員找不找得到這顆按鈕，就測不出來了。</li><li>寫法二只說成員想做成什麼，和當時的情況。新增在哪裡，要自己從畫面上找，和成員第一次拿到這個 App 的時候一樣。</li></ul></div><figure class="shot"><img src="assets/ch14/L1-09-寫法一寫法二並排.png" alt="同一張清單空了的畫面並排兩次。左邊上方是寫法一「點下方的＋，填標題，按建立。」，畫面下方那顆「＋ 新增任務」按鈕框起來，標「寫法一點名的這一顆」；右邊上方是寫法二（卡 ⑧）「清單空了，主管交代一件新工作，把它加進去。」，畫面上沒有標任何地方" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一章的任務卡，是測試時拿在手上的小卡。先看同一件事的兩種寫法。寫法一說的「下方的＋」，就是畫面下方那顆「＋ 新增任務」。寫法二只說成員想做成什麼，和當時的情況。</p>
+    <p><b>對應講義</b>：任務卡只寫要完成的事（1／2）</p>
+    <p><b>接下一張</b>：任務卡只寫要完成的事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b11">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">任務卡只寫要完成的事</h2>
+    <div class="body"><ul class="pts big"><li>生活裡請人幫忙也一樣。你請家人幫你設明天早上七點的鬧鐘，只說要做成什麼，他會自己在手機裡找鬧鐘在哪。如果你說「點時鐘、點鬧鐘、按右上角的＋」，他照做一定設得好，可是你也看不出來，他自己找不找得到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：生活裡請人幫忙也一樣。</p>
+    <p><b>對應講義</b>：任務卡只寫要完成的事（2／2）</p>
+    <p><b>接下一張</b>：UX 常識：任務不要給步驟。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b12">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">UX 常識：任務不要給步驟</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 有一篇文章，專門談測試時怎麼把使用者的目標寫成任務。</li><li>文章建議，任務要像使用者真的會遇到的事，而且要請人去做，不是問他會怎麼做。</li><li>文章也提醒，把步驟寫出來，常常就把怎麼用介面的線索藏在裡面了：「Step descriptions often contain hidden clues as to how to use the interface.」</li></ul><p class="cap">出處：Marieke McCloskey，〈Turn User Goals into Task Scenarios for Usability Testing〉，Nielsen Norman Group，2014，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 有一篇文章，專門談測試時怎麼把使用者的目標寫成任務。文章建議，任務要像使用者真的會遇到的事，而且要請人去做，不是問他會怎麼做。</p>
+    <p><b>對應講義</b>：UX 常識：任務不要給步驟（重點框）。</p>
+    <p><b>接下一張</b>：一條必做，至少一張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b13 CH14-L1#b14 CH14-L1#b15 CH14-L1#b16">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">一條必做，至少一張卡</h2>
+    <div class="body"><ul class="pts big"><li>任務卡從第九章需求摘要的必做來。每一條必做，先寫一張平常會遇到的情況。六條必做，就有六張。</li><li>有兩條必做，裡面還寫了出錯的時候。登入那一條寫「填錯時說資料不正確，讓人回去改」，標記完成那一條寫「沒成功要有提示，不能看起來像成功」。</li><li>出錯的時候，畫面是另一條路，平常那張卡走不到。所以這兩條各多寫一張，卡 ② 是密碼打錯了，卡 ⑥ 是記完成時網路斷了。六張加兩張，一共八張。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：任務卡從第九章需求摘要的必做來。有兩條必做，裡面還寫了出錯的時候。出錯的時候，畫面是另一條路，平常那張卡走不到。</p>
+    <p><b>對應講義</b>：一條必做，至少一張卡（1／2）</p>
+    <p><b>接下一張</b>：一條必做，至少一張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b17">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">一條必做，至少一張卡</h2>
+    <div class="body"><table class="tb small"><tr><th>必做</th><th>平常的情況</th><th>出錯的時候</th></tr><tr><td>登入</td><td>① 登入，看到今天要做的工作</td><td>② 密碼打錯了，照 App 說的改好再登入</td></tr><tr><td>待處理清單</td><td>③ 找出今天下午要交的那一件，看它幾點截止</td><td>—</td></tr><tr><td>任務詳情</td><td>④ 看第二件任務要做什麼、有幾項要檢查</td><td>—</td></tr><tr><td>標記完成</td><td>⑤ 你做完了一件，把它記成完成</td><td>⑥ 記完成時網路斷了，確認它到底有沒有記上</td></tr><tr><td>完成的也找得到</td><td>⑦ 確認昨天做完的那一件有沒有記成完成</td><td>—</td></tr><tr><td>新增任務</td><td>⑧ 清單空了，主管交代一件新工作，把它加進去</td><td>—</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖。</p>
+    <p><b>對應講義</b>：一條必做，至少一張卡（2／2）</p>
+    <p><b>接下一張</b>：一張卡怎麼組出來：以卡 ⑧ 為例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b18 CH14-L1#b19 CH14-L1#b20 CH14-L1#b21 CH14-L1#b22 CH14-L1#b23">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">一張卡怎麼組出來：以卡 ⑧ 為例</h2>
+    <div class="body"><ul class="pts"><li>一張卡寫的是成員要做成的事。有幾張卡，前面還加了當時的情況，例如卡 ⑥ 的「記完成時網路斷了」。拿新增任務那一條必做，從頭把卡 ⑧ 組一次。</li><li>要做成的事從必做拿。需求摘要裡那一條寫的是「新增任務：主管把當天的工作放進 App，取代貼群組」。「新增任務」是這條必做的名字，「取代貼群組」說的是為什麼要做，拿卡的人都用不到，先拿掉。</li><li>留下的是「主管把當天的工作放進 App」。拿卡的人不是主管，主詞要跟著換，主管只負責交代工作，加進去的是拿卡的人自己。再換成他會說的話，就成了「主管交代一件新工作，把它加進去」。</li><li>情況在必做裡沒有寫，要自己想成員會在什麼時候遇到這件事。清單上的事都做完了，主管又交代一件，就是一個會遇到的時刻，原型裡也有清單空了的那一張畫面。有了情況，測的人才知道自己為什麼要做這件事，也比較像成員真的遇到的那一刻。</li><li>把情況放在前面，接上要做成的事，卡 ⑧ 就組好了，和開頭的寫法二一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：一張卡寫的是成員要做成的事。要做成的事從必做拿。留下的是「主管把當天的工作放進 App」。情況在必做裡沒有寫，要自己想成員會在什麼時候遇到這件事。把情況放在前面，接上要做成的事，卡 ⑧ 就組好了，和開頭的寫法二一樣。</p>
+    <p><b>對應講義</b>：一張卡怎麼組出來：以卡 ⑧ 為例（1／2）</p>
+    <p><b>接下一張</b>：一張卡怎麼組出來：以卡 ⑧ 為例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b24 CH14-L1#b25">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">一張卡怎麼組出來：以卡 ⑧ 為例</h2>
+    <div class="body"><ul class="pts big"><li>常見的組錯，是看著自己畫的畫面寫。打開清單空了的那一張，眼睛先看到下方的＋，寫出來就變成「點下方的＋，填標題，按建立」，也就是開頭的寫法一。</li><li>組好之後回頭對一次，看卡上有沒有寫到要點、要填、要按畫面上的哪裡。寫法一的「＋」「標題」「建立」，說的都是畫面上的按鈕和格子，洩漏的就是這幾個詞。卡 ③④⑦ 寫到的今天下午、第二件、昨天，是成員要找的那一件，不是要按的地方，可以照畫面寫。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見的組錯，是看著自己畫的畫面寫。組好之後回頭對一次，看卡上有沒有寫到要點、要填、要按畫面上的哪裡。</p>
+    <p><b>對應講義</b>：一張卡怎麼組出來：以卡 ⑧ 為例（2／2）</p>
+    <p><b>接下一張</b>：卡 ③④⑦ 要對著你的清單寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b26 CH14-L1#b27 CH14-L1#b28 CH14-L1#b29 CH14-L1#b30">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">卡 ③④⑦ 要對著你的清單寫</h2>
+    <div class="body"><ul class="pts big"><li>卡 ③、④、⑦ 說的是清單上特定的那幾件：今天下午要交的、第二件、昨天做完的。表裡的字，是照講義預設的工作室任務寫的。</li><li>你在第七章把任務換成了自己的，這三張要照你畫面上的字改，第 7 步會一張一張對。</li><li>例如你在第七章把任務換成了咖啡店的備料、排班、盤點，清單上今天截止的是中午要做完的盤點。卡 ③ 就改成「找出今天中午前要做完的那一件，看它幾點截止」。</li><li>卡的字對不上畫面的時候，改卡的字，不去改畫面，因為這一章要測的是你已經做好的原型。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡 ③、④、⑦ 說的是清單上特定的那幾件：今天下午要交的、第二件、昨天做完的。你在第七章把任務換成了自己的，這三張要照你畫面上的字改，第 7 步會一張一張對。例如你在第七章把任務換成了咖啡店的備料、排班、盤點，清單上今天截止的是中午要做完的盤點。</p>
+    <p><b>對應講義</b>：卡 ③④⑦ 要對著你的清單寫</p>
+    <p><b>接下一張</b>：起點：每張卡從哪裡開始播。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b31 CH14-L1#b32 CH14-L1#b33 CH14-L1#b34 CH14-L1#b35">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">起點：每張卡從哪裡開始播</h2>
+    <div class="body"><ul class="pts"><li>每張卡的第二行寫起點，也就是播放時從哪一張畫面開始。起點是第九章第 5 節開始設的。</li><li>講義的檔案裡有六個起點，名字在右側的 Prototype 分頁看得到，第 7 步會帶你看一次。八張卡用到其中四個，對照如下。</li></ul><table class="tb small"><tr><th>卡</th><th>起點</th><th>為什麼從這裡開始</th></tr><tr><td>① ③ ④ ⑤ ⑦</td><td>工作室任務 App</td><td>從登入畫面開始，像成員每天打開 App 一樣</td></tr><tr><td>②</td><td>登入失敗</td><td>原型裡不能真的打字，這張登入畫面已經填好一組錯的密碼</td></tr><tr><td>⑥</td><td>完成失敗</td><td>第二件任務的詳情；講義的原型裡，記完成時沒成功的那條路只接在第二件上</td></tr><tr><td>⑧</td><td>沒有任務</td><td>清單空了的那一張</td></tr></table><p class="body-zh">卡 ② 要成員改好密碼再登入。改好那一步，原型裡也走得通，第 3 節走的時候就看得到。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：每張卡的第二行寫起點，也就是播放時從哪一張畫面開始。講義的檔案裡有六個起點，名字在右側的 Prototype 分頁看得到，第 7 步會帶你看一次。卡 ② 要成員改好密碼再登入。</p>
+    <p><b>對應講義</b>：起點：每張卡從哪裡開始播（1／2）</p>
+    <p><b>接下一張</b>：起點：每張卡從哪裡開始播。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b36 CH14-L1#b37">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">起點：每張卡從哪裡開始播</h2>
+    <div class="body"><ul class="pts big"><li>卡 ⑤ 要特別說。檔案裡有一個起點叫做「完成任務」，聽起來剛好對得上。可是它從「完成前」那一張開始，第十一章做的完成動畫會自己播。</li><li>畫面一打開，就自己換成完成後的樣子，再跳出提示，測的人沒有事可以做。卡 ⑤ 因此也從「工作室任務 App」開始，自己找到一件，把它記成完成。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡 ⑤ 要特別說。畫面一打開，就自己換成完成後的樣子，再跳出提示，測的人沒有事可以做。</p>
+    <p><b>對應講義</b>：起點：每張卡從哪裡開始播（2／2）</p>
+    <p><b>接下一張</b>：測試計畫：先講好怎樣才算測過。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b38 CH14-L1#b39 CH14-L1#b40 CH14-L1#b41">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">測試計畫：先講好怎樣才算測過</h2>
+    <div class="body"><ul class="pts big"><li>開場看過測試計畫的四列：測什麼、在哪支手機、什麼算成功、要記什麼。</li><li>這一頁要在測之前寫好。測完才決定怎樣算成功，很容易把剛找到的問題說成「還好，不算」。先寫下來，測完拿它來對，就不會一邊測一邊改標準。</li><li>第二列寫的是 360 × 800，可是這一節不改畫面的大小，第 3 節測之前才改。第四列要記的四樣，第 3 節照著記。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場看過測試計畫的四列：測什麼、在哪支手機、什麼算成功、要記什麼。這一頁要在測之前寫好。第二列寫的是 360 × 800，可是這一節不改畫面的大小，第 3 節測之前才改。</p>
+    <p><b>對應講義</b>：測試計畫：先講好怎樣才算測過</p>
+    <p><b>接下一張</b>：放在哪裡：IA / 工作室 右邊的新 Section。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b42 CH14-L1#b43 CH14-L1#b44 CH14-L1#b45 CH14-L1#b46">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">放在哪裡：IA / 工作室 右邊的新 Section</h2>
+    <div class="body"><ul class="pts"><li>任務卡和測試計畫是寫給人讀的，不是 App 的畫面，和需求摘要一樣不放進主線。這一節在 IA / 工作室 右邊，再開一個 Section，叫做 Test / 任務測試。Test 就是測試，第 2～5 節的紀錄也都放在這裡。</li><li>測試計畫不用從頭做。第九章第 1 節的需求摘要，已經是一個有標題、一列一個 Row 的框。複製一份搬過來，刪掉多的兩列，換字就好。字的樣式、間距、底色都會跟著過來。任務卡再從測試計畫複製一份。</li><li>在 IA / 工作室 裡按 Cmd+D（Windows 是 Ctrl+D）複製需求摘要，複本會放在最右邊那個框的右邊。</li><li>放不下的時候，IA / 工作室 會自己變寬，複本搬走以後也不會縮回去。要自己把 W 改回 1600，不然它會蓋到右邊的 Test / 任務測試。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：任務卡和測試計畫是寫給人讀的，不是 App 的畫面，和需求摘要一樣不放進主線。測試計畫不用從頭做。在 IA / 工作室 裡按 Cmd+D（Windows 是 Ctrl+D）複製需求摘要，複本會放在最右邊那個框的右邊。放不下的時候，IA / 工作室 會自己變寬，複本搬走以後也不會縮回去。</p>
+    <p><b>對應講義</b>：放在哪裡：IA / 工作室 右邊的新 Section</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b47 CH14-L1#b48 CH14-L1#b49 CH14-L1#b50 CH14-L1#b51 CH14-L1#b52">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>卡寫成了步驟：卡上出現「點」「填」「按」「選」，就是在教人怎麼點。照開頭的寫法二重寫，只留成員想做成什麼和當時的情況。</li><li>複本落在 Test / 任務測試 外面，或跑進主線裡：在 Layers 把它拖到 Test / 任務測試 那一列上放開，它就搬進去了。搬進去之後，X、Y 重新填：Test Plan 是 40、80，Task Cards 是 680、80。</li><li>IA / 工作室 變寬了沒改回：在 Layers 點 IA / 工作室，右側 W 填 1600。</li><li>刪錯了列：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 重新選好再刪。</li><li>按住 Cmd（Windows 是 Ctrl）點字，卻選到外面整個框：先點畫布的空白處取消選取，再按住 Cmd（Windows 是 Ctrl）點一次。這次點在字的筆畫上，不要點在字左邊的空白。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡寫成了步驟：卡上出現「點」「填」「按」「選」，就是在教人怎麼點。複本落在 Test / 任務測試 外面，或跑進主線裡：在 Layers 把它拖到 Test / 任務測試 那一列上放開，它就搬進去了。IA / 工作室 變寬了沒改回：在 Layers 點 IA / 工作室，右側 W 填 1600。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：在 IA / 工作室 右邊建一個 Section。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b53 CH14-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>在 IA / 工作室 右邊建一個 Section</h2>
+    <div class="body"><ul class="pts"><li>點下方工具列 Frame 工具（#）右邊的小箭頭，選 Section。也可以在畫布空白處點一下，按 Shift+S（Windows 也是 Shift+S）。</li><li>在 IA / 工作室 右邊的空白處點一下，會出現一塊 496 × 496 的 Section 1。</li><li>在 Layers 雙擊 Section 1，改名成 Test / 任務測試，按 Return（Windows 是 Enter）。</li><li>在右側填 X 9240、Y 0、W 1600、H 1000。如果你的 IA / 工作室 不在 7560，X 填 IA / 工作室 的 X 加 1600，再加 80。</li></ul><div class="copy">Test / 任務測試</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 最上層多了 Test / 任務測試，沒有縮排在別的 Section 底下。畫布上 IA / 工作室 右邊多了一塊白色區域。</p>
+    <p><b>對應講義</b>：動手第 1 步：在 IA / 工作室 右邊建一個 Section</p>
+    <p><b>接下一張</b>：第 1 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>在 IA / 工作室 右邊建一個 Section</h2>
+    <div class="body"><p class="see">做完會看到：Layers 最上層多了 Test / 任務測試，沒有縮排在別的 Section 底下。畫布上 IA / 工作室 右邊多了一塊白色區域。</p><figure class="shot wide"><img src="assets/ch14/L1-01-Section位置.png" alt="Layers 最上層的 Test / 任務測試，和 IA / 工作室、主線排在同一層，標 ①；右側 Position 的 X 9240、Y 0，標 ②；Dimensions 的 W 1600、H 1000，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 1 步：在 IA / 工作室 右邊建一個 Section的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 2 步：把需求摘要複製一份，搬進 Test / 任務測試。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b55">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>把需求摘要複製一份，搬進 Test / 任務測試</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 IA / 工作室，點 Requirements，按 Cmd+D（Windows 是 Ctrl+D）。複出來的那一份會是選起的。</li><li>在 Layers 把選起的那一份，拖到 Test / 任務測試 那一列上放開。</li><li>X 改成 <b>40</b>、Y 改成 <b>80</b>。</li><li>在 Layers 雙擊它的名字，改成 Test Plan。</li><li>在 Layers 點 IA / 工作室，看右側 W。如果不是 1600，改回 <b>1600</b>。</li></ul><div class="copy">Test Plan</div><p class="see">做完會看到：Layers 裡 Test / 任務測試 底下有 Test Plan，IA / 工作室 底下還是原本的 Requirements。IA / 工作室 的 W 是 1600。</p></div><figure class="shot"><img src="assets/ch14/L1-02-複本搬進去與IA變寬.png" alt="Layers 裡 Requirements 縮排在 Test / 任務測試 底下，標 ①；右側 IA / 工作室 的 W 變成 1968，標 ②；畫布上 IA / 工作室 的範圍蓋到右邊 Test / 任務測試 的名字，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 Test / 任務測試 底下有 Test Plan，IA / 工作室 底下還是原本的 Requirements。IA / 工作室 的 W 是 1600。</p>
+    <p><b>對應講義</b>：動手第 2 步：把需求摘要複製一份，搬進 Test / 任務測試</p>
+    <p><b>接下一張</b>：第 3 步：刪掉最後兩列。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>刪掉最後兩列</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Test Plan，點第五個 Row，按住 Shift 點第六個 Row。</li><li>按 Delete（Windows 是 Delete 或 Backspace）。</li></ul><p class="see">做完會看到：Test Plan 裡剩標題和四列：目標、使用者與情境、必做、之後再做。</p></div><figure class="shot"><img src="assets/ch14/L1-03-選起後兩列.png" alt="Layers 裡 Test Plan 底下，第五個和第六個 Row 一起選起，標 ①；畫布上被選起的是「限制」和「我的工作室」兩列，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Test Plan 裡剩標題和四列：目標、使用者與情境、必做、之後再做。</p>
+    <p><b>對應講義</b>：動手第 3 步：刪掉最後兩列</p>
+    <p><b>接下一張</b>：第 4 步：由下往上，換成測試計畫的字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>由下往上，換成測試計畫的字</h2>
+    <div class="body"><p class="body-zh">換字的做法和第九章第 1 節第 5 步一樣，也是從最下面那一列換起。每換完一段按兩次 Esc，第一次結束打字，第二次取消選取，下一次按住 Cmd（Windows 是 Ctrl）點字才選得準。</p><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點第四列的小標「之後再做」，直接選到字。按 Return（Windows 是 Enter），整段字會選起來。貼上「要記什麼」，按兩次 Esc。</li><li>同樣的做法，把它下面的內文換成「要記什麼」的內文。</li><li>往上一列一列換：第三列換成「什麼算成功」，第二列換成「在哪支手機」，第一列換成「測什麼」。</li><li>最後換標題。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：換字的做法和第九章第 1 節第 5 步一樣，也是從最下面那一列換起。每換完一段按兩次 Esc，第一次結束打字，第二次取消選取，下一次按住 Cmd（Windows 是 Ctrl）點字才選得準。 做完會看到：測試計畫四列由上到下是測什麼、在哪支手機、什麼算成功、要記什麼。小標還是粗的，內文還是一般的字。</p>
+    <p><b>對應講義</b>：動手第 4 步：由下往上，換成測試計畫的字（1／3）</p>
+    <p><b>接下一張</b>：第 4 步：由下往上，換成測試計畫的字（續）。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>由下往上，換成測試計畫的字</h2>
+    <div class="body"><p class="body-zh">第四列：</p><div class="copy">要記什麼</div><div class="copy">停在哪、第一次點錯哪裡、看不懂的字、有沒有走完</div><p class="body-zh">第三列：</p><div class="copy">什麼算成功</div><div class="copy">八張任務卡都走得完，問題清單沒有「做不下去」</div><p class="body-zh">第二列：</p><div class="copy">在哪支手機</div><div class="copy">360 × 800（測完改回 402 × 874 再走一次）</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 4 步：由下往上，換成測試計畫的字（2／3）</p>
+    <p><b>接下一張</b>：第 4 步：由下往上，換成測試計畫的字（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>由下往上，換成測試計畫的字</h2>
+    <div class="body"><p class="body-zh">第一列：</p><div class="copy">測什麼</div><div class="copy">需求摘要的六條必做：登入、待處理清單、任務詳情、標記完成、完成的也找得到、新增任務</div><p class="body-zh">標題：</p><div class="copy">Test Plan｜測試計畫</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 4 步：由下往上，換成測試計畫的字（3／3）</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>由下往上，換成測試計畫的字</h2>
+    <div class="body"><p class="see">做完會看到：測試計畫四列由上到下是測什麼、在哪支手機、什麼算成功、要記什麼。小標還是粗的，內文還是一般的字。</p><figure class="shot wide"><img src="assets/ch14/L1-07-測試計畫完成.png" alt="做好的測試計畫，白底的框，最上面是「Test Plan｜測試計畫」，下面四列：測什麼、在哪支手機、什麼算成功、要記什麼" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：由下往上，換成測試計畫的字的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 5 步：複製成任務卡，補到八列。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b58">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>複製成任務卡，補到八列</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 點 Test Plan，按 Cmd+D（Windows 是 Ctrl+D）。複本會放在 Test Plan 的右邊。</li><li>在 Layers 雙擊複本的名字，改成 Task Cards。</li><li>在 Layers 展開 Task Cards，點最後一個 Row，按 Cmd+D（Windows 是 Ctrl+D）四次。</li></ul><div class="copy">Task Cards</div><p class="see">做完會看到：Test Plan 右邊多了一個一樣的框，Layers 裡叫 Task Cards，底下是標題和八個 Row。Test / 任務測試 沒有變寬。</p></div><figure class="shot"><img src="assets/ch14/L1-04-TaskCards八列.png" alt="Layers 裡 Task Cards 底下，標題下面八個 Row，標 ①；畫布上的 Task Cards 還是測試計畫的字，後面幾列都是「要記什麼」，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Test Plan 右邊多了一個一樣的框，Layers 裡叫 Task Cards，底下是標題和八個 Row。Test / 任務測試 沒有變寬。</p>
+    <p><b>對應講義</b>：動手第 5 步：複製成任務卡，補到八列</p>
+    <p><b>接下一張</b>：第 6 步：由下往上，換成八張任務卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>由下往上，換成八張任務卡</h2>
+    <div class="body split img-r"><div><p class="body-zh">做法和第 4 步一樣。每一列的內文有兩行：第一行是卡的字，第二行是起點。</p><ul class="pts"><li>從最下面那一列換起：小標貼「卡 ⑧」，內文貼卡 ⑧ 的兩行。</li><li>往上一列一列換到卡 ①。</li><li>最後換標題。</li></ul></div><figure class="shot"><img src="assets/ch14/L1-05-改字整段選起.png" alt="換到第七列的時候：卡 ⑧ 已經換好，按住 Cmd（Windows 是 Ctrl）點第七列的小標、按 Return（Windows 是 Enter）之後，那一段字整段反白，標 ①；Layers 裡選到的是那個 Row 底下的小標，標 ②。標題還是「Test Plan｜測試計畫」，最後才換" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做法和第 4 步一樣。每一列的內文有兩行：第一行是卡的字，第二行是起點。 做完會看到：任務卡八列由上到下是卡 ① 到卡 ⑧，每一列的內文都是兩行，第二行以「起點：」開頭。</p>
+    <p><b>對應講義</b>：動手第 6 步：由下往上，換成八張任務卡（1／6）</p>
+    <p><b>接下一張</b>：第 6 步：由下往上，換成八張任務卡（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>由下往上，換成八張任務卡</h2>
+    <div class="body"><p class="body-zh">第八列：</p><div class="copy">卡 ⑧</div><div class="copy">清單空了，主管交代一件新工作，把它加進去
+起點：沒有任務</div><p class="body-zh">第七列：</p><div class="copy">卡 ⑦</div><div class="copy">確認昨天做完的那一件有沒有記成完成
+起點：工作室任務 App</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 6 步：由下往上，換成八張任務卡（2／6）</p>
+    <p><b>接下一張</b>：第 6 步：由下往上，換成八張任務卡（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>由下往上，換成八張任務卡</h2>
+    <div class="body"><p class="body-zh">第六列：</p><div class="copy">卡 ⑥</div><div class="copy">記完成時網路斷了，確認它到底有沒有記上
+起點：完成失敗</div><p class="body-zh">第五列：</p><div class="copy">卡 ⑤</div><div class="copy">你做完了一件，把它記成完成
+起點：工作室任務 App</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 6 步：由下往上，換成八張任務卡（3／6）</p>
+    <p><b>接下一張</b>：第 6 步：由下往上，換成八張任務卡（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>由下往上，換成八張任務卡</h2>
+    <div class="body"><p class="body-zh">第四列：</p><div class="copy">卡 ④</div><div class="copy">看第二件任務要做什麼、有幾項要檢查
+起點：工作室任務 App</div><p class="body-zh">第三列：</p><div class="copy">卡 ③</div><div class="copy">找出今天下午要交的那一件，看它幾點截止
+起點：工作室任務 App</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 6 步：由下往上，換成八張任務卡（4／6）</p>
+    <p><b>接下一張</b>：第 6 步：由下往上，換成八張任務卡（續）。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>由下往上，換成八張任務卡</h2>
+    <div class="body"><p class="body-zh">第二列：</p><div class="copy">卡 ②</div><div class="copy">密碼打錯了，照 App 說的改好再登入
+起點：登入失敗</div><p class="body-zh">第一列：</p><div class="copy">卡 ①</div><div class="copy">登入，看到今天要做的工作
+起點：工作室任務 App</div><p class="body-zh">標題：</p><div class="copy">Task Cards｜任務卡</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 6 步：由下往上，換成八張任務卡（5／6）</p>
+    <p><b>接下一張</b>：第 6 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>由下往上，換成八張任務卡</h2>
+    <div class="body"><p class="see">做完會看到：任務卡八列由上到下是卡 ① 到卡 ⑧，每一列的內文都是兩行，第二行以「起點：」開頭。</p><figure class="shot wide"><img src="assets/ch14/L1-08-任務卡完成.png" alt="做好的任務卡，白底的框，最上面是「Task Cards｜任務卡」，下面卡 ① 到卡 ⑧，每張一行要完成的事，下一行是起點" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：由下往上，換成八張任務卡的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 7 步：對著你的原型，改卡 ③④⑦ 和起點。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>對著你的原型，改卡 ③④⑦ 和起點</h2>
+    <div class="body"><ul class="pts"><li>如果你的任務就是講義的工作室任務，卡的字不用改，跳到下面「點畫布空白處」那一項，對起點。</li><li>在主線看 Screen / Tasks：哪一件今天截止、幾點截止。照第 6 步的做法改卡 ③ 的第一行。</li><li>在主線看 Screen / Detail · 第二件，檢查清單有幾項。卡 ④ 寫「有幾項」就好，不用寫出數字。</li><li>如果你的第二件沒有檢查清單，把卡 ④ 的「有幾項要檢查」改成你的詳情上有的東西，例如「什麼時候要交」。</li><li>在主線看 Screen / Tasks · 已完成，最上面那一件是哪一天做完的。如果不是昨天，照它改卡 ⑦ 的「昨天」。Section 外面那張 Wireframe / Tasks · 已完成 是第九章的線框，不要看那張。</li><li>點畫布空白處，什麼都不選。右側點 Prototype 分頁，Flows 底下就是起點的名字。</li><li>對著 Flows，確認卡上「起點：」後面的字一字不差。</li><li>點回 Design 分頁。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：卡 ③④⑦ 說的，都找得到你畫面上對得上的那一件。八張卡的起點，都在 Flows 裡找得到。</p>
+    <p><b>對應講義</b>：動手第 7 步：對著你的原型，改卡 ③④⑦ 和起點</p>
+    <p><b>接下一張</b>：第 7 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>對著你的原型，改卡 ③④⑦ 和起點</h2>
+    <div class="body"><p class="see">做完會看到：卡 ③④⑦ 說的，都找得到你畫面上對得上的那一件。八張卡的起點，都在 Flows 裡找得到。</p><figure class="shot wide"><img src="assets/ch14/L1-06-起點名稱.png" alt="什麼都沒選的時候，右側上方的 Prototype 分頁，標 ①；Flows 底下列出六個起點：工作室任務 App、登入失敗、沒有任務、完成任務、完成失敗、標籤左右滑，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 7 步：對著你的原型，改卡 ③④⑦ 和起點的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b61 CH14-L1#b62">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Layers 最上層多了 Test / 任務測試，W 1600、H 1000，在 IA / 工作室 右邊，沒有蓋到別的 Section。</li><li>IA / 工作室 的 W 還是 1600，裡面的需求摘要沒有少。</li><li>Test / 任務測試 裡有 Test Plan（X 40、Y 80）和 Task Cards，Test Plan 四列，Task Cards 八列。</li><li>八張卡上都沒有「點」「填」「按」「選」這種教人怎麼點的字。</li><li>主線裡沒有多出任何東西。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Layers 最上層多了 Test / 任務測試，W 1600、H 1000，在 IA / 工作室 右邊，沒有蓋到別的 Section；IA / 工作室 的 W 還是 1600，裡面的需求摘要沒有少；Test / 任務測試 裡有 Test Plan（X 40、Y 80）和 Task Cards，Test Plan 四列，Task Cards 八列……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b63 CH14-L1#b64 CH14-L1#b65 CH14-L1#b66">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+D（Windows 是 Ctrl+D）之後，畫布上找不到複本</td><td>複本會是選起的，Layers 裡反白的那一列就是它，它在 IA / 工作室 底下。照第 2 步把它拖到 Test / 任務測試 那一列上，再填 X 40、Y 80。</td></tr><tr><td>換完字，小標變成一般的字，或內文變粗</td><td>貼的時候沒有先整段選起，字接在舊的字後面，樣式也跟著變了。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，按住 Cmd（Windows 是 Ctrl）點字，按 Return（Windows 是 Enter）讓整段選起，再貼。</td></tr><tr><td>Flows 裡找不到某一個起點的名字</td><td>你的起點可能取了別的名字。卡上「起點：」後面照 Flows 裡的名字寫，不用改起點的名字。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+D（Windows 是 Ctrl+D）之後，畫布上找不到複本；換完字，小標變成一般的字，或內文變粗；Flows 裡找不到某一個起點的名字。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L1#b67 CH14-L1#b68 CH14-L1#b69">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>「點下方的＋，填標題，按建立」拿去測，為什麼測不出問題？</li><li>六條必做，為什麼寫成八張卡？多的兩張是怎麼來的？</li><li>卡 ⑤ 為什麼不從「完成任務」這個起點開始？</li><li>測試計畫為什麼要在測之前寫好？</li></ol><p class="next">卡和計畫寫好了，還不急著照卡走。第 2 節先拿一張走查清單，一張畫面一張畫面看，記下看到什麼、會怎樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四題自我檢查，請學員用自己的話回答。最後接到下一步：卡和計畫寫好了，還不急著照卡走。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：拿走查清單，一張畫面一張畫面看。</p>
+  </aside>
+</section>
+
+<!-- ===== CH14-L2 ===== -->
+<section class="slide dark hero divider" data-source="CH14-L2#b01 CH14-L2#b02 CH14-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十四章｜第 2 節</div>
+    <h1 class="h-hero">拿走查清單，一張畫面一張畫面看</h1>
+    <p class="lead">第 1 節寫好了任務卡和測試計畫。照卡走之前，先做一件比較快的事：拿一張固定的清單，把原型從起點播放一次，每到一張畫面，就對著清單看，按鈕也按按看。對不上的地方，分兩行記下來，一行寫看到什麼，一行寫成員會怎樣。這叫走查。走查完先不改畫面，隔一段時間，第 3 節再照卡走。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 1 節寫好了任務卡和測試計畫。照卡走之前，先做一件比較快的事：拿一張固定的清單，把原型從起點播放一次，每到一張畫面，就對著清單看，按鈕也按按看。對不上的地方，分兩行記下來，一行寫看到什麼，一行寫成員會怎樣。這叫走查。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 2 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b04">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">學完第 2 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>拿同一張清單看每一張畫面，不靠「感覺沒問題」</li><li>把一筆紀錄分成「看到」和「會怎樣」兩行寫</li><li>分得出哪些要記、哪些是原型本來就不做的、哪些先記下來第 4 節再判斷</li><li>說得出走查為什麼找不到全部，還要照任務卡測。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的四個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會。</p>
+    <p><b>接下一張</b>：帶著清單看，才不會只看自己記得的地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b05 CH14-L2#b06 CH14-L2#b07 CH14-L2#b08">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">帶著清單看，才不會只看自己記得的地方</h2>
+    <div class="body"><ul class="pts big"><li>去看要租的房子，很多人會帶一張清單：採光、浴室有沒有窗、水壓夠不夠、插座在哪。每一間都對著同一張清單看。</li><li>沒有清單的時候，眼睛會停在自己在意的地方。喜歡大窗戶的人，進門看到窗戶就覺得不錯，浴室看都沒看。有了清單，每一間都要問完同樣的問題，才不會漏掉。</li><li>你的原型也一樣。播放自己畫的畫面時，手會照著記得的路點，眼睛跟著手走。走查清單讓你到了每一張畫面，都停下來問同樣的十一件事。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：去看要租的房子，很多人會帶一張清單：採光、浴室有沒有窗、水壓夠不夠、插座在哪。沒有清單的時候，眼睛會停在自己在意的地方。你的原型也一樣。</p>
+    <p><b>對應講義</b>：帶著清單看，才不會只看自己記得的地方</p>
+    <p><b>接下一張</b>：走查清單：前面學過的規則，整理成十一條。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b09 CH14-L2#b10 CH14-L2#b11">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">走查清單：前面學過的規則，整理成十一條</h2>
+    <div class="body"><ul class="pts big"><li>這張清單沒有新東西。每一條都是前面某一章做畫面時的規則，括號裡寫的是在第幾章學過。</li><li>例如第 10 條「可以取消、可以回上一頁」，第八章做確認對話框的時候放了「取消」，第十章串原型的時候接了返回。走查就是回頭看，每一張畫面是不是都做到了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這張清單沒有新東西。例如第 10 條「可以取消、可以回上一頁」，第八章做確認對話框的時候放了「取消」，第十章串原型的時候接了返回。</p>
+    <p><b>對應講義</b>：走查清單：前面學過的規則，整理成十一條（1／3）</p>
+    <p><b>接下一張</b>：走查清單：前面學過的規則，整理成十一條。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b12">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">走查清單：前面學過的規則，整理成十一條</h2>
+    <div class="body"><table class="tb small"><tr><th>條</th><th>走查清單</th><th>對到十條原則的哪一條</th></tr><tr><td>1</td><td>看得出在哪一頁（第二、八章）</td><td>第 1 條</td></tr><tr><td>2</td><td>按鈕上的字說得出按了會怎樣（第八章）</td><td>十條沒有</td></tr><tr><td>3</td><td>一樣的東西長一樣（第四章）</td><td>第 4 條</td></tr><tr><td>4</td><td>字看得清楚，不只靠顏色分辨（第一、五章）</td><td>十條沒有</td></tr><tr><td>5</td><td>還不能做的先停用，後果嚴重的先確認（第五、六、八章）</td><td>第 5 條</td></tr><tr><td>6</td><td>要填什麼、正在填哪一格，看得到（第六章）</td><td>第 6 條</td></tr><tr><td>7</td><td>做完有提示，沒成功也要說（第八、十二章）</td><td>第 1 條</td></tr><tr><td>8</td><td>填錯時說哪裡錯、怎麼改（第六章）</td><td>第 9 條</td></tr><tr><td>9</td><td>空的時候說發生了什麼、下一步做什麼（第七章）</td><td>第 1 條</td></tr><tr><td>10</td><td>可以取消、可以回上一頁（第八、十章）</td><td>第 3 條</td></tr><tr><td>11</td><td>內容比畫面長就能捲，最後一張不被蓋住（第十三章）</td><td>十條沒有</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖。</p>
+    <p><b>對應講義</b>：走查清單：前面學過的規則，整理成十一條（2／3）</p>
+    <p><b>接下一張</b>：走查清單：前面學過的規則，整理成十一條。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b13 CH14-L2#b14">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">走查清單：前面學過的規則，整理成十一條</h2>
+    <div class="body"><ul class="pts big"><li>最右邊一欄，對的是第四、五章看過的「十條介面設計原則」。下面的框寫了十條裡用到的那幾條叫什麼。</li><li>第 2、4、11 條，在十條裡找不到直接對得上的。十條是大方向的原則，這三條是這門課在手機畫面上定的規則，比較細。對不上的就寫「十條沒有」，不用硬找一條配。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：最右邊一欄，對的是第四、五章看過的「十條介面設計原則」。第 2、4、11 條，在十條裡找不到直接對得上的。</p>
+    <p><b>對應講義</b>：走查清單：前面學過的規則，整理成十一條（3／3）</p>
+    <p><b>接下一張</b>：UX 常識：走查找得到沒做到的規則，取代不了讓人實際用。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L2#b15">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">UX 常識：走查找得到沒做到的規則，取代不了讓人實際用</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 有一篇文章，介紹怎麼做 heuristic evaluation，也就是這一章說的走查：拿一組原則，一條一條對著介面判斷，找出設計上的問題。</li><li>文章也說，這種檢查取代不了使用者研究，兩種方法是互相補的：「heuristic evaluations cannot replace user research.」</li></ul><p class="cap">出處：Kate Moran、Kelley Gordon，〈How to Conduct a Heuristic Evaluation〉，Nielsen Norman Group，2023，nngroup.com。</p><ul class="pts"><li>走查最常用的原則，就是 Jakob Nielsen 在 1994 年整理的十條。Nielsen Norman Group 說，這十條從 1994 年到現在沒有改過。上面的表用到其中六條：</li></ul><ul class="pts"><li>第 1 條：系統狀態要看得見（Visibility of System Status）</li><li>第 3 條：使用者能控制、能退出（User Control and Freedom）</li><li>第 4 條：一致性與標準（Consistency and Standards）</li><li>第 5 條：預防錯誤（Error Prevention）</li><li>第 6 條：認得出來，不用記（Recognition Rather than Recall）</li><li>第 9 條：幫人看懂錯誤、改回來（Help Users Recognize, Diagnose, and Recover from Errors）</li></ul><p class="cap">出處：Jakob Nielsen，〈10 Usability Heuristics for User Interface Design〉，Nielsen Norman Group，1994（2024 年複審），nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 有一篇文章，介紹怎麼做 heuristic evaluation，也就是這一章說的走查：拿一組原則，一條一條對著介面判斷，找出設計上的問題。</p>
+    <p><b>對應講義</b>：UX 常識：走查找得到沒做到的規則，取代不了讓人實際用（重點框）。</p>
+    <p><b>接下一張</b>：怎麼走：每到一張畫面，對清單，按按看。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b16 CH14-L2#b17 CH14-L2#b18 CH14-L2#b19">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">怎麼走：每到一張畫面，對清單，按按看</h2>
+    <div class="body"><ul class="pts big"><li>走查在 402 × 874 的畫面上做，這一節不改畫面的大小。</li><li>從 Flows 的起點播放，一個起點播完，再換下一個。每到一張新的畫面，先把十一條從頭對一次。</li><li>有幾條，光看畫面看不出來，要按了才知道。第 7 條要按下去，看做完有沒有提示；第 10 條要按取消、按返回，看回不回得去。所以畫面上能按的，都按一次。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：走查在 402 × 874 的畫面上做，這一節不改畫面的大小。從 Flows 的起點播放，一個起點播完，再換下一個。有幾條，光看畫面看不出來，要按了才知道。</p>
+    <p><b>對應講義</b>：怎麼走：每到一張畫面，對清單，按按看</p>
+    <p><b>接下一張</b>：示範：新增任務，按「建立任務」和按「取消」。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L2#b20 CH14-L2#b21 CH14-L2#b22 CH14-L2#b23 CH14-L2#b24 CH14-L2#b25 CH14-L2#b26 CH14-L2#b27">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">示範：新增任務，按「建立任務」和按「取消」</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>從「工作室任務 App」播放，登入以後到清單，按右下角的＋，進到新增任務。</li><li>先按「建立任務」，畫面提醒要先填標題。點標題，標題就填好了，再按一次「建立任務」。</li><li>畫面回到清單。清單和剛才一樣，上面還是 5 / 8 件已完成，待處理還是三件，等了幾秒，也沒有出現任何提示。</li><li>再走一次同一條路，這次到了填好的那一張，按「取消」。回到的清單，和按「建立任務」那次一模一樣。</li><li>對著清單看，第 7 條「做完有提示」對不上。新增任務做完了，畫面上什麼都沒說。按「建立任務」和按「取消」到的是同一張畫面，成員分不出自己剛才是加進去了，還是取消了。</li><li>第八章第 1 節做提示的時候說過，之後新增完任務，也會用同一種提示，只是字不一樣。原型裡，新增任務這裡還沒有接上它。</li></ul></div><figure class="shot"><img src="assets/ch14/L2-02-建立和取消到同一張.png" alt="左邊是新增任務畫面，標題、說明都填好了，下方「取消」和「建立任務」兩顆按鈕各框起來；兩條紅色箭頭，一條標「按「建立任務」」，一條標「按「取消」」，都指到右邊同一張清單畫面，上面寫 5 / 8 件已完成、待處理 3" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：從「工作室任務 App」播放，登入以後到清單，按右下角的＋，進到新增任務。先按「建立任務」，畫面提醒要先填標題。畫面回到清單。再走一次同一條路，這次到了填好的那一張，按「取消」。對著清單看，第 7 條「做完有提示」對不上。第八章第 1 節做提示的時候說過，之後新增完任務，也會用同一種提示，只是字不一樣。</p>
+    <p><b>對應講義</b>：示範：新增任務，按「建立任務」和按「取消」</p>
+    <p><b>接下一張</b>：同一步裡，清單沒有多一筆，這個不記。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b28 CH14-L2#b29 CH14-L2#b30 CH14-L2#b31 CH14-L2#b32 CH14-L2#b33">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">同一步裡，清單沒有多一筆，這個不記</h2>
+    <div class="body"><ul class="pts"><li>剛才按「建立任務」以後，待處理還是三件，新的那一件沒有出現。這一點不記。</li><li>第十章第 3 節說過，原型只示範「建立完回到清單」，多一筆的樣子不另外做。清單多一筆，是 App 真的做出來時會有的事。在原型裡沒有，是你當時決定做到這裡就好。</li><li>提示就不一樣。提示要畫在設計裡，畫面上沒有，交給工程師的設計裡也就沒有。</li><li>要不要記一筆，看它對不對得上清單的某一條。按了有反應、只是少做了一部分的，像清單沒有多一筆，是原型本來就不做的，走查不記。</li><li>按了完全沒有反應的按鈕不一樣。成員按了沒反應，可能以為壞了，可是清單上不一定找得到對得上的一條。這種先記一筆，小標寫「清單沒有」，要不要修，第 4 節再一起判斷。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：剛才按「建立任務」以後，待處理還是三件，新的那一件沒有出現。第十章第 3 節說過，原型只示範「建立完回到清單」，多一筆的樣子不另外做。提示就不一樣。要不要記一筆，看它對不對得上清單的某一條。按了完全沒有反應的按鈕不一樣。</p>
+    <p><b>對應講義</b>：同一步裡，清單沒有多一筆，這個不記</p>
+    <p><b>接下一張</b>：一筆紀錄怎麼寫：「看到」和「會怎樣」分開。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L2#b34 CH14-L2#b35 CH14-L2#b36 CH14-L2#b37 CH14-L2#b38 CH14-L2#b39 CH14-L2#b40 CH14-L2#b41">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">一筆紀錄怎麼寫：「看到」和「會怎樣」分開</h2>
+    <div class="body"><ul class="pts"><li>回到看房子。看到浴室沒有窗，記下來的可以有兩種。一種是「浴室沒有對外窗」，誰去看都看得到。另一種是「可能會潮濕」，這是你猜的，住進去才知道對不對。</li><li>點餐也一樣。菜單上沒寫哪道菜會辣，這是看到的；不吃辣的人點之前得先問店員，這是會怎樣。</li><li>走查的紀錄也這樣分兩行。下面拿示範那一筆，一片一片組。</li><li>先寫在哪裡、對到哪一條。剛才是在新增任務填好的那一張按的，畫面名字是 Screen / New Task，對到第 7 條。小標就寫「Screen / New Task｜第 7 條」。</li><li>再寫「看到」。只寫畫面上發生的事：按了什麼、到了哪一張、有沒有出現東西。</li></ul><div class="formula">看到：按「建立任務」和按「取消」，都回到同一張清單，畫面一模一樣，沒有任何提示</div><p class="body-zh">這一筆對不上第 7 條，原因是沒有提示。兩顆按鈕到同一張，是拿來說明「沒有提示」有多看不出來，不是另一個問題。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回到看房子。點餐也一樣。走查的紀錄也這樣分兩行。先寫在哪裡、對到哪一條。再寫「看到」。這一筆對不上第 7 條，原因是沒有提示。</p>
+    <p><b>對應講義</b>：一筆紀錄怎麼寫：「看到」和「會怎樣」分開（1／2）</p>
+    <p><b>接下一張</b>：一筆紀錄怎麼寫：「看到」和「會怎樣」分開。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b42 CH14-L2#b43 CH14-L2#b44 CH14-L2#b45">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">一筆紀錄怎麼寫：「看到」和「會怎樣」分開</h2>
+    <div class="body"><ul class="pts"><li>寫完換個角度檢查：換一個人照著播放，也會看到一模一樣的事，才放在這一行。</li><li>最後寫「會怎樣」。把看到的事，接到成員和他手上的任務。</li></ul><div class="formula">會怎樣：成員不知道任務有沒有加進去，可能再加一次，或回群組問人</div><p class="body-zh">主管說過，希望成員不用再回群組問。寫到「回群組問人」，就看得出這一筆為什麼要在意。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：寫完換個角度檢查：換一個人照著播放，也會看到一模一樣的事，才放在這一行。最後寫「會怎樣」。主管說過，希望成員不用再回群組問。</p>
+    <p><b>對應講義</b>：一筆紀錄怎麼寫：「看到」和「會怎樣」分開（2／2）</p>
+    <p><b>接下一張</b>：常見的組錯：把判斷或修法寫進「看到」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b46 CH14-L2#b47 CH14-L2#b48 CH14-L2#b49">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">常見的組錯：把判斷或修法寫進「看到」</h2>
+    <div class="body"><ul class="pts big"><li>第一種組錯，是把修法寫進去，例如「看到：建立任務以後要加一個『已新增』的提示」。走查的時候，還不知道這一筆要不要修、先修哪一筆，第 4 節排過才知道。修法先不寫。</li><li>第二種組錯，是把判斷寫進「看到」，例如「看到：新增任務很容易讓人搞混」。會不會搞混是你猜的，換一個人看，不一定這樣覺得。這句要拆開：搞混的原因，是兩顆按鈕到同一張、沒有提示，寫進「看到」；成員會怎麼做，寫進「會怎樣」。</li><li>分開寫，第 3 節照卡走、第 5 節修完再走的時候，才能拿「看到」那一行，回頭對同一個地方還是不是這樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第一種組錯，是把修法寫進去，例如「看到：建立任務以後要加一個『已新增』的提示」。第二種組錯，是把判斷寫進「看到」，例如「看到：新增任務很容易讓人搞混」。分開寫，第 3 節照卡走、第 5 節修完再走的時候，才能拿「看到」那一行，回頭對同一個地方還是不是這樣。</p>
+    <p><b>對應講義</b>：常見的組錯：把判斷或修法寫進「看到」</p>
+    <p><b>接下一張</b>：你的原型走到示範以外的，照記。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b50 CH14-L2#b51 CH14-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">你的原型走到示範以外的，照記</h2>
+    <div class="body"><ul class="pts big"><li>上面只示範一筆。你的原型做過自己的改動，可能有講義沒有的畫面、沒有的按鈕。走到哪裡對不上清單，照同樣的格式記一列，一個地方一列。</li><li>記下來就好，先不改。修是第 5 節的事。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：上面只示範一筆。記下來就好，先不改。</p>
+    <p><b>對應講義</b>：你的原型走到示範以外的，照記</p>
+    <p><b>接下一張</b>：走查找不到全部，所以還要照卡測。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b53 CH14-L2#b54 CH14-L2#b55">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">走查找不到全部，所以還要照卡測</h2>
+    <div class="body"><ul class="pts big"><li>清單能看的，是畫面有沒有做到這十一條。房子的清單上，水壓、採光都看得到，鄰居吵不吵，要住進去才知道。</li><li>成員找不找得到路，也要真的拿著一件要做的事去走，才看得出來。走查的時候，你是一張畫面一張畫面看，眼前就是那張畫面。照卡走的時候，你只知道要做成什麼，得自己從起點找到那張畫面。第 3 節做的就是這件事。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：清單能看的，是畫面有沒有做到這十一條。成員找不找得到路，也要真的拿著一件要做的事去走，才看得出來。</p>
+    <p><b>對應講義</b>：走查找不到全部，所以還要照卡測</p>
+    <p><b>接下一張</b>：走查完，先不改，隔一段時間。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b56 CH14-L2#b57 CH14-L2#b58">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">走查完，先不改，隔一段時間</h2>
+    <div class="body"><ul class="pts big"><li>走查完，先不要改畫面。現在改了，第 3 節測的就不是走查時那一份，也還不知道哪一筆最該先修，第 4 節排過才知道。</li><li>也先不要馬上照卡走。你剛看完每一張畫面，哪一顆按鈕在哪裡還記得很清楚，照卡走的時候手會自己點到。至少隔一小時，最好隔天，中間去做別的事，記憶淡一點再開始第 3 節。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：走查完，先不要改畫面。也先不要馬上照卡走。</p>
+    <p><b>對應講義</b>：走查完，先不改，隔一段時間</p>
+    <p><b>接下一張</b>：放在哪裡：Test / 任務測試 裡的第三個框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b59 CH14-L2#b60 CH14-L2#b61 CH14-L2#b62">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">放在哪裡：Test / 任務測試 裡的第三個框</h2>
+    <div class="body"><ul class="pts"><li>走查清單和紀錄，放在 Test / 任務測試 裡，Task Cards 的右邊，叫做 Walkthrough。Walkthrough 就是走查。</li><li>做法和第 1 節做 Test Plan 差不多：從 Test Plan 複製一份，刪掉多的三列，再換字。留下的第一列放走查清單，走查時找到的，再一列一列加在下面。</li><li>複製以後，Test / 任務測試 會自己變寬，這次不用改回。第 1 節要你把 IA / 工作室 改回原來的寬，是因為它變寬會蓋到右邊的 Test / 任務測試；Test / 任務測試 右邊沒有東西，變寬也不會蓋到別的。如果你在它右邊另外放了 Section，被蓋到了，就把那個 Section 往右移開。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：走查清單和紀錄，放在 Test / 任務測試 裡，Task Cards 的右邊，叫做 Walkthrough。做法和第 1 節做 Test Plan 差不多：從 Test Plan 複製一份，刪掉多的三列，再換字。複製以後，Test / 任務測試 會自己變寬，這次不用改回。</p>
+    <p><b>對應講義</b>：放在哪裡：Test / 任務測試 裡的第三個框</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b63 CH14-L2#b64 CH14-L2#b65 CH14-L2#b66">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts big"><li>走查時順手改了畫面：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，把看到的那件事記進 Walkthrough。</li><li>刪錯了列：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 重新選好再刪。</li><li>多加了一列用不到：在 Layers 點那個 Row，按 Delete（Windows 是 Delete 或 Backspace）。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：走查時順手改了畫面：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，把看到的那件事記進 Walkthrough。刪錯了列：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 重新選好再刪。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：把 Test Plan 複製一份，改名 Walkthrough。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b67 CH14-L2#b68">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>把 Test Plan 複製一份，改名 Walkthrough</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Test / 任務測試，點 Test Plan，按 Cmd+D（Windows 是 Ctrl+D）。複本會放在 Task Cards 的右邊，是選起的。</li><li>在 Layers 雙擊複本的名字，改成 Walkthrough，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Walkthrough</div><p class="see">做完會看到：Layers 裡 Test / 任務測試 底下有 Task Cards、Walkthrough、Test Plan 三個。Walkthrough 的 X 是 1320、Y 是 80。Test / 任務測試 變寬了，不用改回。</p></div><figure class="shot"><img src="assets/ch14/L2-01-複本在右邊Section變寬.png" alt="Layers 裡 Test / 任務測試 底下多了 Walkthrough，標 ①；右側 Position 的 X 1320、Y 80，標 ②；畫布上 Test / 任務測試 裡三個框排成一排，Section 跟著變寬，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 Test / 任務測試 底下有 Task Cards、Walkthrough、Test Plan 三個。Walkthrough 的 X 是 1320、Y 是 80。Test / 任務測試 變寬了，不用改回。</p>
+    <p><b>對應講義</b>：動手第 1 步：把 Test Plan 複製一份，改名 Walkthrough</p>
+    <p><b>接下一張</b>：第 2 步：刪掉第二、三、四列。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b69">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>刪掉第二、三、四列</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Walkthrough，點第二個 Row，按住 Shift 點第四個 Row。</li><li>按 Delete（Windows 是 Delete 或 Backspace）。</li></ul><p class="see">做完會看到：Walkthrough 剩標題和一列，還是測試計畫的字：測什麼。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Walkthrough 剩標題和一列，還是測試計畫的字：測什麼。</p>
+    <p><b>對應講義</b>：動手第 2 步：刪掉第二、三、四列</p>
+    <p><b>接下一張</b>：第 3 步：換成走查清單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b70">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>換成走查清單</h2>
+    <div class="body"><p class="body-zh">做法和第 1 節第 4 步一樣：按住 Cmd（Windows 是 Ctrl）點字，按 Return（Windows 是 Enter）讓整段選起，貼上，按兩次 Esc。</p><ul class="pts"><li>第一列的內文，換成走查清單的十一行。</li><li>第一列的小標，換成「走查清單」。</li><li>最後換標題。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做法和第 1 節第 4 步一樣：按住 Cmd（Windows 是 Ctrl）點字，按 Return（Windows 是 Enter）讓整段選起，貼上，按兩次 Esc。 做完會看到：Walkthrough 由上到下是標題「Walkthrough｜走查」、小標「走查清單」和十一條。小標還是粗的，內文還是一般的字。</p>
+    <p><b>對應講義</b>：動手第 3 步：換成走查清單（1／3）</p>
+    <p><b>接下一張</b>：第 3 步：換成走查清單（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b70">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>換成走查清單</h2>
+    <div class="body"><p class="body-zh">內文：</p><div class="copy">1. 看得出在哪一頁（第二、八章）
+2. 按鈕上的字說得出按了會怎樣（第八章）
+3. 一樣的東西長一樣（第四章）
+4. 字看得清楚，不只靠顏色分辨（第一、五章）
+5. 還不能做的先停用，後果嚴重的先確認（第五、六、八章）
+6. 要填什麼、正在填哪一格，看得到（第六章）
+7. 做完有提示，沒成功也要說（第八、十二章）
+8. 填錯時說哪裡錯、怎麼改（第六章）
+9. 空的時候說發生了什麼、下一步做什麼（第七章）
+10. 可以取消、可以回上一頁（第八、十章）
+11. 內容比畫面長就能捲，最後一張不被蓋住（第十三章）</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 3 步：換成走查清單（2／3）</p>
+    <p><b>接下一張</b>：第 3 步：換成走查清單（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b70">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>換成走查清單</h2>
+    <div class="body"><p class="body-zh">小標：</p><div class="copy">走查清單</div><p class="body-zh">標題：</p><div class="copy">Walkthrough｜走查</div><p class="see">做完會看到：Walkthrough 由上到下是標題「Walkthrough｜走查」、小標「走查清單」和十一條。小標還是粗的，內文還是一般的字。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：Walkthrough 由上到下是標題「Walkthrough｜走查」、小標「走查清單」和十一條。小標還是粗的，內文還是一般的字。</p>
+    <p><b>對應講義</b>：動手第 3 步：換成走查清單（3／3）</p>
+    <p><b>接下一張</b>：第 4 步：從一個起點播放，對著清單走查。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b71">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>從一個起點播放，對著清單走查</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>右側點 Prototype 分頁。在 Flows 把滑鼠移到「工作室任務 App」那一列，點最右邊的播放鈕。</li><li>每到一張新的畫面，對著第一列的十一條看一次。</li><li>點畫面上的一顆按鈕。換到別張，就在那張再對一次清單。</li><li>想回去按同一張上的別顆：點播放小視窗右上角的 ✕ 關掉，再從同一個起點播一次。</li><li>走到新增任務時，照上面的示範按「建立任務」；關掉再播一次，這次按「取消」。</li><li>遇到對不上清單的，記下是哪一張畫面、第幾條，寫在紙上也可以。</li><li>按了完全沒有反應的，也記下是哪一張畫面、哪一顆。</li><li>這個起點能按的都按過了，點 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：這個起點走得到的畫面都對過清單，能按的都按過。</p>
+    <p><b>對應講義</b>：動手第 4 步：從一個起點播放，對著清單走查</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L2#b71">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>從一個起點播放，對著清單走查</h2>
+    <div class="body"><p class="see">做完會看到：這個起點走得到的畫面都對過清單，能按的都按過。</p><p class="cap">這是第十章時的截圖，那時 Flows 只有兩列。你的 Flows 現在有六列，播放鈕一樣在每一列的最右邊，這一步要移到的是「工作室任務 App」那一列。</p><figure class="shot wide"><img src="assets/ch14/L2-04-Flows列的播放鈕.png" alt="第十章時的截圖，右側 Prototype 分頁的 Flows：滑鼠停在其中一列，標 ①；那一列最右邊方框裡有 ▷ 的播放鈕，標 ②。你的 Flows 現在有六列，播放鈕的位置一樣" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：從一個起點播放，對著清單走查的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 5 步：把對不上的記進 Walkthrough，再播下一個起點。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b72">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>把對不上的記進 Walkthrough，再播下一個起點</h2>
+    <div class="body"><p class="body-zh">一個起點記到好幾處，每一處都照下面前四項做一次，一處一列。</p><ul class="pts"><li>在畫布的主線，找到剛才那張畫面。畫面左上方的灰色小字就是它的名字。</li><li>在 Layers 展開 Walkthrough，點最後一個 Row，按 Cmd+D（Windows 是 Ctrl+D）。最後面多出一列，字和上一列一樣。</li><li>照第 3 步的做法，把新的那一列的小標換成「畫面名字｜第幾條」。按了沒反應、清單上沒有對得上的，寫「畫面名字｜清單沒有」。</li><li>照第 3 步的做法，按住 Cmd（Windows 是 Ctrl）點新那一列的內文，按 Return（Windows 是 Enter）讓整段選起。直接打「看到：」那一行，按 Return（Windows 是 Enter）換行，再打「會怎樣：」那一行，按兩次 Esc。</li><li>走到新增任務那一處：如果你按「建立任務」以後有出現提示，第 7 條就對得上，不用記。沒有提示，照上面「一筆紀錄怎麼寫」那一段自己組，寫完和下圖對一次。</li><li>回到第 4 步，換 Flows 裡的下一個起點，直到每一個起點都播過。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：一個起點記到好幾處，每一處都照下面前四項做一次，一處一列。 做完會看到：Flows 裡的起點都播過一次。Walkthrough 第一列是走查清單，下面每一筆都是一個小標加「看到」「會怎樣」兩行。主線的畫面沒有改。</p>
+    <p><b>對應講義</b>：動手第 5 步：把對不上的記進 Walkthrough，再播下一個起點</p>
+    <p><b>接下一張</b>：第 5 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L2#b72">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>把對不上的記進 Walkthrough，再播下一個起點</h2>
+    <div class="body"><p class="see">做完會看到：Flows 裡的起點都播過一次。Walkthrough 第一列是走查清單，下面每一筆都是一個小標加「看到」「會怎樣」兩行。主線的畫面沒有改。</p><p class="cap">圖裡只有示範那一筆。你走到的畫面、按到沒反應的按鈕，會在下面多記幾列。</p><figure class="shot wide"><img src="assets/ch14/L2-03-走查完成.png" alt="做好的 Walkthrough，白底的框，最上面是「Walkthrough｜走查」；第一列小標「走查清單」，下面十一條，每條後面括號寫第幾章；第二列小標「Screen / New Task｜第 7 條」，下面兩行，「看到：」和「會怎樣：」" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 5 步：把對不上的記進 Walkthrough，再播下一個起點的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b73 CH14-L2#b74">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough 三個框，排成一排。</li><li>Walkthrough 第一列是十一條走查清單，後面每一列是一筆紀錄。</li><li>每一筆的「看到」，只有畫面上發生的事，沒有修法，也沒有「容易搞混」這種判斷。</li><li>主線的畫面都沒有改。</li><li>關掉檔案，去做別的事，至少隔一小時再開始第 3 節。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough 三個框，排成一排；Walkthrough 第一列是十一條走查清單，後面每一列是一筆紀錄；每一筆的「看到」，只有畫面上發生的事，沒有修法，也沒有「容易搞混」這種判斷……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b75 CH14-L2#b76">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>主線裡有幾張畫面，從哪個起點播都走不到</td><td>沒有接任何連線的畫面，播放時到不了，成員用的時候也看不到。走查只看播放走得到的畫面。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：主線裡有幾張畫面，從哪個起點播都走不到。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L2#b77 CH14-L2#b78 CH14-L2#b79">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>拿走查清單看，和自己把原型點一遍，差在哪裡？</li><li>示範那一筆，「看到」和「會怎樣」各寫了什麼？為什麼要分兩行？</li><li>按「建立任務」以後清單沒有多一筆，為什麼不記？沒有提示，為什麼要記？</li><li>走查完，為什麼先不改畫面，還要隔一段時間？</li><li>走查做完了，為什麼還要照任務卡測？</li></ol><p class="next">隔一段時間以後，第 3 節先存一個版本，把畫面改成 360 × 800，只看任務卡，從起點照著走，記下停在哪、第一次點錯哪裡。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：隔一段時間以後，第 3 節先存一個版本，把畫面改成 360 × 800，只看任務卡，從起點照著走，記下停在哪、第一次點錯哪裡。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：換成 360 × 800，只看任務卡照著走。</p>
+  </aside>
+</section>
+
+<!-- ===== CH14-L3 ===== -->
+<section class="slide dark hero divider" data-source="CH14-L3#b01 CH14-L3#b02 CH14-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十四章｜第 3 節</div>
+    <h1 class="h-hero">換成 360 × 800，只看任務卡照著走</h1>
+    <p class="lead">第 2 節走查完，已經隔了一段時間。這一節照第 1 節寫的任務卡，一張一張走。走之前先存一個版本，再把主線的手機畫面一起改成 360 × 800。走的時候只看卡上要完成的事，從起點自己找路，把有沒有走完、停在哪、點錯哪裡、看不懂哪些字，記進一個新的框 Test Log（測試紀錄）。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節走查完，已經隔了一段時間。這一節照第 1 節寫的任務卡，一張一張走。走之前先存一個版本，再把主線的手機畫面一起改成 360 × 800。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 3 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b04">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">學完第 3 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>在改一大片畫面之前先存版本，也知道怎麼回到那個版本</li><li>一次把主線的手機畫面改成另一個尺寸</li><li>只看任務卡從起點找路，把發生的事照測試計畫的四樣記下來</li><li>走不完的卡，記下停在哪，再繞過去把後面的路走完</li><li>找得到人的時候，請他照卡走，你只看不說話。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的五個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會。</p>
+    <p><b>接下一張</b>：照卡走，和走查差在哪。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b05 CH14-L3#b06 CH14-L3#b07 CH14-L3#b08">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">照卡走，和走查差在哪</h2>
+    <div class="body"><ul class="pts big"><li>第 2 節走查的時候，你是一張畫面一張畫面看，眼前就是那張畫面。這一節反過來，你手上只有一件要做的事，得自己從起點找到那張畫面。</li><li>速食店的自助點餐機就是這樣。你站到機器前面，心裡只想著「一份套餐，飲料去冰」，沒有人告訴你先按哪裡。你會看著螢幕找：套餐在哪一區、飲料在哪裡換、去冰藏在哪一層。</li><li>找得順的時候，你不會記得自己按了什麼。找不到的時候，你會停下來，或先按錯一顆再退回來。照卡走要記的，是後面這種時候停在哪、按錯了哪一顆。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2 節走查的時候，你是一張畫面一張畫面看，眼前就是那張畫面。速食店的自助點餐機就是這樣。找得順的時候，你不會記得自己按了什麼。</p>
+    <p><b>對應講義</b>：照卡走，和走查差在哪</p>
+    <p><b>接下一張</b>：為什麼一次改 21 張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b09 CH14-L3#b10 CH14-L3#b11 CH14-L3#b12 CH14-L3#b13 CH14-L3#b14">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">為什麼一次改 21 張</h2>
+    <div class="body"><ul class="pts"><li>開場說過，成員的手機不一定和你的一樣大。360 × 800 比 402 × 874 窄一點、矮一點，原本放得下的東西，不一定還放得下。</li><li>播放原型的時候，每一張畫面都是照它自己的大小播的。所以主線裡的手機畫面要一起改，一張漏改，播到那一張，大小就和別張不一樣。</li><li>講義的主線裡，402 × 874 的畫面有 21 張，對話框和 Toast 那幾張也算在裡面。</li><li>主線裡還有三樣不是手機畫面：規則表 Rules、桌面畫面 Screen / Desktop、元件區 Components。這三樣不改。</li><li>測完先不改回來。第 5 節修完，才改回 402 × 874 再走一次。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，成員的手機不一定和你的一樣大。播放原型的時候，每一張畫面都是照它自己的大小播的。講義的主線裡，402 × 874 的畫面有 21 張，對話框和 Toast 那幾張也算在裡面。主線裡還有三樣不是手機畫面：規則表 Rules、桌面畫面 Screen / Desktop、元件區 Components。測完先不改回來。</p>
+    <p><b>對應講義</b>：為什麼一次改 21 張</p>
+    <p><b>接下一張</b>：先存一個版本。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b15 CH14-L3#b16 CH14-L3#b17 CH14-L3#b18">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">先存一個版本</h2>
+    <div class="body"><ul class="pts big"><li>一次改 21 張，第 5 節還要修畫面。動手之前，先替整個檔案存一個版本，像玩遊戲的時候先存檔。之後改亂了，怎麼退都退不回來，還能回到存檔的那一刻。</li><li>Figma 本來就會自動存，可是自動存的只寫時間，事後很難找出是哪一筆。自己存的可以取名字，這次取「測試前（402 × 874）」，一看就知道是改尺寸之前。</li><li>免費方案的版本紀錄只留 30 天。這個版本是這一章用的，不要當成永久的備份。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：一次改 21 張，第 5 節還要修畫面。Figma 本來就會自動存，可是自動存的只寫時間，事後很難找出是哪一筆。免費方案的版本紀錄只留 30 天。</p>
+    <p><b>對應講義</b>：先存一個版本</p>
+    <p><b>接下一張</b>：一次選起 21 張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b19 CH14-L3#b20 CH14-L3#b21 CH14-L3#b22 CH14-L3#b23">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">一次選起 21 張</h2>
+    <div class="body"><ul class="pts"><li>下面動手的第 2 步，會先把主線裡面的東西全部選起，再把上面那三樣取消，剩下的就是 21 張手機畫面。</li><li>取消要在 Layers 裡點。在畫布上點，畫布縮得很小，點到的常常是規則表裡的一行字，或桌面畫面裡的一塊，反而多選了東西。</li><li>選對了，右側 W 是 402、H 是 874。只看 W、H 這兩格：X、Y 本來就會顯示 Mixed，因為每張畫面的位置不一樣。W 或 H 顯示 Mixed，才表示還選著不一樣大的東西。</li><li>你自己多畫過的畫面，也用這個方法判斷：W、H 是 402、874 的就是手機畫面，留著一起改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：下面動手的第 2 步，會先把主線裡面的東西全部選起，再把上面那三樣取消，剩下的就是 21 張手機畫面。取消要在 Layers 裡點。選對了，右側 W 是 402、H 是 874。你自己多畫過的畫面，也用這個方法判斷：W、H 是 402、874 的就是手機畫面，留著一起改。</p>
+    <p><b>對應講義</b>：一次選起 21 張</p>
+    <p><b>接下一張</b>：只看卡，怎麼走。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b24 CH14-L3#b25 CH14-L3#b26">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">只看卡，怎麼走</h2>
+    <div class="body"><ul class="pts big"><li>走之前，先讀一次卡上的那一行。走的時候不看主線、不看 Layers，只看播放出來的畫面。你知道答案，眼睛一飄到主線，就會直接找到那張畫面，這張卡就白走了。</li><li>做成了卡上那件事，這張卡就算走完。找不到路、按了沒反應、怎麼試都到不了，就是沒走完。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：走之前，先讀一次卡上的那一行。做成了卡上那件事，這張卡就算走完。</p>
+    <p><b>對應講義</b>：只看卡，怎麼走</p>
+    <p><b>接下一張</b>：一列紀錄怎麼寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b27 CH14-L3#b28 CH14-L3#b29 CH14-L3#b30">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">一列紀錄怎麼寫</h2>
+    <div class="body"><ul class="pts big"><li>紀錄放在 Test Log，一張卡一列，小標還是「卡 ①」到「卡 ⑧」，內文換成這張卡走出來的結果。</li><li>第一行寫有沒有走完。走完了，就寫「走完」。沒走完，寫「沒走完：停在哪一張，為什麼走不下去」。</li><li>下面只記真的發生了的事，一樣一行。測試計畫第四列的四樣，「有沒有走完」已經寫在第一行，另外三樣，加上第 2 節用過的「看到：」，照下面的開頭寫。沒發生的就不寫，不用寫「沒有點錯」。表裡的「例如」是假設的寫法，只讓你看格式，不是講義原型會出現的事。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：紀錄放在 Test Log，一張卡一列，小標還是「卡 ①」到「卡 ⑧」，內文換成這張卡走出來的結果。第一行寫有沒有走完。下面只記真的發生了的事，一樣一行。</p>
+    <p><b>對應講義</b>：一列紀錄怎麼寫（1／3）</p>
+    <p><b>接下一張</b>：一列紀錄怎麼寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b31 CH14-L3#b32 CH14-L3#b33">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">一列紀錄怎麼寫</h2>
+    <div class="body"><table class="tb small"><tr><th>發生了什麼</th><th>這一行怎麼開頭</th><th>例如</th></tr><tr><td>停下來找了一陣子</td><td>停在：</td><td>停在：清單，找不到截止時間寫在哪</td></tr><tr><td>第一次點的不是對的那一顆</td><td>點錯：</td><td>點錯：想看截止時間，先點了卡片上的頭像</td></tr><tr><td>有字看不懂，或看了不確定意思</td><td>看不懂：</td><td>看不懂：「進行中」和「待處理」差在哪</td></tr><tr><td>畫面上有地方不對，可是沒擋住你</td><td>看到：</td><td>看到：一顆按鈕的字擠成兩行，還是按得到</td></tr></table><ul class="pts"><li>「看到：」是第 2 節走查用過的那一行，只寫畫面上發生的事。測試計畫的四樣，記的是你在哪裡卡住；有些地方不對，卻沒擋住你，卡照樣走完了，四樣裝不下，就用「看到：」記。測試計畫不用改。</li><li>第 2 節的紀錄還有一行「會怎樣」，這一節不寫。那時候是你猜成員會怎樣；這一節你真的拿著任務走了，走完或沒走完，已經說出會怎樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「看到：」是第 2 節走查用過的那一行，只寫畫面上發生的事。第 2 節的紀錄還有一行「會怎樣」，這一節不寫。</p>
+    <p><b>對應講義</b>：一列紀錄怎麼寫（2／3）</p>
+    <p><b>接下一張</b>：一列紀錄怎麼寫。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b34 CH14-L3#b35 CH14-L3#b36">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">一列紀錄怎麼寫</h2>
+    <div class="body"><ul class="pts big"><li>也先不寫要怎麼修、嚴不嚴重。這些第 4 節把所有紀錄放在一起，再一起判斷。</li><li>有些看到的事不用記。一種是原本就設計成這樣的，例如第十三章做好、捲到頂端會停住的標題。一種是規則表已經寫了怎麼處理的。還有一種，是第 2 節走查的時候 Walkthrough 已經記過一模一樣的那一筆。</li><li>拿不準要不要記，就記。第 4 節會把所有紀錄放在一起再篩一次，多記的會被篩掉，漏記的就找不回來了。同一個地方在兩張卡都看到，兩張卡都記，各記各看到的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：也先不寫要怎麼修、嚴不嚴重。有些看到的事不用記。拿不準要不要記，就記。</p>
+    <p><b>對應講義</b>：一列紀錄怎麼寫（3／3）</p>
+    <p><b>接下一張</b>：卡住了，記下來，再繞過去。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b37 CH14-L3#b38 CH14-L3#b39 CH14-L3#b40 CH14-L3#b41">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">卡住了，記下來，再繞過去</h2>
+    <div class="body"><ul class="pts"><li>有一張卡走不下去的時候，先照上面的寫法記「沒走完」，寫下停在哪一張。記完先別換下一張卡：卡住的地方後面，還有幾張畫面沒走到。如果就這樣跳過，那幾張畫面這一輪就沒人測過，有問題也看不到。</li><li>所以想一想，從別的起點能不能到卡住之後的那一張。你是做的人，知道別的路。能到，就從那個起點播，繞到那一張，再照卡上的事把後面走完。</li><li>繞過去的這一段，是你憑記得的路走的，不算照卡走。到了那一張以後，才回到只看卡。紀錄寫在同一張卡的那一列，第二行寫「從哪裡繞過去，後面的路走完」，後面看到的事照樣一行一行記。</li><li>繞過去是為了把後面測完，卡住的那一處還在，第 4、5 節再處理。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：有一張卡走不下去的時候，先照上面的寫法記「沒走完」，寫下停在哪一張。所以想一想，從別的起點能不能到卡住之後的那一張。繞過去的這一段，是你憑記得的路走的，不算照卡走。繞過去是為了把後面測完，卡住的那一處還在，第 4、5 節再處理。</p>
+    <p><b>對應講義</b>：卡住了，記下來，再繞過去</p>
+    <p><b>接下一張</b>：放在哪裡：Test / 任務測試 裡的第四個框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b42 CH14-L3#b43 CH14-L3#b44 CH14-L3#b45">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">放在哪裡：Test / 任務測試 裡的第四個框</h2>
+    <div class="body"><ul class="pts"><li>Test Log 是測試紀錄的意思，放在 Walkthrough 的右邊。做法和第 2 節做 Walkthrough 一樣，這次從 Task Cards 複製，因為 Task Cards 剛好是八列，小標也已經是「卡 ①」到「卡 ⑧」。</li><li>複製之前，要先按 Shift+2（Windows 一樣是 Shift+2），讓 Test / 任務測試 出現在畫面上。剛改完尺寸，畫面還停在主線，這時候直接複製，複本會落在主線附近，Test / 任務測試 會被撐得很大。</li><li>複製出來的八列，內文還是任務卡的字。走每一張卡之前，先讀那一列的卡，走完再把那一列換成紀錄。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Test Log 是測試紀錄的意思，放在 Walkthrough 的右邊。複製之前，要先按 Shift+2（Windows 一樣是 Shift+2），讓 Test / 任務測試 出現在畫面上。複製出來的八列，內文還是任務卡的字。</p>
+    <p><b>對應講義</b>：放在哪裡：Test / 任務測試 裡的第四個框</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b46 CH14-L3#b47 CH14-L3#b48 CH14-L3#b49 CH14-L3#b50">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>改尺寸改錯了：按 Cmd+Z（Windows 是 Ctrl+Z）兩次。第一次退回高度，第二次退回寬度，21 張回到 402 × 874，而且還是選起的，可以直接重改。</li><li>W、H 顯示 Mixed：按 Esc 取消選取，從 Layers 點主線重新選一次。</li><li>Test Log 落在主線附近，Test / 任務測試 變得很大：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，照上面先按 Shift+2（Windows 一樣是 Shift+2），再複製一次。</li><li>改亂了、怎麼退都退不回來：回到存的版本。左上角 Figma 的選單 → File → Show version history，右側會列出存過的版本。在「測試前（402 × 874）」上按右鍵，選 Restore this version。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改尺寸改錯了：按 Cmd+Z（Windows 是 Ctrl+Z）兩次。W、H 顯示 Mixed：按 Esc 取消選取，從 Layers 點主線重新選一次。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（1／2）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b51 CH14-L3#b52">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts big"><li>按下去不會再問一次，整個檔案會重新載入，回到存版本的那一刻。之後做的事也一起退掉，包括 Test Log 裡已經寫好的紀錄。這是最後一招，Cmd+Z（Windows 是 Ctrl+Z）退得回來的，先用 Cmd+Z（Windows 是 Ctrl+Z）。</li><li>回去之前的樣子不會消失。版本紀錄最上面會多一筆「Restored version: 測試前（402 × 874）」，下面還有一筆只寫時間的，那就是按 Restore 前的檔案，要找回來的時候從那一筆回去。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按下去不會再問一次，整個檔案會重新載入，回到存版本的那一刻。回去之前的樣子不會消失。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（2／2）</p>
+    <p><b>接下一張</b>：第 1 步：存一個版本「測試前（402 × 874）」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b53 CH14-L3#b54">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>存一個版本「測試前（402 × 874）」</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>按 Cmd+Option+S（Windows 是 Ctrl+Alt+S），跳出 Add to version history 小視窗。也可以從左上角 Figma 的選單點 File → Save to version history。</li><li>在最上面那一格貼上版本名稱。</li><li>點右下角的 Save。</li></ul><div class="copy">測試前（402 × 874）</div><p class="see">做完會看到：小視窗關掉，畫面沒有變。</p></div><figure class="shot"><img src="assets/ch14/L3-01-存版本視窗.png" alt="Add to version history 小視窗：最上面一格填了「測試前（402 × 874）」，標 ①；下面一格是 Describe what changed，空著；右下角 Cancel、Save 兩顆，Save 標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：小視窗關掉，畫面沒有變。</p>
+    <p><b>對應講義</b>：動手第 1 步：存一個版本「測試前（402 × 874）」</p>
+    <p><b>接下一張</b>：第 2 步：選起主線裡的 21 張手機畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b55">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>選起主線裡的 21 張手機畫面</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 點主線，按 Return（Windows 是 Enter）。</li><li>在 Layers 往下捲，找到 Rules、Screen / Desktop、Components 三列。按住 Cmd（Windows 是 Ctrl），各點一下，取消選取。</li><li>看右側的 W、H。如果是 Mixed，找出還反藍、不是手機畫面的那一列，照上一項取消。</li></ul><p class="see">做完會看到：Layers 裡 Rules、Screen / Desktop、Components 三列沒有反藍，其他畫面都反藍。右側 W 是 402、H 是 874。</p></div><figure class="shot"><img src="assets/ch14/L3-02-選起21張.png" alt="Layers 裡主線底下的畫面大多反藍，Components 那一列沒有反藍，標 ①「沒有反藍」；右側 W 402、H 874，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 Rules、Screen / Desktop、Components 三列沒有反藍，其他畫面都反藍。右側 W 是 402、H 是 874。</p>
+    <p><b>對應講義</b>：動手第 2 步：選起主線裡的 21 張手機畫面</p>
+    <p><b>接下一張</b>：第 3 步：把 W 改成 360、H 改成 800。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b56">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>把 W 改成 360、H 改成 800</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在右側 W 那一格打 360，按 Tab。</li><li>在 H 那一格打 800，按 Tab。</li><li>按 Esc 取消選取。</li></ul><p class="see">做完會看到：主線裡的手機畫面都變小了，每張的位置沒動，彼此之間的空隙變大。點其中一張，右側是 W 360、H 800。Rules、Screen / Desktop、Components 沒有變。</p></div><figure class="shot"><img src="assets/ch14/L3-03-改成360x800.png" alt="右側 W 360、H 800，標 ①；畫布上主線裡的畫面都變小了，位置沒動，彼此之間的空隙變大，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：主線裡的手機畫面都變小了，每張的位置沒動，彼此之間的空隙變大。點其中一張，右側是 W 360、H 800。Rules、Screen / Desktop、Components 沒有變。</p>
+    <p><b>對應講義</b>：動手第 3 步：把 W 改成 360、H 改成 800</p>
+    <p><b>接下一張</b>：第 4 步：把 Task Cards 複製一份，改名 Test Log。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L3#b57">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>把 Task Cards 複製一份，改名 Test Log</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Test / 任務測試，按 Shift+2（Windows 一樣是 Shift+2）。</li><li>在 Layers 展開 Test / 任務測試，點 Task Cards，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>在 Layers 雙擊複本的名字，改成 Test Log，按 Return（Windows 是 Enter）。</li><li>照第 1 節第 4 步的做法，按住 Cmd（Windows 是 Ctrl）點標題，按 Return（Windows 是 Enter）讓整段選起，貼上新標題，按兩次 Esc。</li></ul><p class="body-zh">名字：</p><div class="copy">Test Log</div><p class="body-zh">標題：</p><div class="copy">Test Log｜測試紀錄</div><p class="see">做完會看到：Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log 四個框，Test Log 在 Walkthrough 的右邊，X 是 1960、Y 是 80。Test / 任務測試 變寬了，不用改回。Test Log 的八列還是任務卡的字。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log 四個框，Test Log 在 Walkthrough 的右邊，X 是 1960、Y 是 80。Test / 任務測試 變寬了，不用改回。Test Log 的八列還是任務卡的字。</p>
+    <p><b>對應講義</b>：動手第 4 步：把 Task Cards 複製一份，改名 Test Log</p>
+    <p><b>接下一張</b>：第 5 步：照卡 ① 到卡 ⑧ 一張一張走，每走完一張就記一列。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L3#b58">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>照卡 ① 到卡 ⑧ 一張一張走，每走完一張就記一列</h2>
+    <div class="body"><ul class="pts"><li>讀 Test Log 裡這一張卡的兩行：要完成的事，和起點。</li><li>點畫布的空白處。右側點 Prototype 分頁，在 Flows 把滑鼠移到這張卡的起點那一列，點最右邊的播放鈕（位置看第 2 節第 4 步的圖）。</li><li>只看播放出來的畫面，照卡上的事走。</li><li>做成了：點播放小視窗右上角的 ✕ 關掉。</li><li>怎麼試都走不下去：點 ✕ 關掉，先在這一列記「沒走完」和停在哪一張。</li><li>如果別的起點到得了卡住之後的那一張：從那個起點播，繞過去，照卡上的事把後面走完，點 ✕ 關掉。</li><li>照第 1 節第 4 步的做法，選起這一列的內文，照「一列紀錄怎麼寫」打字。一件事一行，按 Return（Windows 是 Enter）換行，打完按兩次 Esc。</li><li>換下一張卡，直到卡 ⑧ 也記好。</li></ul><p class="see">做完會看到：Test Log 八列的小標還是卡 ① 到卡 ⑧，內文第一行都是「走完」或「沒走完」，下面只有真的發生了的事。主線的畫面還是 360 × 800。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Test Log 八列的小標還是卡 ① 到卡 ⑧，內文第一行都是「走完」或「沒走完」，下面只有真的發生了的事。主線的畫面還是 360 × 800。</p>
+    <p><b>對應講義</b>：動手第 5 步：照卡 ① 到卡 ⑧ 一張一張走，每走完一張就記一列</p>
+    <p><b>接下一張</b>：走完了，對一次講義的檔案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b59 CH14-L3#b60">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">走完了，對一次講義的檔案</h2>
+    <div class="body"><ul class="pts big"><li>先把八張卡走完、記好，再點開下面的框。框裡是照講義做到第十三章的檔案，在 360 × 800 走出來的樣子。你的畫面改過自己的東西，結果可以不一樣，照你看到的記就好。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先把八張卡走完、記好，再點開下面的框。</p>
+    <p><b>對應講義</b>：走完了，對一次講義的檔案</p>
+    <p><b>接下一張</b>：八張卡都走完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">八張卡都走完了，點開對答案</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>卡 ① 登入以後到清單，走完。篩選標籤排成兩排，「已完成 5」換到第二排，第一張卡被往下推。</li><li>這是第七章第 3 節替篩選標籤開的換行，第十三章第 3 節比過：放不下就換到下一排，全部都看得到、按得到。原本就設計成這樣，不記。</li><li>卡 ③ 往下捲，第二張就是今天 17:00 截止的「確認首頁格線與跨欄」，走完。</li><li>卡 ⑦ 點第二排的「已完成 5」，第一張是昨天做完的「回覆客戶修改意見」，也走完。</li><li>卡 ④ 點第二件，到它的詳情。四項檢查都在「標記為完成」上面，不用捲。第十三章第 2 節說過，換成比較矮的手機時再回來看詳情，現在回來看，放得下。</li></ul></div><figure class="shot"><img src="assets/ch14/L3-04-卡1清單和卡4詳情.png" alt="兩張 360 × 800 的畫面並排。左邊卡 ① 的清單，篩選標籤排成兩排，第二排是「已完成 5」，標 ①。右邊卡 ④ 第二件的詳情，檢查清單四項都在下方「標記為完成」按鈕的上面，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡 ① 登入以後到清單，走完。這是第七章第 3 節替篩選標籤開的換行，第十三章第 3 節比過：放不下就換到下一排，全部都看得到、按得到。卡 ③ 往下捲，第二張就是今天 17:00 截止的「確認首頁格線與跨欄」，走完。卡 ⑦ 點第二排的「已完成 5」，第一張是昨天做完的「回覆客戶修改意見」，也走完。卡 ④ 點第二件，到它的詳情。</p>
+    <p><b>對應講義</b>：八張卡都走完了，點開對答案（折疊區塊）（1／6）。</p>
+    <p><b>接下一張</b>：八張卡都走完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">八張卡都走完了，點開對答案</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>卡 ② 從密碼打錯的那一張開始。先按登入，密碼那一格出現紅框，下面寫怎麼改。點密碼那一格，再按登入，就到了清單，走完。第 1 節說「改好那一步，原型裡也走得通」，就是這裡。</li><li>卡 ⑤ 點第一件，按「標記為完成」，跳出確認對話框，再按一次，回到清單，上面變成 6 / 8，下面出現「已標記為完成・已通知小安」，走完。</li><li>卡 ⑥ 從第二件的詳情開始，按「標記為完成」，在確認對話框再按一次，跳出「這件任務沒有標記成功」，看得出沒記上，也走完。</li><li>這兩張卡都走完了，可是對話框不對勁：左邊離螢幕邊緣還有一段空白，右邊貼到邊，還被切掉一截。卡 ⑤ 記一行「看到：確認對話框右邊被裁掉一截」；卡 ⑥ 確認和完成失敗兩個都這樣，記在同一行。</li></ul></div><figure class="shot"><img src="assets/ch14/L3-05-對話框右邊被裁.png" alt="兩張 360 × 800 的畫面並排，都是第二件的詳情上蓋著對話框。左邊是確認對話框「把這件任務標記為完成？」，右邊是完成失敗「這件任務沒有標記成功」。兩個對話框左邊都離螢幕邊緣有一段空白，右邊貼到螢幕邊、被切掉一截，右緣各用紅框框起來" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡 ② 從密碼打錯的那一張開始。卡 ⑤ 點第一件，按「標記為完成」，跳出確認對話框，再按一次，回到清單，上面變成 6 / 8，下面出現「已標記為完成・已通知小安」，走完。卡 ⑥ 從第二件的詳情開始，按「標記為完成」，在確認對話框再按一次，跳出「這件任務沒有標記成功」，看得出沒記上，也走完。</p>
+    <p><b>對應講義</b>：八張卡都走完了，點開對答案（折疊區塊）（2／6）。</p>
+    <p><b>接下一張</b>：八張卡都走完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">八張卡都走完了，點開對答案</h2>
+    <div class="body split img-r"><div><ul class="pts big"><li>卡 ⑧ 從「沒有任務」開始。畫面中間寫著「有新的事要做，按『新增任務』加一筆」，可是往下找，按鈕不在畫面上。它在底部導覽的後面，往下捲也捲不動。卡 ⑧ 沒走完。</li><li>卡 ⑧ 的後面還有新增任務那幾張沒走到。從「工作室任務 App」登入，按清單右下角的＋，就繞到了新增任務，再照卡把它加進去。</li><li>到了新增任務，最下面的「提醒時間」只看得到標籤，格子在「取消」「建立任務」那一列後面，一樣捲不動。往上看，「專案」那一格的右邊也被切掉一截。</li></ul></div><figure class="shot"><img src="assets/ch14/L3-06-卡8沒有任務和新增任務.png" alt="兩張 360 × 800 的畫面並排。左邊是沒有任務：說明字寫「有新的事要做，按『新增任務』加一筆」，標 ①；底部導覽那一帶，標 ②，畫面上看不到「新增任務」按鈕。右邊是從清單的＋繞到的新增任務：「專案」那一格右邊被切掉，標 ③；最下面「提醒時間」只看得到標籤，格子在取消、建立任務那一列後面，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：卡 ⑧ 從「沒有任務」開始。卡 ⑧ 的後面還有新增任務那幾張沒走到。到了新增任務，最下面的「提醒時間」只看得到標籤，格子在「取消」「建立任務」那一列後面，一樣捲不動。</p>
+    <p><b>對應講義</b>：八張卡都走完了，點開對答案（折疊區塊）（3／6）。</p>
+    <p><b>接下一張</b>：八張卡都走完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">八張卡都走完了，點開對答案</h2>
+    <div class="body"><ul class="pts big"><li>先按「建立任務」，畫面提醒要先填標題。點標題填好，再按一次「建立任務」，回到清單，沒有提示。這是第 2 節走查記過的那一筆，不用再記一次。</li><li>卡 ①②③④⑦ 都只有一行「走完」。卡 ⑤⑥⑧ 記完會像下面這樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先按「建立任務」，畫面提醒要先填標題。卡 ①②③④⑦ 都只有一行「走完」。</p>
+    <p><b>對應講義</b>：八張卡都走完了，點開對答案（折疊區塊）（4／6）。</p>
+    <p><b>接下一張</b>：八張卡都走完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">八張卡都走完了，點開對答案</h2>
+    <div class="body"><div class="formula">卡 ⑤<br>走完<br>看到：確認對話框右邊被裁掉一截<br><br>卡 ⑥<br>走完<br>看到：確認、完成失敗的對話框右邊被裁掉一截<br><br>卡 ⑧<br>沒走完：停在「沒有任務」，說明字要我按「新增任務」，按鈕在導覽後面，捲不動<br>從清單右下的＋繞過去，後面的路走完<br>看到：新增任務的「提醒時間」只看得到標籤<br>看到：「專案」那一格右邊被裁掉一截</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看範例。</p>
+    <p><b>對應講義</b>：八張卡都走完了，點開對答案（折疊區塊）（5／6）。</p>
+    <p><b>接下一張</b>：八張卡都走完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b61">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">八張卡都走完了，點開對答案</h2>
+    <div class="body"><ul class="pts"><li>開場說會找到三處問題，你可能數出四個地方。哪幾個是同一個問題、各算多嚴重，第 4 節再一起看，現在照看到的記就好。</li><li>卡 ⑧ 那張圖上，本週進度的長條超出了綠色的卡片。規則表已經寫了：長條的長度照完成的比例算，換寬度就要重算（第八章第 7 節）。設計檔每張畫面只畫一種寬，改回 402 × 874 就對了，不記。</li><li>前面記下來的那幾處，規則表都沒有寫怎麼處理。照現在的設計做出來，成員的手機上就會是這個樣子，要記。</li><li>講義的 Test Log 裡，「點錯」「看不懂」一行都沒有。這不代表畫面上沒有讓人點錯、看不懂的地方。</li><li>開場說過，做的人知道每一顆按鈕在哪裡、每個字是什麼意思。你自己走，最常找到的是放不下、被蓋住、被裁掉這類看得到的事。點錯和看不懂，要換成第一次看的人才容易出現。你的紀錄裡如果有點錯、看不懂，很好，照記。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說會找到三處問題，你可能數出四個地方。卡 ⑧ 那張圖上，本週進度的長條超出了綠色的卡片。前面記下來的那幾處，規則表都沒有寫怎麼處理。講義的 Test Log 裡，「點錯」「看不懂」一行都沒有。開場說過，做的人知道每一顆按鈕在哪裡、每個字是什麼意思。</p>
+    <p><b>對應講義</b>：八張卡都走完了，點開對答案（折疊區塊）（6／6）。</p>
+    <p><b>接下一張</b>：找得到人的時候。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b62 CH14-L3#b63 CH14-L3#b64 CH14-L3#b65 CH14-L3#b66">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">找得到人的時候</h2>
+    <div class="body"><ul class="pts"><li>開場說過，最好的做法是找一位沒看過這個原型的人來試。找得到的話，可以請他照同樣的卡走一次。</li><li>請他坐到你的電腦前，你從卡的起點播放，把卡上那一行唸給他聽，或給他看。請他一邊用，一邊把想的說出來，例如「我想找截止時間，應該在這裡吧」。</li><li>他找不到路的時候，你不要指，也不要說「在下面」。你一開口，他就照你說的走，卡住的地方就看不到了。等他走完，或自己說找不到，再問他剛才在想什麼。</li><li>紀錄照同樣的欄位記。把 Test Log 再複製一份，名字後面加上他的名字，和你自己走的分開放。他說的話，原樣寫進「看不懂：」「停在：」那一行。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，最好的做法是找一位沒看過這個原型的人來試。請他坐到你的電腦前，你從卡的起點播放，把卡上那一行唸給他聽，或給他看。他找不到路的時候，你不要指，也不要說「在下面」。紀錄照同樣的欄位記。</p>
+    <p><b>對應講義</b>：找得到人的時候</p>
+    <p><b>接下一張</b>：UX 常識：請人一邊用一邊說，你只看不說話。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b67">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">UX 常識：請人一邊用一邊說，你只看不說話</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 把這種做法叫 thinking aloud（放聲思考）：請測的人一邊用，一邊把想法說出來，你就聽得到他為什麼停下來、為什麼點那裡。</li><li>文章也提醒在旁邊看的人：「Shut up and let the users do the talking.」意思是閉上嘴，讓使用者說。沒練過的人一插話，很容易改變對方接下來的做法。</li></ul><p class="cap">出處：Jakob Nielsen，〈Thinking Aloud: The #1 Usability Tool〉，Nielsen Norman Group，2012，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 把這種做法叫 thinking aloud（放聲思考）：請測的人一邊用，一邊把想法說出來，你就聽得到他為什麼停下來、為什麼點那裡。文章也提醒在旁邊看的人：「Shut up and let the users do the talking.」意思是閉上嘴，讓使用者說。</p>
+    <p><b>對應講義</b>：UX 常識：請人一邊用一邊說，你只看不說話（重點框）。</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b68 CH14-L3#b69">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>改尺寸之前，存了「測試前（402 × 874）」這個版本。</li><li>主線的手機畫面都是 360 × 800；Rules、Screen / Desktop、Components 沒有變。</li><li>Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log 四個框。</li><li>Test Log 八列，每一列第一行都是「走完」或「沒走完」。</li><li>每一行只寫發生了的事，沒有修法，也沒有「很嚴重」這種判斷。</li><li>沒走完的卡，有寫停在哪；能繞過去的，後面的路也走完了。</li><li>主線的畫面先不改回 402 × 874，也還沒修。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：改尺寸之前，存了「測試前（402 × 874）」這個版本；主線的手機畫面都是 360 × 800；Rules、Screen / Desktop、Components 沒有變；Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log 四個框……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b70 CH14-L3#b71 CH14-L3#b72">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>播放時畫面還是比較大，好像沒改到</td><td>可能有一張漏選了。在主線點那一張，看右側 W、H 是不是 360、800。不是的話，選起它，照第 3 步改。</td></tr><tr><td>走的時候發現一個問題，可以順手改掉嗎</td><td>先不改，記進 Test Log。改了，後面幾張卡測的就不是同一份原型，也還不知道哪一筆最該先修。順手改了的話，按 Cmd+Z（Windows 是 Ctrl+Z）退回去。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：播放時畫面還是比較大，好像沒改到；走的時候發現一個問題，可以順手改掉嗎。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L3#b73 CH14-L3#b74 CH14-L3#b75">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>改尺寸之前，為什麼要先存一個版本？回到那個版本，會連什麼一起退掉？</li><li>照卡走的時候，為什麼不看主線和 Layers？</li><li>一列紀錄的第一行寫什麼？下面哪些情況要多寫一行？</li><li>一張卡走不下去，為什麼還要繞過去把後面走完？</li><li>你自己走，點錯和看不懂比較少出現，為什麼？找得到人的時候，你在旁邊要做什麼？</li></ol><p class="next">Walkthrough 和 Test Log 裡已經記了好幾筆。第 4 節把它們放在一起，分成三級，同一個原因只記一筆，排出先修哪一個。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：Walkthrough 和 Test Log 裡已經記了好幾筆。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：問題分三級，排出先修哪一個。</p>
+  </aside>
+</section>
+
+<!-- ===== CH14-L4 ===== -->
+<section class="slide dark hero divider" data-source="CH14-L4#b01 CH14-L4#b02 CH14-L4#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十四章｜第 4 節</div>
+    <h1 class="h-hero">問題分三級，排出先修哪一個</h1>
+    <p class="lead">Walkthrough 和 Test Log 裡已經記了好幾筆。它們不會一樣嚴重，有幾筆說的其實是同一件事，也有幾筆根本不用修。這一節照四個步驟整理：先篩掉不用修的，再把同一件事合成一筆，然後分成三級，最後排出先修哪一個。整理好的寫進一個新的框 Issues（問題清單）。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Walkthrough 和 Test Log 裡已經記了好幾筆。它們不會一樣嚴重，有幾筆說的其實是同一件事，也有幾筆根本不用修。這一節照四個步驟整理：先篩掉不用修的，再把同一件事合成一筆，然後分成三級，最後排出先修哪一個。</p>
+    <p><b>對應講義</b>：第 4 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 4 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b04">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">學完第 4 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>篩得出哪些紀錄不用進問題清單</li><li>看得出哪幾筆是同一件事，合成一筆</li><li>分得出一筆問題是做不下去、做得到但容易誤會，還是小問題</li><li>照級別、在幾個地方遇到、會不會一直遇到，排出先後</li><li>拿到別人照卡走的觀察紀錄，也能用同樣的判斷。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的五個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 4 節，你會。</p>
+    <p><b>接下一張</b>：為什麼要分級。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b05 CH14-L4#b06">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">為什麼要分級</h2>
+    <div class="body"><ul class="pts big"><li>第 2、3 節記下的每一筆，都是真的看到的事。可是有的讓成員根本做不成，有的只是看起來不整齊。第 5 節會先修一筆，要是照記下來的順序修，或先挑好改的修，很可能花了時間把小地方弄整齊，讓成員做不下去的那一筆卻還在。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 2、3 節記下的每一筆，都是真的看到的事。</p>
+    <p><b>對應講義</b>：為什麼要分級</p>
+    <p><b>接下一張</b>：第一步：篩掉不用修的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b07 CH14-L4#b08 CH14-L4#b09 CH14-L4#b10 CH14-L4#b11">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第一步：篩掉不用修的</h2>
+    <div class="body"><ul class="pts"><li>把 Walkthrough 和 Test Log 的每一行看一遍，挑出要進問題清單的。Test Log 每一列第一行的「走完」，和卡 ⑧ 第二行「從清單右下的＋繞過去」，記的是你怎麼走，不放進去。</li><li>第 3 節說過有三種不用記：原本就設計成這樣的、規則表已經寫了怎麼處理的、走查記過一模一樣那一筆的。當時拿不準就記，現在照這三種篩掉。</li></ul><div class="formula">篩選標籤排成兩排：第七章第 3 節開的換行，原本就這樣設計<br>本週進度的長條超出卡片：規則表寫了換寬度要重算（第八章第 7 節）<br>卡 ⑧ 按「建立任務」以後沒有提示：Walkthrough 已經有這一筆</div><p class="body-zh">還有第 2 節說的原型本來就不做的，例如清單沒有多一筆，也篩掉。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：把 Walkthrough 和 Test Log 的每一行看一遍，挑出要進問題清單的。第 3 節說過有三種不用記：原本就設計成這樣的、規則表已經寫了怎麼處理的、走查記過一模一樣那一筆的。還有第 2 節說的原型本來就不做的，例如清單沒有多一筆，也篩掉。</p>
+    <p><b>對應講義</b>：第一步：篩掉不用修的（1／3）</p>
+    <p><b>接下一張</b>：第一步：篩掉不用修的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b12 CH14-L4#b13">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第一步：篩掉不用修的</h2>
+    <div class="body"><ul class="pts big"><li>Walkthrough 裡小標寫「清單沒有」的，是按了完全沒反應的按鈕。這幾行打開 IA / 工作室 裡的 Screen List（畫面清單）對一下。第九章第 2 節把之後再做的入口、訪談沒提到的入口，寫在 Screen List 第二、三列，說過原型裡這些都不接，點了不會動。按了沒反應的，列在那兩列裡，就篩掉。</li><li>不在那兩列的，再看按下去該出現的那個樣子，設計裡有沒有畫。畫了、只是原型沒接，和清單沒有多一筆一樣，是原型本來就不做的，篩掉。設計裡根本沒有，成員要做的那件事就少了一塊，進問題清單。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Walkthrough 裡小標寫「清單沒有」的，是按了完全沒反應的按鈕。不在那兩列的，再看按下去該出現的那個樣子，設計裡有沒有畫。</p>
+    <p><b>對應講義</b>：第一步：篩掉不用修的（2／3）</p>
+    <p><b>接下一張</b>：第一步：篩掉不用修的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b14 CH14-L4#b15 CH14-L4#b16">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第一步：篩掉不用修的</h2>
+    <div class="body"><p class="body-zh">講義的紀錄篩完，剩下這六行：</p><div class="formula">Walkthrough：按「建立任務」和按「取消」，都回到同一張清單，沒有任何提示<br>卡 ⑤：確認對話框右邊被裁掉一截<br>卡 ⑥：確認、完成失敗的對話框右邊被裁掉一截<br>卡 ⑧：停在「沒有任務」，按鈕在導覽後面，捲不動<br>卡 ⑧：新增任務的「提醒時間」只看得到標籤<br>卡 ⑧：「專案」那一格右邊被裁掉一截</div><p class="body-zh">講義的範例 Walkthrough 只示範了一筆，沒有「清單沒有」那幾行。你自己記的那幾行，做完後面的練習再回來看。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義的範例 Walkthrough 只示範了一筆，沒有「清單沒有」那幾行。</p>
+    <p><b>對應講義</b>：第一步：篩掉不用修的（3／3）</p>
+    <p><b>接下一張</b>：第二步：看到的、原因、後果都一樣，合成一筆。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b17 CH14-L4#b18 CH14-L4#b19 CH14-L4#b20 CH14-L4#b21 CH14-L4#b22">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第二步：看到的、原因、後果都一樣，合成一筆</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>六行裡，有三行說的都是右邊被裁掉一截：卡 ⑤ 的確認對話框，卡 ⑥ 的確認和完成失敗對話框，還有卡 ⑧ 的「專案」。它們看起來一樣，都是左邊留著空白，右邊少一截。</li><li>原因也一樣。在主線找到蓋著確認對話框的那張畫面，畫布上點對話框，右側 W 是 354。再到新增任務，點「專案」那一格，再雙擊一次，選到裡面的框，W 也是 354。</li><li>402 × 874 的時候，354 剛好放得下。換成 360，畫面變窄了，這幾個東西的寬度還是 354，沒有跟著變窄，右邊就被切掉。</li><li>成員遇到時的後果也一樣：對話框的字都讀得到，兩顆按鈕也按得到；「專案」少了右邊框，選好的專案名字還看得到。三樣都一樣，所以合成一筆，修的時候也是一起看這幾個寬度固定的東西。</li></ul></div><figure class="shot"><img src="assets/ch14/L4-02-寬度都是354.png" alt="兩張截圖並排。左邊是確認對話框：畫布上選起的對話框，標 ①，右邊超出灰色的手機畫面；右側 Auto layout 的 W 354，標 ②。右邊是新增任務：「專案」那一格裡選起的框，標 ③，右緣超出白色的欄位；右側 W 354，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：六行裡，有三行說的都是右邊被裁掉一截：卡 ⑤ 的確認對話框，卡 ⑥ 的確認和完成失敗對話框，還有卡 ⑧ 的「專案」。原因也一樣。402 × 874 的時候，354 剛好放得下。成員遇到時的後果也一樣：對話框的字都讀得到，兩顆按鈕也按得到；「專案」少了右邊框，選好的專案名字還看得到。</p>
+    <p><b>對應講義</b>：第二步：看到的、原因、後果都一樣，合成一筆（1／2）</p>
+    <p><b>接下一張</b>：第二步：看到的、原因、後果都一樣，合成一筆。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b23 CH14-L4#b24 CH14-L4#b25">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第二步：看到的、原因、後果都一樣，合成一筆</h2>
+    <div class="body"><ul class="pts big"><li>合成一筆以後，「在哪」那一行把卡 ⑤、卡 ⑥、卡 ⑧ 都寫上。修完以後要回到這三張卡，一張一張確認，漏寫一張，那裡就沒人回頭看。</li><li>你自己的問題，原因不一定查得出來。看到的和後果都一樣，就先合成一筆；之後修這一筆的時候發現原因不同，再拆開，拆開的幾筆重新分級、排先後。</li><li>開場說的三個問題，就是換到 360 × 800 走出來的「沒有任務」的按鈕、提醒時間、右邊被裁。沒有提示是第 2 節在 402 × 874 走查的時候就看到的，另外算。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：合成一筆以後，「在哪」那一行把卡 ⑤、卡 ⑥、卡 ⑧ 都寫上。你自己的問題，原因不一定查得出來。開場說的三個問題，就是換到 360 × 800 走出來的「沒有任務」的按鈕、提醒時間、右邊被裁。</p>
+    <p><b>對應講義</b>：第二步：看到的、原因、後果都一樣，合成一筆（2／2）</p>
+    <p><b>接下一張</b>：常見的合錯。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b26 CH14-L4#b27 CH14-L4#b28 CH14-L4#b29 CH14-L4#b30">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">常見的合錯</h2>
+    <div class="body"><ul class="pts"><li>最常見的合錯，是照畫面合。提醒時間和「專案」都在新增任務，很容易寫成一筆「新增任務有問題」。可是成員遇到提醒時間，可能就這樣建立了、沒設提醒；遇到「專案」，只是看到它被切掉一截。後果不一樣，要分開。</li><li>另一種是照字面合。「沒有任務」的按鈕和提醒時間，看起來很像，都躲在畫面最下面那一列後面，第 3 節走的時候也都捲不動。原因有一半一樣，兩張畫面都沒有設捲動；另一半不一樣，「沒有任務」是底部導覽蓋住按鈕，新增任務是裝表單的那一塊跟著畫面變矮，最後一格又被按鈕列擋住。</li><li>真正分開它們的是後果。按鈕躲起來，清單空的成員加不了任務，就停在這一張；提醒時間躲起來，「建立任務」照樣按得到，任務建得成，只是少設了提醒。後果不一樣，分成兩筆。</li><li>也有反過來的，該合的沒合。右邊被裁寫成三筆，看起來像有三件事要修，其實改一個寬度的做法就一起修好了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：最常見的合錯，是照畫面合。另一種是照字面合。真正分開它們的是後果。也有反過來的，該合的沒合。</p>
+    <p><b>對應講義</b>：常見的合錯（1／2）</p>
+    <p><b>接下一張</b>：常見的合錯。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b31">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">常見的合錯</h2>
+    <div class="body"><ul class="pts big"><li>篩完、合完，講義的紀錄剩下四筆：沒有任務的按鈕、沒有提示、提醒時間、右邊被裁。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：篩完、合完，講義的紀錄剩下四筆：沒有任務的按鈕、沒有提示、提醒時間、右邊被裁。</p>
+    <p><b>對應講義</b>：常見的合錯（2／2）</p>
+    <p><b>接下一張</b>：第三步：分成三級。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L4#b32 CH14-L4#b33 CH14-L4#b34 CH14-L4#b35 CH14-L4#b36 CH14-L4#b37">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第三步：分成三級</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>想一下在網路上訂電影票。選好場次和座位，到了付款那一步，跳出一個廣告視窗，剛好蓋住「付款」，找不到關掉的地方。票訂不成，只好換一個網站。這是做不下去。</li><li>換一個網站。付完款，畫面直接跳回首頁，什麼都沒說。你不確定剛才訂到了沒有，可能再訂一次，或打電話去問。票其實訂到了，可是你差一點做錯事。這是做得到但容易誤會。</li><li>再換一個。座位圖最右邊被切掉一點，座位都看得到、點得到。你訂完就關掉了，不太會記得它。這是小問題。</li><li>分級就照這個順序問兩個問題。先問這一筆會不會讓卡走不完，會的話就是做不下去。不會讓卡走不完的，再問它會不會讓人以為自己做錯了、沒做成、按了沒作用、壞了，或漏掉要做的事；會就是做得到但容易誤會，不會就是小問題。</li></ul></div><figure class="shot"><img src="assets/ch14/L4-01-三級怎麼分.png" alt="一張判斷圖。左上「問題一：這一筆會讓卡走不完嗎？」，會的箭頭指到紅框「做不下去」，裡面是：「沒有任務」的「新增任務」在導覽後面，捲不動（卡 ⑧）。不會的箭頭往下到「問題二：會不會讓人以為做錯、沒做成、按了沒作用、壞了，或漏掉要做的事？」，會的箭頭指到黃框「做得到但容易誤會」，裡面是：按「建立任務」和按「取消」到同一張，沒有提示（走查），和「提醒時間」只看得到標籤（卡 ⑧）。不會的箭頭指到灰框「小問題」，裡面是：確認、完成失敗的對話框和「專案」，右邊被裁掉一截（卡 ⑤⑥⑧）" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：想一下在網路上訂電影票。換一個網站。再換一個。分級就照這個順序問兩個問題。</p>
+    <p><b>對應講義</b>：第三步：分成三級（1／2）</p>
+    <p><b>接下一張</b>：第三步：分成三級。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b38 CH14-L4#b39 CH14-L4#b40 CH14-L4#b41">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第三步：分成三級</h2>
+    <div class="body"><ul class="pts"><li>「沒有任務」的按鈕，卡 ⑧ 在這裡停住了。清單空了、要加一件新工作的成員，在這一張就做不下去。</li><li>沒有提示不會讓卡走不完，任務照樣加進去了。可是按完以後，畫面和按「取消」一模一樣，成員不知道加進去沒有，可能再加一次。這是以為沒做成。</li><li>提醒時間也不會讓卡走不完，「建立任務」按得到。可是成員看到「提醒時間」幾個字，找不到要填的格子，可能以為這件不能設提醒，就這樣建立了。這是漏掉要做的事。</li><li>右邊被裁，後果只是看起來沒做好，問題二的幾種都沒有，是小問題。它一眼就看得到，很容易被分得比較重，這是分級時最常見的錯：照「看起來多糟」來分。分級看的是成員做事會不會受影響。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「沒有任務」的按鈕，卡 ⑧ 在這裡停住了。沒有提示不會讓卡走不完，任務照樣加進去了。提醒時間也不會讓卡走不完，「建立任務」按得到。右邊被裁，後果只是看起來沒做好，問題二的幾種都沒有，是小問題。</p>
+    <p><b>對應講義</b>：第三步：分成三級（2／2）</p>
+    <p><b>接下一張</b>：第四步：排出先修哪一個。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b42 CH14-L4#b43 CH14-L4#b44 CH14-L4#b45 CH14-L4#b46 CH14-L4#b47 CH14-L4#b48">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第四步：排出先修哪一個</h2>
+    <div class="body"><ul class="pts"><li>做不下去的排最前面，接著是做得到但容易誤會，最後是小問題。</li><li>同一級有兩筆以上，先看在幾個地方遇到，越多的排越前面。幾個地方，就是「在哪」寫了幾張卡、走查的幾張畫面。</li><li>走查看過的畫面，照卡走的時候又遇到，算同一處；同一張清單換了樣子（像待處理和已完成，第十章第 5 節說過在 App 裡是同一頁），也算同一處。</li><li>一樣多，再看會不會一直遇到。每次用都會遇到的，排在知道一次就不會再上當的前面。還是一樣，先記到的排前面。</li><li>沒有提示和提醒時間都只在新增任務那一張遇到。兩筆也都不是知道一次就躲得掉的：每加一件任務，按完都一樣沒有提示，提醒時間也一樣找不到格子。還是一樣，就看先記到的，沒有提示是第 2 節走查先記到的，排在前面。</li><li>不要照好不好修來排。第 1 節測試計畫的第三列寫了怎樣算成功：八張任務卡都走得完，問題清單沒有「做不下去」。第 5 節修的，就是排在第一的那一筆，其他幾筆先寫著還沒修。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做不下去的排最前面，接著是做得到但容易誤會，最後是小問題。同一級有兩筆以上，先看在幾個地方遇到，越多的排越前面。走查看過的畫面，照卡走的時候又遇到，算同一處；同一張清單換了樣子（像待處理和已完成，第十章第 5 節說過在 App 裡是同一頁），也算同一處。一樣多，再看會不會一直遇到。</p>
+    <p><b>對應講義</b>：第四步：排出先修哪一個</p>
+    <p><b>接下一張</b>：UX 常識：問題多嚴重，看三件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b49">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">UX 常識：問題多嚴重，看三件事</h2>
+    <div class="body"><ul class="pts"><li>Jakob Nielsen 在 Nielsen Norman Group 的文章裡說，一個問題的嚴重程度由三件事組成：「The severity of a usability problem is a combination of three factors」。</li><li>這三件事是：多常發生、遇到時好不好克服、會不會一直遇到。文章用 0 到 4 五級打分數。這門課用三級，遇到時好不好克服拿來分級，多常發生和會不會一直遇到，拿來排同一級的先後。</li></ul><p class="cap">出處：Jakob Nielsen，〈Severity Ratings for Usability Problems〉，Nielsen Norman Group，1994，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Jakob Nielsen 在 Nielsen Norman Group 的文章裡說，一個問題的嚴重程度由三件事組成：「The severity of a usability problem is a combination of three factors」。這三件事是：多常發生、遇到時好不好克服、會不會一直遇到。</p>
+    <p><b>對應講義</b>：UX 常識：問題多嚴重，看三件事（重點框）。</p>
+    <p><b>接下一張</b>：練習：別人照卡走的紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b50 CH14-L4#b51 CH14-L4#b52 CH14-L4#b53">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">練習：別人照卡走的紀錄</h2>
+    <div class="body"><ul class="pts"><li>第 3 節說過，找得到人的時候，請他照卡走，你只看不說話。下面是三個人照同樣八張卡、在 360 × 800 走的觀察紀錄，照時間順序記，比 Test Log 多記了他們說的原話和停頓。這三個人是講義虛構、被請來試原型的人，不是 App 裡的小晴、小安、小宇。紀錄只摘出和練習有關的幾段。</li><li>第 2 節走查的時候，你可能已經把其中幾顆按鈕記成「清單沒有」，這次練的是別人遇到的時候，要不要進問題清單、分到哪一級。</li></ul><div class="formula">觀察紀錄一｜阿凱，卡 ③<br>清單：看了上面的摘要，點篩選「今天 1」。畫面沒有變。<br>停了大約 3 秒。<br>原話：「咦，沒反應？」<br>又點一次「今天 1」，還是沒有變。往下捲，看到第二張卡。<br>原話：「喔，在這，17:00。」<br>走完。</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 3 節說過，找得到人的時候，請他照卡走，你只看不說話。第 2 節走查的時候，你可能已經把其中幾顆按鈕記成「清單沒有」，這次練的是別人遇到的時候，要不要進問題清單、分到哪一級。</p>
+    <p><b>對應講義</b>：練習：別人照卡走的紀錄（1／3）</p>
+    <p><b>接下一張</b>：練習：別人照卡走的紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b54">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">練習：別人照卡走的紀錄</h2>
+    <div class="body"><div class="formula">觀察紀錄二｜小芸，卡 ①<br>登入後到清單，點篩選「逾期 1」。畫面沒有變。<br>原話：「是壞掉了嗎？」<br>停了大約 5 秒，往下捲，把三張卡看過一遍。<br>走完。</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖。</p>
+    <p><b>對應講義</b>：練習：別人照卡走的紀錄（2／3）</p>
+    <p><b>接下一張</b>：練習：別人照卡走的紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b55 CH14-L4#b56">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">練習：別人照卡走的紀錄</h2>
+    <div class="body"><div class="formula">觀察紀錄三｜志明，卡 ① 和卡 ⑤<br>卡 ①：登入後到清單，先點右上角的鈴鐺。畫面沒有變。<br>原話：「沒有通知喔？」<br>停了大約 2 秒，回頭看清單。走完。<br>卡 ⑤：按「標記為完成」，在確認對話框再按一次，回到清單。下面跳出「已標記為完成・已通知小安」，蓋住第一張卡最下面那一行。<br>用觸控板往下捲，想看被蓋住的地方，畫面沒有動。<br>原話：「被擋住了。」<br>等了大約 3 秒，提示收起來，再捲就動了。走完。</div><p class="body-zh">每一段照前三步判斷：要不要篩掉，有沒有哪幾段要合成一筆，分到哪一級。寫在紙上就好，寫完再點開答案。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：每一段照前三步判斷：要不要篩掉，有沒有哪幾段要合成一筆，分到哪一級。</p>
+    <p><b>對應講義</b>：練習：別人照卡走的紀錄（3／3）</p>
+    <p><b>接下一張</b>：寫完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b57">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">寫完了，點開對答案</h2>
+    <div class="body"><ul class="pts"><li>阿凱點「今天」、小芸點「逾期」，合成一筆。兩段看到的樣子一樣，點了篩選，畫面沒有變。原因也一樣，第十章第 5 節只接了「已完成」，今天、逾期沒有自己的畫面，沒有接。兩位遇到的後果也一樣，都靠往下捲走完了。</li><li>這一筆不篩掉。今天、逾期不在 Screen List 第二、三列。按下去該出現的，是只剩今天到期、只剩逾期的清單，第十章第 5 節說過它們沒有自己的畫面，設計裡沒畫。成員要從待處理清單找出今天的事，就少了這一塊；阿凱要找今天下午那一件，第一個動作就是點它。</li><li>分到做得到但容易誤會。兩位都走完了，可是都以為按了沒作用，小芸還以為 App 壞了。寫成一筆是這樣：</li></ul><div class="formula">做得到但容易誤會<br>看到：點篩選「今天」「逾期」，畫面沒有變<br>在哪：卡 ①（小芸）、卡 ③（阿凱）<br>狀態：還沒修</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：阿凱點「今天」、小芸點「逾期」，合成一筆。這一筆不篩掉。分到做得到但容易誤會。</p>
+    <p><b>對應講義</b>：寫完了，點開對答案（折疊區塊）（1／2）。</p>
+    <p><b>接下一張</b>：寫完了，點開對答案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b57">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">寫完了，點開對答案</h2>
+    <div class="body"><ul class="pts"><li>志明點鈴鐺，篩掉。鈴鐺在 Screen List 第二列，通知是之後再做的。他停了一下，是因為開始前沒人說；第九章第 2 節說過，拿原型給人看之前先說一句這幾個是之後再做的。要改的是找人試的做法，畫面不用改。</li><li>提示蓋住第一張卡，進問題清單，是小問題。志明等了幾秒，提示收起來就看得到了，第一張卡也照樣變成已完成，問題二的幾種都沒有。</li><li>開著那幾秒捲不動，不用記。第十二章第 2 節說過，真的 App 裡，提示浮著的時候照樣能點底下的卡片；Figma 的原型做不到，蓋上去的一層開著時，底下的畫面都按不到，等它收起才行。所以這一筆只記蓋住的那一半：</li></ul><div class="formula">小問題<br>看到：「已標記為完成」的提示蓋住第一張卡最下面一行<br>在哪：卡 ⑤（志明）<br>狀態：還沒修</div><p class="body-zh">這兩筆是練習，不放進你的 Issues。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：志明點鈴鐺，篩掉。提示蓋住第一張卡，進問題清單，是小問題。開著那幾秒捲不動，不用記。這兩筆是練習，不放進你的 Issues。</p>
+    <p><b>對應講義</b>：寫完了，點開對答案（折疊區塊）（2／2）。</p>
+    <p><b>接下一張</b>：回到你自己的「清單沒有」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b58 CH14-L4#b59 CH14-L4#b60 CH14-L4#b61">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">回到你自己的「清單沒有」</h2>
+    <div class="body"><ul class="pts"><li>照講義做的話，你的 Walkthrough 大概記了這幾顆按了沒反應：鈴鐺、頭像、篩選的今天和逾期，登入畫面的「忘記密碼？」「用公司帳號登入」「聯絡管理員」。照第一步的做法，對著 Screen List 篩。鈴鐺、頭像、登入畫面那三個，都在 Screen List 第二、三列，篩掉。</li><li>卡 ⑤ 完成以後停在的那張清單，卡片、右下的＋、「已完成」也都點了沒反應。它們該到的任務詳情、新增任務、已完成清單，設計裡都有，只是這一張沒接（第十二章第 2 節），篩掉。</li><li>底部導覽另外看。清單在最上面的時候，按導覽的四格都會跑到第二件任務的詳情；捲到最下面再按，才是沒反應。第十章第 6 節看過，導覽那裡淡淡的藍，是被它蓋住的第二張卡；導覽沒有接，點擊就穿過去落到卡上，只在播放原型的時候發生。四格照同一條規則篩：行事曆、任務、我的在 Screen List 第二、三列；首頁就是你正在看的待處理清單，設計裡有，只是沒接。四格都篩掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：照講義做的話，你的 Walkthrough 大概記了這幾顆按了沒反應：鈴鐺、頭像、篩選的今天和逾期，登入畫面的「忘記密碼？」「用公司帳號登入」「聯絡管理員」。卡 ⑤ 完成以後停在的那張清單，卡片、右下的＋、「已完成」也都點了沒反應。底部導覽另外看。</p>
+    <p><b>對應講義</b>：回到你自己的「清單沒有」（1／2）</p>
+    <p><b>接下一張</b>：回到你自己的「清單沒有」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b62 CH14-L4#b63 CH14-L4#b64 CH14-L4#b65">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">回到你自己的「清單沒有」</h2>
+    <div class="body"><ul class="pts"><li>今天、逾期留下來，和練習一樣，合成一筆，分到做得到但容易誤會。</li><li>「在哪」寫你走查的時候在哪幾張清單點過、記了下來。照講義做，待處理、已完成、完成後幾張清單上的今天、逾期都沒接，範例寫了這三張。</li><li>它們是同一張清單換了樣子，照第四步算一處，和沒有提示、提醒時間一樣多。可是今天、逾期點過一次沒反應，成員知道了就不會再點，所以排在這一級最後。</li><li>你的 Test Log 要是也記了提示蓋住卡片，照練習的答案記成一筆小問題。原型改過自己東西的，筆數、級別可以不一樣，照同樣四個步驟判斷。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：今天、逾期留下來，和練習一樣，合成一筆，分到做得到但容易誤會。「在哪」寫你走查的時候在哪幾張清單點過、記了下來。它們是同一張清單換了樣子，照第四步算一處，和沒有提示、提醒時間一樣多。你的 Test Log 要是也記了提示蓋住卡片，照練習的答案記成一筆小問題。</p>
+    <p><b>對應講義</b>：回到你自己的「清單沒有」（2／2）</p>
+    <p><b>接下一張</b>：放在哪裡：Test / 任務測試 裡的第五個框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b66 CH14-L4#b67 CH14-L4#b68">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">放在哪裡：Test / 任務測試 裡的第五個框</h2>
+    <div class="body"><ul class="pts big"><li>Issues 從 Test Log 複製，放在它右邊，刪到剩下你要的筆數，一筆一列照排好的順序放。每一列的小標寫「第幾｜哪一級」；內文三行：「看到：」寫這一筆的樣子，「在哪：」寫在哪幾張卡、走查的哪幾張畫面遇到，「狀態：」先寫還沒修，第 5 節修了哪一筆再回來改。</li><li>「看到：」和第 2、3 節一樣，只寫畫面上發生的事，不寫修法，也不寫「很嚴重」，級別已經寫在小標了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Issues 從 Test Log 複製，放在它右邊，刪到剩下你要的筆數，一筆一列照排好的順序放。「看到：」和第 2、3 節一樣，只寫畫面上發生的事，不寫修法，也不寫「很嚴重」，級別已經寫在小標了。</p>
+    <p><b>對應講義</b>：放在哪裡：Test / 任務測試 裡的第五個框</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b69 CH14-L4#b70 CH14-L4#b71 CH14-L4#b72 CH14-L4#b73">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>Issues 落在主線附近，Test / 任務測試 變得很大：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，先按 Shift+2（Windows 一樣是 Shift+2），再複製一次。</li><li>刪錯了列：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，重新選。</li><li>字改到別的列，或打的字接在原來的字後面：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，再點對的那一段，記得按 Cmd+A（Windows 是 Ctrl+A）整段選起再打。</li><li>列不夠：在 Layers 點 Issues 最後一個 Row，按 Cmd+D（Windows 是 Ctrl+D），最後面多出一列，再改字。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Issues 落在主線附近，Test / 任務測試 變得很大：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，先按 Shift+2（Windows 一樣是 Shift+2），再複製一次。刪錯了列：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，重新選。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：把 Test Log 複製一份，改名 Issues。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L4#b74 CH14-L4#b75">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>把 Test Log 複製一份，改名 Issues</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Test / 任務測試，按 Shift+2（Windows 一樣是 Shift+2）。</li><li>在 Layers 展開 Test / 任務測試，點 Test Log，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>在 Layers 雙擊複本的名字，改成 Issues，按 Return（Windows 是 Enter）。</li><li>照第 1 節第 4 步的做法，按住 Cmd（Windows 是 Ctrl）點標題，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，貼上新標題，按兩次 Esc。</li></ul><p class="body-zh">名字：</p><div class="copy">Issues</div><p class="body-zh">標題：</p><div class="copy">Issues｜問題清單</div><p class="see">做完會看到：Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log、Issues 五個框，Issues 在 Test Log 的右邊，X 是 2600、Y 是 80。Test / 任務測試 變寬了，不用改回。Issues 的八列還是 Test Log 的字，第 3 步再改。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log、Issues 五個框，Issues 在 Test Log 的右邊，X 是 2600、Y 是 80。Test / 任務測試 變寬了，不用改回。Issues 的八列還是 Test Log 的字，第 3 步再改。</p>
+    <p><b>對應講義</b>：動手第 1 步：把 Test Log 複製一份，改名 Issues</p>
+    <p><b>接下一張</b>：第 2 步：刪到剩下你要的筆數。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b76">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>刪到剩下你要的筆數</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Issues。</li><li>如果你有五筆：點第六個 Row，按住 Shift 點最後一個 Row，按 Delete（Windows 是 Delete 或 Backspace）。</li><li>如果筆數不一樣：比八筆少，留下前面和筆數一樣多的 Row，後面的照上一項選起刪掉；比八筆多，照「做錯了怎麼退」的「列不夠」加列。</li></ul><p class="see">做完會看到：Issues 剩標題和你要的列數，字還是 Test Log 前幾張卡的字。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Issues 剩標題和你要的列數，字還是 Test Log 前幾張卡的字。</p>
+    <p><b>對應講義</b>：動手第 2 步：刪到剩下你要的筆數</p>
+    <p><b>接下一張</b>：第 3 步：一筆一列，照排好的順序改字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b77">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>一筆一列，照排好的順序改字</h2>
+    <div class="body"><ul class="pts"><li>和第 1 節第 4 步一樣，從最下面那一列改起。按住 Cmd（Windows 是 Ctrl）點最後一列的小標，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，打這一筆的「第幾｜哪一級」，按兩次 Esc。</li><li>按住 Cmd（Windows 是 Ctrl）點同一列的內文，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起。打「看到：」那一行，按 Return（Windows 是 Enter）換行，打「在哪：」那一行，再換行，打「狀態：還沒修」，按兩次 Esc。</li><li>往上一列照同樣的做法改，直到第一列。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Issues 每一列的小標是「第幾｜哪一級」，做不下去的排在最上面；內文三行，看到、在哪、狀態。主線的畫面還是 360 × 800，沒有改。</p>
+    <p><b>對應講義</b>：動手第 3 步：一筆一列，照排好的順序改字（1／3）</p>
+    <p><b>接下一張</b>：第 3 步：一筆一列，照排好的順序改字（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b77">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>一筆一列，照排好的順序改字</h2>
+    <div class="body"><p class="body-zh">照講義做的五筆是下面這樣，你的照自己的紀錄寫：</p><div class="formula">1｜做不下去<br>看到：「沒有任務」的「新增任務」在導覽後面，捲不動<br>在哪：卡 ⑧<br>狀態：還沒修<br><br>2｜做得到但容易誤會<br>看到：按「建立任務」和按「取消」，都回到同一張清單，沒有提示<br>在哪：走查 Screen / New Task<br>狀態：還沒修</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 3 步：一筆一列，照排好的順序改字（2／3）</p>
+    <p><b>接下一張</b>：第 3 步：一筆一列，照排好的順序改字（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b77">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>一筆一列，照排好的順序改字</h2>
+    <div class="body"><div class="formula">3｜做得到但容易誤會<br>看到：新增任務的「提醒時間」只看得到標籤，捲不動<br>在哪：卡 ⑧<br>狀態：還沒修<br><br>4｜做得到但容易誤會<br>看到：點篩選「今天」「逾期」，畫面沒有變<br>在哪：走查 Screen / Tasks、Screen / Tasks · 已完成、Screen / Tasks · 完成後<br>狀態：還沒修<br><br>5｜小問題<br>看到：確認、完成失敗的對話框和新增任務的「專案」，右邊都被裁掉一截<br>在哪：卡 ⑤、卡 ⑥、卡 ⑧<br>狀態：還沒修</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 3 步：一筆一列，照排好的順序改字（3／3）</p>
+    <p><b>接下一張</b>：第 3 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b77">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>一筆一列，照排好的順序改字</h2>
+    <div class="body"><p class="see">做完會看到：Issues 每一列的小標是「第幾｜哪一級」，做不下去的排在最上面；內文三行，看到、在哪、狀態。主線的畫面還是 360 × 800，沒有改。</p><div class="pair fit"><figure class="shot"><img src="assets/ch14/L4-03-Issues在TestLog右邊.png" alt="改完字的 Issues。Layers 裡展開的 Issues，下面是標題和改好字的 Row，看得到 1｜做不下去到 4｜做得到但容易誤會，第五個 Row 在工具列後面，標 ①；右側 Position 的 X 2600、Y 80，標 ②；畫布上 Test / 任務測試 裡五個框排成一排，最右邊選起的是 Issues，標 ③" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ch14/L4-04-Issues完成.png" alt="做好的 Issues，白底的框，最上面是「Issues｜問題清單」。下面五列：1｜做不下去、2｜做得到但容易誤會、3｜做得到但容易誤會、4｜做得到但容易誤會、5｜小問題，每一列下面三行，看到、在哪、狀態：還沒修" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 3 步：一筆一列，照排好的順序改字的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b78 CH14-L4#b79">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log、Issues 五個框。</li><li>「走完」、繞過去的那一行、原本就設計成這樣的、規則表寫過的、原型本來就不做的、Screen List 第二、三列的入口，都沒有放進 Issues。</li><li>右邊被裁的幾處合成了一筆，「在哪」把每一處都寫上了。</li><li>「沒有任務」的按鈕和提醒時間是兩筆。</li><li>做不下去的排在最上面；同一級裡，在越多地方遇到的排越前面，一樣多時每次都會遇到的排前面。</li><li>「看到：」只寫畫面上的事，沒有修法。</li><li>每一筆的狀態都是還沒修，主線的畫面還沒改。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log、Issues 五個框；「走完」、繞過去的那一行、原本就設計成這樣的、規則表寫過的、原型本來就不做的、Screen List 第二、三列的入口，都沒有放進 Issues；右邊被裁的幾處合成了一筆，「在哪」把每一處都寫上了……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b80 CH14-L4#b81 CH14-L4#b82">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>我的問題清單沒有「做不下去」，是不是做錯了</td><td>不一定。你的原型改過自己的東西，可能八張卡都走得完。先回到 Test Log，看有沒有哪一張卡寫「沒走完」。有的話，讓它停住的那一筆就是做不下去，要排在第一。真的都走完了，第 5 節就從排在第一的那一筆修起。</td></tr><tr><td>一筆拿不準是誤會還是小問題</td><td>回到那一行，想一個成員拿著卡在用：遇到它，會不會以為自己做錯了、沒做成、按了沒作用、壞了，或漏掉要做的事。會，就是做得到但容易誤會。想不出他會因此做錯什麼、少做什麼，就是小問題。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：我的問題清單沒有「做不下去」，是不是做錯了；一筆拿不準是誤會還是小問題。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L4#b83 CH14-L4#b84 CH14-L4#b85">
+  <div class="frame">
+    <div class="kicker">第 4 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>整理紀錄的四個步驟是什麼？</li><li>按了沒反應的按鈕，怎麼判斷要不要進問題清單？</li><li>右邊被裁的三處，為什麼可以合成一筆？「沒有任務」的按鈕和提醒時間都捲不動，為什麼不能合？</li><li>對話框被切掉一截，看起來很明顯，為什麼還是小問題？</li><li>同一級有兩筆，怎麼決定誰在前面？</li></ol><p class="next">Issues 排在第一的，是「沒有任務」的按鈕在導覽後面。第 5 節修這一筆，修完先重做卡住的那一步，再從起點把八張卡都走一次，最後改回 402 × 874 再走一遍。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：Issues 排在第一的，是「沒有任務」的按鈕在導覽後面。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：修最嚴重的一處，修完再走一次。</p>
+  </aside>
+</section>
+
+<!-- ===== CH14-L5 ===== -->
+<section class="slide dark hero divider" data-source="CH14-L5#b01 CH14-L5#b02 CH14-L5#b03">
+  <div class="frame center-v">
+    <div class="kicker">第十四章｜第 5 節</div>
+    <h1 class="h-hero">修最嚴重的一處，修完再走一次</h1>
+    <p class="lead">Issues 排在第一的，是「沒有任務」的「新增任務」躲在底部導覽後面，清單空了的成員加不了任務。這一節修它。修之前先留一張修正前的樣子；修完先重做卡住的那一步，再從起點把八張卡都走一次，最後改回 402 × 874 再走一遍。走的結果寫進新的框 Retest（回歸紀錄）。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Issues 排在第一的，是「沒有任務」的「新增任務」躲在底部導覽後面，清單空了的成員加不了任務。這一節修它。修之前先留一張修正前的樣子；修完先重做卡住的那一步，再從起點把八張卡都走一次，最後改回 402 × 874 再走一遍。</p>
+    <p><b>對應講義</b>：第 5 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 5 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b04">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">學完第 5 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>動手修之前先存版本、留一張修正前的畫面，修完放在一起比</li><li>修完照順序回歸：先重做卡住的那一步，再從起點走每張卡，兩個尺寸各走一次</li><li>回歸時看到新的事，照第 4 節的兩個問題分級，記進問題清單</li><li>用測試計畫的「什麼算成功」判斷這一輪做完了沒有。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的四個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 5 節，你會。</p>
+    <p><b>接下一張</b>：修哪一筆，怎麼修。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b05 CH14-L5#b06 CH14-L5#b07 CH14-L5#b08 CH14-L5#b09">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">修哪一筆，怎麼修</h2>
+    <div class="body"><ul class="pts"><li>第 4 節排好的 Issues，第一筆是做不下去：「沒有任務」的按鈕在導覽後面，捲不動。第 1 節的測試計畫寫，八張卡都走得完、問題清單沒有「做不下去」才算成功。這一節就修這一筆，其他幾筆先寫著還沒修。</li><li>按鈕躲起來，是因為畫面變矮了。402 × 874 的時候，說明字、按鈕都排得進底部導覽上面。換成 360 × 800，畫面矮了 74，裡面的東西沒有變少，按鈕就被擠到導覽後面。這張畫面又沒有設捲動，往下捲也捲不出來。</li><li>這和第十三章遇到的是同一件事：內容比畫面長，就要讓畫面捲得動。做法也一樣，第十三章第 4 節替完成前、完成後設過：畫面的下內距搬到清單那一層，畫面開 Vertical，底部導覽設 Fixed。</li><li>「沒有任務」這張下面沒有清單，裝說明字和按鈕的是 Tasks / Empty，畫面的下內距就搬到它身上。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 4 節排好的 Issues，第一筆是做不下去：「沒有任務」的按鈕在導覽後面，捲不動。按鈕躲起來，是因為畫面變矮了。這和第十三章遇到的是同一件事：內容比畫面長，就要讓畫面捲得動。「沒有任務」這張下面沒有清單，裝說明字和按鈕的是 Tasks / Empty，畫面的下內距就搬到它身上。</p>
+    <p><b>對應講義</b>：修哪一筆，怎麼修（1／2）</p>
+    <p><b>接下一張</b>：修哪一筆，怎麼修。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b10 CH14-L5#b11">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">修哪一筆，怎麼修</h2>
+    <div class="body"><ul class="pts big"><li>搬過去的是這張原本的 140。第十三章的清單都用 204，那是要讓最後一張卡停在「＋」上面；這張沒有「＋」，第十三章第 4 節說過，留 140 就不會被底部導覽擋住。也因為沒有「＋」，這張只要固定底部導覽。</li><li>也可以想成多放一顆「＋」，從清單右下角那樣加任務。可是說明字寫的是「按『新增任務』加一筆」，它叫人按的那顆還是看不到。讓畫面捲得動，說明字指的那顆按鈕就找得到了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：搬過去的是這張原本的 140。也可以想成多放一顆「＋」，從清單右下角那樣加任務。</p>
+    <p><b>對應講義</b>：修哪一筆，怎麼修（2／2）</p>
+    <p><b>接下一張</b>：動手修之前：存版本，留一張修正前。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b12 CH14-L5#b13 CH14-L5#b14 CH14-L5#b15">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">動手修之前：存版本，留一張修正前</h2>
+    <div class="body"><ul class="pts"><li>第 3 節存過一個版本「測試前（402 × 874）」。這一節要改畫面，動手之前再存一個「修正前（360 × 800）」。修壞了別的畫面，Cmd+Z（Windows 是 Ctrl+Z）退不回來的時候，可以回到這一刻，不用退回第 3 節以前，把 Test Log、Issues 的紀錄也一起退掉。</li><li>版本是整個檔案的存檔，要打開版本紀錄才看得到。修完要把修正前、修正後放在一起比，還要讓之後看這份檔案的人知道改了什麼，所以另外把「沒有任務」複製一張，改名「修正前 / Screen / Tasks · 沒有任務」，放進 Test / 任務測試。</li><li>這一張是紀錄，放在主線外面，原型播放的時候不會走到它。第十五章做交付包的時候，測試的紀錄都從 Test / 任務測試 拿，修正前這一張也在裡面。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 3 節存過一個版本「測試前（402 × 874）」。版本是整個檔案的存檔，要打開版本紀錄才看得到。這一張是紀錄，放在主線外面，原型播放的時候不會走到它。</p>
+    <p><b>對應講義</b>：動手修之前：存版本，留一張修正前（1／2）</p>
+    <p><b>接下一張</b>：動手修之前：存版本，留一張修正前。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b16 CH14-L5#b17">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">動手修之前：存版本，留一張修正前</h2>
+    <div class="body split img-r"><div><ul class="pts big"><li>複製出來的那一張，會落在主線最右邊，把主線撐寬，右邊蓋到 IA / 工作室。搬走以後主線不會自己縮回去，所以複製之前先記下主線的 W，搬完再填回來。</li></ul></div><figure class="shot"><img src="assets/ch14/L5-02-複本落在主線最右邊.png" alt="畫布上，複製出來的那一張落在主線最右邊，標 ①，右邊蓋到 IA / 工作室 的框名，標 ④；右側 X 7400，標 ②；W 360，標 ③。Layers 裡複本已改名「修正前 / Screen / Tasks · 沒有任務」，反藍" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：複製出來的那一張，會落在主線最右邊，把主線撐寬，右邊蓋到 IA / 工作室。</p>
+    <p><b>對應講義</b>：動手修之前：存版本，留一張修正前（2／2）</p>
+    <p><b>接下一張</b>：修完，先重做卡住的那一步。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b18 CH14-L5#b19 CH14-L5#b20 CH14-L5#b21 CH14-L5#b22">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">修完，先重做卡住的那一步</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>修完第一件事，是回到卡 ⑧ 卡住的地方再做一次：從「沒有任務」開始播，看找不找得到按鈕，按了到不到新增任務。</li><li>播放的時候，一打開，按鈕還是在導覽後面；往下捲，「＋ 新增任務」整顆出現在導覽上面，導覽留在原位不動。點它，到了新增任務，照卡把任務加進去，卡 ⑧ 走完了。</li><li>修正前播放的時候，在按鈕躲著的位置點下去，有時也會跳到新增任務。這是原型才有的事：第 4 節說過，導覽沒有接連線，點擊會穿過它，落到後面的東西上。真的 App 裡，導覽擋住的地方點不到。判斷修好了沒，要看按鈕有沒有出現在畫面上。</li></ul></div><figure class="shot"><img src="assets/ch14/L5-01-修正前後並排.png" alt="兩張 360 × 800 的「沒有任務」並排。左邊「修正前：一打開」，說明字「有新的事要做，按『新增任務』加一筆」下面就是底部導覽，按鈕看不到，標 ①。右邊「修正後：往下捲」，摘要卡往上捲走一截，「＋ 新增任務」整顆出現在底部導覽上面，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：修完第一件事，是回到卡 ⑧ 卡住的地方再做一次：從「沒有任務」開始播，看找不找得到按鈕，按了到不到新增任務。播放的時候，一打開，按鈕還是在導覽後面；往下捲，「＋ 新增任務」整顆出現在導覽上面，導覽留在原位不動。修正前播放的時候，在按鈕躲著的位置點下去，有時也會跳到新增任務。</p>
+    <p><b>對應講義</b>：修完，先重做卡住的那一步</p>
+    <p><b>接下一張</b>：回歸時看到新的事，一樣分級。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b23 CH14-L5#b24 CH14-L5#b25 CH14-L5#b26 CH14-L5#b27 CH14-L5#b28">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">回歸時看到新的事，一樣分級</h2>
+    <div class="body"><ul class="pts"><li>一打開看不到按鈕，要往下捲才出現。這是修完才看到的新樣子，第 4 節的 Issues 裡沒有，要記一筆。</li><li>照第 4 節的兩個問題分級。先問會不會讓卡走不完。說明字下緣就壓在導覽上，看得出下面還有東西，往下捲就找到按鈕，任務也加得進去，卡走得完。</li><li>再問會不會讓人以為做錯、沒做成、按了沒作用、壞了，或漏掉要做的事。說明字叫人按「新增任務」，畫面上第一眼卻沒有，有人會以為這裡加不了，或 App 壞了。兩個問題合起來，它是做得到但容易誤會。</li><li>它和原本那一筆不能合。原本是按鈕到不了，卡走不完；現在是到得了，只是第一眼看不到。後果不一樣，照第 4 節的規則分成兩筆。</li><li>往下捲出來的按鈕，還有一處和上面不一樣：它比上面的卡寬一點，左右各凸出一小截。按鈕的寬度固定是 322，畫面變窄以後，內容那一欄只剩 312，按鈕沒有跟著變窄。這和第 4 節的對話框、「專案」一樣，是寬度固定、沒跟著畫面變。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：一打開看不到按鈕，要往下捲才出現。照第 4 節的兩個問題分級。再問會不會讓人以為做錯、沒做成、按了沒作用、壞了，或漏掉要做的事。它和原本那一筆不能合。往下捲出來的按鈕，還有一處和上面不一樣：它比上面的卡寬一點，左右各凸出一小截。</p>
+    <p><b>對應講義</b>：回歸時看到新的事，一樣分級（1／2）</p>
+    <p><b>接下一張</b>：回歸時看到新的事，一樣分級。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b29 CH14-L5#b30 CH14-L5#b31 CH14-L5#b32 CH14-L5#b33">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">回歸時看到新的事，一樣分級</h2>
+    <div class="body"><ul class="pts"><li>它沒有被切掉，看到的樣子和那幾處不完全一樣。可是原因一樣，後果也一樣，只是看起來沒做好，修的時候也會一起看這幾個寬度固定的東西。這一處就併進小問題那一筆，「在哪」加上回歸 卡 ⑧。</li><li>新記的這一筆，照第 4 節第四步排進 Issues。它和第 2、3、4 筆同級，都只在一個地方遇到。知道要往下捲以後，下次就不會再上當，和第 4 筆的今天、逾期一樣排在這一級的後面；兩筆再比先記到的，今天、逾期是第 2 節記的，排在前面。新的一筆就排第 5，原本第 5 的小問題往後變成第 6。</li><li>Retest 要等 Issues 排好再寫。Retest 裡寫的「問題幾號」，才會和 Issues 對得上。</li><li>Issues 第一筆的狀態也要改。這一筆修好了，而且下面的回歸在兩個尺寸都走完，狀態寫「修好了，回歸兩個尺寸都走完」。</li><li>第一筆小標的「做不下去」留著，那是它原本的級別。對照測試計畫的「什麼算成功」的時候，看的是還沒修的裡面，有沒有做不下去的。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：它沒有被切掉，看到的樣子和那幾處不完全一樣。新記的這一筆，照第 4 節第四步排進 Issues。Retest 要等 Issues 排好再寫。Issues 第一筆的狀態也要改。第一筆小標的「做不下去」留著，那是它原本的級別。</p>
+    <p><b>對應講義</b>：回歸時看到新的事，一樣分級（2／2）</p>
+    <p><b>接下一張</b>：再從起點走八張卡，兩個尺寸各一次。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b34 CH14-L5#b35 CH14-L5#b36 CH14-L5#b37 CH14-L5#b38 CH14-L5#b39">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">再從起點走八張卡，兩個尺寸各一次</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>你可能遇過這種事：手機的 App 更新了，說明寫著修正了某個問題，結果原本每天在用的功能反而出狀況。做 App 的人修好了那一處，卻沒有回頭把其他地方用一遍。</li><li>只動了一張畫面，八張卡還是都要再走。開場說過，修好一處，可能弄壞別的地方。這一次只改了「沒有任務」，可是你自己修的那一筆，可能改到元件、改到好幾張畫面共用的東西。每次都從起點走每張卡，就不用去猜這次改到了哪裡。</li><li>360 × 800 走完，再改回 402 × 874 走一次。修是在 360 做的，可是設計檔平常用的是 402 × 874，要確認在這個尺寸上，修過的地方也沒有多出奇怪的樣子。</li><li>改回 402 以後播「沒有任務」，一打開「＋ 新增任務」就在導覽上面，往下捲也捲不動。畫面開了 Vertical，內容沒有比畫面長，就不會多出捲動。</li></ul></div><figure class="shot"><img src="assets/ch14/L5-07-改回402按鈕一打開就在.png" alt="402 × 874 的「沒有任務」，一打開，說明字下面就是「＋ 新增任務」按鈕，在底部導覽上面，標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：你可能遇過這種事：手機的 App 更新了，說明寫著修正了某個問題，結果原本每天在用的功能反而出狀況。只動了一張畫面，八張卡還是都要再走。360 × 800 走完，再改回 402 × 874 走一次。改回 402 以後播「沒有任務」，一打開「＋ 新增任務」就在導覽上面，往下捲也捲不動。</p>
+    <p><b>對應講義</b>：再從起點走八張卡，兩個尺寸各一次（1／2）</p>
+    <p><b>接下一張</b>：再從起點走八張卡，兩個尺寸各一次。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b40">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">再從起點走八張卡，兩個尺寸各一次</h2>
+    <div class="body"><ul class="pts big"><li>第十三章第 4 節說「沒有任務」整張放得下，不用設捲動，規則表也寫「放得下的不設」。那是在 402 看的；換到 360 就放不下，要設，設了在 402 也沒有壞處。放不放得下，要看成員可能用的最小的尺寸，這一行等一下補進規則表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十三章第 4 節說「沒有任務」整張放得下，不用設捲動，規則表也寫「放得下的不設」。</p>
+    <p><b>對應講義</b>：再從起點走八張卡，兩個尺寸各一次（2／2）</p>
+    <p><b>接下一張</b>：Retest：回歸紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b41 CH14-L5#b42 CH14-L5#b43 CH14-L5#b44 CH14-L5#b45">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">Retest：回歸紀錄</h2>
+    <div class="body"><ul class="pts"><li>回歸走的結果，記在新的框 Retest。它從 Test Log 複製，一樣一張卡一列，放在修正前那一張的右邊。Test Log 不改也不刪，它記的是修之前走的樣子，留著才比得出修了以後有什麼不一樣。</li><li>每一列第一行寫兩個尺寸走完了沒有，例如「360、402 都走完」。後面的行照需要加：</li></ul><div class="formula">還在：Issues 裡還沒修的那一筆，回歸時又遇到，走查記到的也算。寫問題幾號，不另記一筆<br>看到：回歸時新看到的事。寫記成問題幾號，或併進問題幾號</div><p class="body-zh">還沒修的問題，回歸的時候當然還在，可是要寫出來：哪一張卡、哪一個尺寸還會遇到，之後修那一筆的時候，就知道要回哪幾張卡確認。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：回歸走的結果，記在新的框 Retest。每一列第一行寫兩個尺寸走完了沒有，例如「360、402 都走完」。還沒修的問題，回歸的時候當然還在，可是要寫出來：哪一張卡、哪一個尺寸還會遇到，之後修那一筆的時候，就知道要回哪幾張卡確認。</p>
+    <p><b>對應講義</b>：Retest：回歸紀錄（1／3）</p>
+    <p><b>接下一張</b>：Retest：回歸紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b46 CH14-L5#b47">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">Retest：回歸紀錄</h2>
+    <div class="body"><p class="body-zh">講義的八列是這樣，你的照自己走的寫：</p><div class="formula">卡 ①～④、卡 ⑦<br>360、402 都走完<br><br>卡 ⑤<br>360、402 都走完<br>還在：360 的確認對話框右邊被裁（問題 6）；402 沒有被裁<br><br>卡 ⑥<br>360、402 都走完<br>還在：360 的確認、完成失敗對話框右邊被裁（問題 6）；402 沒有被裁</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖。</p>
+    <p><b>對應講義</b>：Retest：回歸紀錄（2／3）</p>
+    <p><b>接下一張</b>：Retest：回歸紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b47 CH14-L5#b48">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">Retest：回歸紀錄</h2>
+    <div class="body"><div class="formula">卡 ⑧<br>360、402 都走完<br>看到：360 要往下捲才看到「新增任務」（記成問題 5）；402 一打開就看到<br>看到：360 的「新增任務」比上面的卡寬一點（併進問題 6）<br>還在：360 的「提醒時間」（問題 3）、「專案」被裁（問題 6）；按「建立任務」後沒有提示（問題 2）</div><p class="body-zh">八張卡都走完，Issues 裡還沒修的沒有「做不下去」，就是測試計畫寫的成功。剩下的幾筆照樣寫著還沒修，不用這一節全部修完。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：八張卡都走完，Issues 裡還沒修的沒有「做不下去」，就是測試計畫寫的成功。</p>
+    <p><b>對應講義</b>：Retest：回歸紀錄（3／3）</p>
+    <p><b>接下一張</b>：UX 常識：每次少幾個人，修完再測。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b49">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">UX 常識：每次少幾個人，修完再測</h2>
+    <div class="body"><ul class="pts"><li>Jakob Nielsen 在 Nielsen Norman Group 的文章〈Why You Only Need to Test with 5 Users〉裡說，每次找五個人來試，就能找到大部分的問題。與其一次找很多人，不如每次少幾個人、多測幾次：「running as many small tests as you can afford.」</li><li>文章也說了要再測的理由：修過的設計，不保證真的修好了；改了設計，也可能帶來新的問題，就算舊的那個修好了也一樣。這一節回歸時多記的問題 5，就是修完才出現的。</li><li>每次五個人就夠，指的是同一類使用者，用的方式也差不多。使用的人分成幾群、差很多時，每一群都要另外找人。</li><li>這一章你是自己一個人走，道理一樣：每次修一處，修完再走一次。</li></ul><p class="cap">出處：Jakob Nielsen，〈Why You Only Need to Test with 5 Users〉，Nielsen Norman Group，2000，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Jakob Nielsen 在 Nielsen Norman Group 的文章〈Why You Only Need to Test with 5 Users〉裡說，每次找五個人來試，就能找到大部分的問題。文章也說了要再測的理由：修過的設計，不保證真的修好了；改了設計，也可能帶來新的問題，就算舊的那個修好了也一樣。</p>
+    <p><b>對應講義</b>：UX 常識：每次少幾個人，修完再測（重點框）。</p>
+    <p><b>接下一張</b>：把回歸寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b50 CH14-L5#b51 CH14-L5#b52">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">把回歸寫進規則表</h2>
+    <div class="body"><ul class="pts big"><li>規則表「原型」那一段，第十三章第 4 節加過一行捲動。這一節再加一行回歸，寫兩件事：修完怎麼回歸，以及放不放得下要看哪個尺寸。之後你再修東西，照這一行走，就不會只看一眼修過的那張。</li><li>行尾的例子寫的是「沒有任務」。你修的是別的一筆，後半句換成你修的那一筆。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表「原型」那一段，第十三章第 4 節加過一行捲動。行尾的例子寫的是「沒有任務」。</p>
+    <p><b>對應講義</b>：把回歸寫進規則表</p>
+    <p><b>接下一張</b>：你的第一筆不是這個。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b53 CH14-L5#b54 CH14-L5#b55">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">你的第一筆不是這個</h2>
+    <div class="body"><ul class="pts big"><li>你的原型改過自己的東西，Issues 第一筆可能不是「沒有任務」的按鈕。照同樣的順序做：存版本、複製一張修正前、修、重做卡住的那一步、兩個尺寸各走一次八張卡、寫 Retest、改 Issues。修法先找規則表和前面的章節，大多是學過的設定沒套到這一張。</li><li>第 4 節常見問題說過，八張卡都走得完的話，從排在第一的那一筆修起。這時測試計畫的成功已經達到了，修完一樣照這一節回歸。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：你的原型改過自己的東西，Issues 第一筆可能不是「沒有任務」的按鈕。第 4 節常見問題說過，八張卡都走得完的話，從排在第一的那一筆修起。</p>
+    <p><b>對應講義</b>：你的第一筆不是這個</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b56 CH14-L5#b57 CH14-L5#b58 CH14-L5#b59 CH14-L5#b60 CH14-L5#b61">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li>Retest 落在主線附近，Test / 任務測試 變得很大：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，先在 Layers 點 Test / 任務測試 按 Shift+2（Windows 一樣是 Shift+2），再複製一次。</li><li>修正前那一張被拖進 Issues 或 Test Plan 裡，變成裡面的一列：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，再拖一次，放開前看那兩個框的外框沒有亮起來。</li><li>拖完修正前那一張，W 變成 420 這類奇怪的數字：拖的時候抓到了邊緣。右側 W 填回 360，按 Tab。</li><li>主線右邊蓋到 IA / 工作室：主線被複本撐寬了。在 Layers 點主線，W 填回複製之前記下的數字。</li><li>Issues 新的一列落在最後面：複製的時候點到的不是第四個 Row。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，點第四個 Row 再複製。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Retest 落在主線附近，Test / 任務測試 變得很大：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，先在 Layers 點 Test / 任務測試 按 Shift+2（Windows 一樣是 Shift+2），再複製一次。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（1／2）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b62 CH14-L5#b63">
+  <div class="frame">
+    <div class="kicker">第 5 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts big"><li>改到 Screen / Tasks · 沒有任務 以外的畫面，或改到修正前那一張：按 Cmd+Z（Windows 是 Ctrl+Z）退回去。Layers 裡有兩張名字很像的，修的是主線裡、名字前面沒有「修正前」的那一張。</li><li>修壞了別的畫面、怎麼退都退不回來：照第 3 節「做錯了怎麼退」，打開版本紀錄，回到「修正前（360 × 800）」。按下去之後做的事都會退掉，修正前那一張也要重新複製。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改到 Screen / Tasks · 沒有任務 以外的畫面，或改到修正前那一張：按 Cmd+Z（Windows 是 Ctrl+Z）退回去。修壞了別的畫面、怎麼退都退不回來：照第 3 節「做錯了怎麼退」，打開版本紀錄，回到「修正前（360 × 800）」。</p>
+    <p><b>對應講義</b>：做錯了怎麼退（2／2）</p>
+    <p><b>接下一張</b>：第 1 步：存一個版本「修正前（360 × 800）」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b64 CH14-L5#b65">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>存一個版本「修正前（360 × 800）」</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選。</li><li>按 Cmd+Option+S（Windows 是 Ctrl+Alt+S），跳出 Add to version history 小視窗。</li><li>在最上面那一格貼上版本名稱，點 Save。</li></ul><div class="copy">修正前（360 × 800）</div><p class="see">做完會看到：小視窗關掉，畫面沒有變。主線的畫面還是 360 × 800。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：小視窗關掉，畫面沒有變。主線的畫面還是 360 × 800。</p>
+    <p><b>對應講義</b>：動手第 1 步：存一個版本「修正前（360 × 800）」</p>
+    <p><b>接下一張</b>：第 2 步：複製「沒有任務」，改名修正前。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b66">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>複製「沒有任務」，改名修正前</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點主線，記下右側的 W。</li><li>點畫布上的框名 Screen / Tasks · 沒有任務，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>在 Layers 雙擊反藍的那一列，貼上新名字，按 Return（Windows 是 Enter）。</li></ul><div class="copy">修正前 / Screen / Tasks · 沒有任務</div><p class="see">做完會看到：複本落在主線最右邊，右邊蓋到 IA / 工作室，就是上面那張圖。右側 W 360、H 800。原本那張還在原位，名字沒變。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：複本落在主線最右邊，右邊蓋到 IA / 工作室，就是上面那張圖。右側 W 360、H 800。原本那張還在原位，名字沒變。</p>
+    <p><b>對應講義</b>：動手第 2 步：複製「沒有任務」，改名修正前</p>
+    <p><b>接下一張</b>：第 3 步：搬進 Test / 任務測試，放在 Issues 右邊。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="CH14-L5#b67">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>搬進 Test / 任務測試，放在 Issues 右邊</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Test / 任務測試，點 Issues，記下右側的 X。</li><li>在 Layers 點 Test / 任務測試，右側 W 加 440，按 Tab，讓 Issues 右邊空出一塊。</li><li>在 Layers 點修正前那一張，按住 Cmd（Windows 是 Ctrl）點 Test / 任務測試，按 Shift+2（Windows 一樣是 Shift+2），兩個都在畫面上。</li><li>按住修正前那一張的框名，拖到 Issues 右邊的空白處。放開前看 Issues、Test Plan 的外框沒有亮起來，再放開。</li><li>右側 X 填 Issues 的 X ＋ 640，Y 填 80，按 Tab。</li><li>看右側 W、H 是不是 360、800；不是的話填回 360、800。</li><li>在 Layers 點主線，W 填回第 2 步記下的數字，按 Tab。</li></ul><div class="formula">講義的 Test / 任務測試：W 3248 ＋ 440 ＝ 3688<br>講義的 Issues：X 2600<br>修正前的 X：2600 ＋ 640 ＝ 3240<br>主線的 W：7480</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡修正前那一張在 Test / 任務測試 底下最上面一列。主線右邊沒有蓋到 IA / 工作室。</p>
+    <p><b>對應講義</b>：動手第 3 步：搬進 Test / 任務測試，放在 Issues 右邊</p>
+    <p><b>接下一張</b>：第 3 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b67">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>搬進 Test / 任務測試，放在 Issues 右邊</h2>
+    <div class="body"><p class="see">做完會看到：Layers 裡修正前那一張在 Test / 任務測試 底下最上面一列。主線右邊沒有蓋到 IA / 工作室。</p><figure class="shot wide"><img src="assets/ch14/L5-03-修正前放在Issues右邊.png" alt="畫布上 Issues 的右邊，選起的「修正前 / Screen / Tasks · 沒有任務」，360 × 800，篩選標籤排成兩排，按鈕在導覽後面看不到，標 ①；右側 X 3240、Y 80，標 ②；W 360、H 800，標 ③；Layers 裡它在 Test / 任務測試 底下最上面一列，標 ④。圖是講義做完這一節才拍的，所以 Issues 已經是六列，右邊也露出一點 Retest" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 3 步：搬進 Test / 任務測試，放在 Issues 右邊的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 4 步：畫面的下內距改成 0。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b68">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>畫面的下內距改成 0</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上的框名 Screen / Tasks · 沒有任務，主線裡那一張。</li><li>右側 Design 分頁，Auto layout 區 Padding 右下那一格，140 改成 0。</li></ul><p class="see">做完會看到：Padding 四格是 24、68、24、0。畫布上的按鈕還是在導覽後面。</p></div><figure class="shot"><img src="assets/ch14/L5-04-畫面下內距改0.png" alt="畫布上選起主線裡的 Screen / Tasks · 沒有任務，框名標 ①；右側 Padding 四格 24、68、24、0，右下那一格 0，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 24、68、24、0。畫布上的按鈕還是在導覽後面。</p>
+    <p><b>對應講義</b>：動手第 4 步：畫面的下內距改成 0</p>
+    <p><b>接下一張</b>：第 5 步：Tasks / Empty 的下內距改成 140。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b69">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>Tasks / Empty 的下內距改成 140</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Screen / Tasks · 沒有任務，點 Tasks / Empty。</li><li>點 Padding 最右邊的 Individual padding，分成四格。</li><li>右下那一格，0 改成 140。</li></ul><p class="see">做完會看到：Padding 四格是 0、0、0、140。上方的 H 從 224 變成 364。</p></div><figure class="shot"><img src="assets/ch14/L5-05-Empty下內距140.png" alt="Layers 裡展開 Screen / Tasks · 沒有任務，選起 Tasks / Empty，標 ①；右側 Padding 旁的 Individual padding 圖示，標 ②；Padding 四格 0、0、0、140，右下那一格 140，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Padding 四格是 0、0、0、140。上方的 H 從 224 變成 364。</p>
+    <p><b>對應講義</b>：動手第 5 步：Tasks / Empty 的下內距改成 140</p>
+    <p><b>接下一張</b>：第 6 步：開 Vertical，固定底部導覽。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b70">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>開 Vertical，固定底部導覽</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>右側先切到 Prototype 分頁，再點一下 Screen / Tasks · 沒有任務 的框名。</li><li>Preferences 區的 Scroll overflow，No scrolling 改成 Vertical。</li><li>在 Layers 點 Tab bar，Position 改成 Fixed (stay in place)。</li></ul><p class="see">做完會看到：Layers 裡 FIXED 那一組是 Tab bar，SCROLLS 裡是 Header、Tasks / Summary、Tasks / Pending、Tasks / Empty。點回畫面的框名，Scroll overflow 寫著 Vertical。</p></div><figure class="shot"><img src="assets/ch14/L5-06-TabBar改Fixed.png" alt="Layers 裡 Screen / Tasks · 沒有任務 底下分成 FIXED、SCROLLS 兩組，FIXED 裡是 Tab bar，標 ①；右側 Prototype 分頁 Position 寫著 Fixed (stay in place)，標 ②；畫布上選起的底部導覽，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 FIXED 那一組是 Tab bar，SCROLLS 裡是 Header、Tasks / Summary、Tasks / Pending、Tasks / Empty。點回畫面的框名，Scroll overflow 寫著 Vertical。</p>
+    <p><b>對應講義</b>：動手第 6 步：開 Vertical，固定底部導覽</p>
+    <p><b>接下一張</b>：第 7 步：從「沒有任務」重做卡 ⑧。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b71">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>從「沒有任務」重做卡 ⑧</h2>
+    <div class="body"><ul class="pts"><li>點一下 Screen / Tasks · 沒有任務 的框名，照第十三章第 1 節按 Shift+Space（Windows 也是 Shift+Space），從這一張開始播。</li><li>等載入完，往下捲，找到「＋ 新增任務」點下去。</li><li>照卡 ⑧ 把任務加進去，走到清單。</li><li>點播放視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：一打開，按鈕還在導覽後面；往下捲，按鈕整顆出現在導覽上面，導覽不動，就是前面並排圖的 ②。點了到新增任務。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：一打開，按鈕還在導覽後面；往下捲，按鈕整顆出現在導覽上面，導覽不動，就是前面並排圖的 ②。點了到新增任務。</p>
+    <p><b>對應講義</b>：動手第 7 步：從「沒有任務」重做卡 ⑧</p>
+    <p><b>接下一張</b>：第 8 步：在 360 × 800 從起點走八張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b72">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>在 360 × 800 從起點走八張卡</h2>
+    <div class="body"><ul class="pts"><li>照第 3 節第 5 步的做法，從卡 ① 到卡 ⑧，每張從它的起點開始播。</li><li>卡 ④、卡 ⑥ 都從第二件的詳情開始。卡 ④ 走完停在那一張時，可以接著走卡 ⑥。</li><li>每張走完，在紙上記：走完了沒有，還遇到 Issues 裡的哪一筆，有沒有新看到的事。</li></ul><p class="see">做完會看到：八張卡都走完。卡 ⑤⑥ 的對話框右邊還是被裁，卡 ⑧ 的提醒時間還是只看得到標籤，這兩筆本來就還沒修。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：八張卡都走完。卡 ⑤⑥ 的對話框右邊還是被裁，卡 ⑧ 的提醒時間還是只看得到標籤，這兩筆本來就還沒修。</p>
+    <p><b>對應講義</b>：動手第 8 步：在 360 × 800 從起點走八張卡</p>
+    <p><b>接下一張</b>：第 9 步：改回 402 × 874，再走八張卡。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b73">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>改回 402 × 874，再走八張卡</h2>
+    <div class="body"><ul class="pts"><li>照第 3 節第 2 步選起主線裡的 21 張手機畫面。這時右側的 W、H 是 360、800。</li><li>右側 W 打 402，按 Tab；H 打 874，按 Tab。按 Esc 取消選取。</li><li>照第 3 節第 5 步的做法，從卡 ① 到卡 ⑧ 再走一次，一樣記在紙上。</li></ul><p class="see">做完會看到：主線的畫面都回到 402 × 874，修正前那一張還是 360 × 800。播「沒有任務」，一打開按鈕就在導覽上面，往下捲也捲不動。八張卡都走完，對話框沒有被裁。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：主線的畫面都回到 402 × 874，修正前那一張還是 360 × 800。播「沒有任務」，一打開按鈕就在導覽上面，往下捲也捲不動。八張卡都走完，對話框沒有被裁。</p>
+    <p><b>對應講義</b>：動手第 9 步：改回 402 × 874，再走八張卡</p>
+    <p><b>接下一張</b>：第 10 步：Issues：新的一筆排進去，第一筆改狀態。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b74">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>Issues：新的一筆排進去，第一筆改狀態</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Test / 任務測試，按 Shift+2（Windows 一樣是 Shift+2）。</li><li>在 Layers 展開 Issues，點第四個 Row，按 Cmd+D（Windows 是 Ctrl+D），第四列的正後面多出一列。</li><li>從最下面那一列改起。照第 4 節第 3 步的做法，按住 Cmd（Windows 是 Ctrl）點小標，按 Return（Windows 是 Enter），按 Cmd+A（Windows 是 Ctrl+A）整段選起再打，按兩次 Esc；內文三行也一樣整段選起，三行一起打。</li><li>最後一列改成第 6 的小問題，再往上改新的那一列，改成第 5。</li><li>第一列的內文，照同樣的做法整段選起，換成下面三行。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Issues 六列，第 5 列是新的那一筆，小問題在最後。第一列的狀態是修好了，其他五列都是還沒修。</p>
+    <p><b>對應講義</b>：動手第 10 步：Issues：新的一筆排進去，第一筆改狀態（1／3）</p>
+    <p><b>接下一張</b>：第 10 步：Issues：新的一筆排進去，第一筆改狀態（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b74">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>Issues：新的一筆排進去，第一筆改狀態</h2>
+    <div class="body"><p class="body-zh">第 5、6 兩列，講義的是這樣：</p><div class="formula">5｜做得到但容易誤會<br>看到：360 × 800 一打開，「新增任務」還在導覽後面，要往下捲才看得到<br>在哪：回歸 卡 ⑧<br>狀態：還沒修<br><br>6｜小問題<br>看到：確認、完成失敗的對話框和新增任務的「專案」，右邊都被裁掉一截；「沒有任務」的「新增任務」比上面的卡寬<br>在哪：卡 ⑤、卡 ⑥、卡 ⑧、回歸 卡 ⑧<br>狀態：還沒修</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 10 步：Issues：新的一筆排進去，第一筆改狀態（2／3）</p>
+    <p><b>接下一張</b>：第 10 步：Issues：新的一筆排進去，第一筆改狀態（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b74">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>Issues：新的一筆排進去，第一筆改狀態</h2>
+    <div class="body"><p class="body-zh">第一列的內文：</p><div class="copy">看到：「沒有任務」的「新增任務」在導覽後面，捲不動
+在哪：卡 ⑧
+狀態：修好了，回歸兩個尺寸都走完</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 10 步：Issues：新的一筆排進去，第一筆改狀態（3／3）</p>
+    <p><b>接下一張</b>：第 10 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b74">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>Issues：新的一筆排進去，第一筆改狀態</h2>
+    <div class="body"><p class="see">做完會看到：Issues 六列，第 5 列是新的那一筆，小問題在最後。第一列的狀態是修好了，其他五列都是還沒修。</p><figure class="shot wide"><img src="assets/ch14/L5-09-Issues六筆.png" alt="做好的 Issues，白底的框，「Issues｜問題清單」下面六列。第 1 列「1｜做不下去」，狀態改成「修好了，回歸兩個尺寸都走完」；第 2～4 列做得到但容易誤會，還沒修；第 5 列是新的「5｜做得到但容易誤會」，看到：360 × 800 一打開，「新增任務」還在導覽後面，要往下捲才看得到；在哪：回歸 卡 ⑧；第 6 列「6｜小問題」，看到的最後多了「『沒有任務』的『新增任務』比上面的卡寬」，在哪多了回歸 卡 ⑧" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 10 步：Issues：新的一筆排進去，第一筆改狀態的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 11 步：把 Test Log 複製一份，改名 Retest，寫回歸紀錄。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b75">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>把 Test Log 複製一份，改名 Retest，寫回歸紀錄</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 點 Test Log，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>在 Layers 雙擊複本的名字，改成 Retest，按 Return（Windows 是 Enter）。</li><li>照上一步改字的做法，從最下面那一列改起，一列一列往上，最後改標題。</li></ul><p class="body-zh">名字：</p><div class="copy">Retest</div><p class="body-zh">標題：</p><div class="copy">Retest｜回歸紀錄</div><p class="see">做完會看到：Retest 在修正前那一張的右邊，Test / 任務測試 又變寬了，不用改回。Test Log 的字沒有變。</p></div><figure class="shot"><img src="assets/ch14/L5-08-Retest完成.png" alt="做好的 Retest，白底的框，最上面是「Retest｜回歸紀錄」。下面卡 ① 到卡 ⑧ 八列：卡 ①②③④⑦ 都是「360、402 都走完」；卡 ⑤⑥ 多一行「還在：360 的……對話框右邊被裁（問題 6）；402 沒有被裁」；卡 ⑧ 多三行，「看到：360 要往下捲才看到『新增任務』（記成問題 5）；402 一打開就看到」「看到：360 的『新增任務』比上面的卡寬一點（併進問題 6）」和「還在：360 的『提醒時間』（問題 3）、『專案』被裁（問題 6）；按『建立任務』後沒有提示（問題 2）」" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Retest 在修正前那一張的右邊，Test / 任務測試 又變寬了，不用改回。Test Log 的字沒有變。</p>
+    <p><b>對應講義</b>：動手第 11 步：把 Test Log 複製一份，改名 Retest，寫回歸紀錄</p>
+    <p><b>接下一張</b>：第 12 步：規則表「原型」加一行回歸。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b76">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>規則表「原型」加一行回歸</h2>
+    <div class="body"><ul class="pts"><li>在畫布上捲到規則表最下面，找到小標題「原型」。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，按 Return（Windows 是 Enter）。</li><li>按 Cmd+A（Windows 是 Ctrl+A）整段選起，再按 →，游標跳到整段字的最後面。</li><li>按 Return（Windows 是 Enter）換行，貼上下面那一行，按 Esc。</li><li>在 Layers 展開主線、Rules，點最下面那一層，名字是「點了沒反應」開頭的那段字。</li><li>記下右側的 Y 和 H。</li><li>在 Layers 點 Rules，H 改成這段字的 Y ＋ H ＋ 16。</li><li>在 Layers 點主線，H 改成 Rules 的 H ＋ 20。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「原型」底下那段字，最後多了一行回歸，字的樣子和上面幾行一樣。規則表下緣沒有蓋到字，主線沒有壓到旁邊的 Section。</p>
+    <p><b>對應講義</b>：動手第 12 步：規則表「原型」加一行回歸（1／2）</p>
+    <p><b>接下一張</b>：第 12 步：規則表「原型」加一行回歸（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b76">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>規則表「原型」加一行回歸</h2>
+    <div class="body"><div class="copy">回歸　修完先重做那一步，再從起點走每張卡，360 × 800、402 × 874 各走一次｜放不放得下看最小的尺寸：沒有任務 360 放不下，開 Vertical；402 放得下，開了也不會多出捲動</div><div class="formula">這段字：Y 4228、H 408<br>Rules H：4228 ＋ 408 ＋ 16 ＝ 4652<br>主線 H：4652 ＋ 20 ＝ 4672</div><p class="body-zh">範例是照講義的字算的。你的規則表字數不一樣，數字也會不一樣，照你自己的數字算。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 12 步：規則表「原型」加一行回歸（2／2）</p>
+    <p><b>接下一張</b>：第 12 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b76">
+  <div class="frame">
+    <div class="kicker">第 5 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>規則表「原型」加一行回歸</h2>
+    <div class="body"><p class="see">做完會看到：「原型」底下那段字，最後多了一行回歸，字的樣子和上面幾行一樣。規則表下緣沒有蓋到字，主線沒有壓到旁邊的 Section。</p><figure class="shot wide"><img src="assets/ch14/L5-10-規則表補回歸一行.png" alt="規則表最下面：小標題原型，下面那段字依序是點了沒反應、轉場、蓋上一層、捲動，最後新的一行：回歸　修完先重做那一步，再從起點走每張卡，360 × 800、402 × 874 各走一次｜放不放得下看最小的尺寸……，標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 12 步：規則表「原型」加一行回歸的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b77 CH14-L5#b78">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>版本紀錄裡有「修正前（360 × 800）」。</li><li>Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log、Issues、修正前、Retest 七樣，修正前是 360 × 800。</li><li>主線的畫面都是 402 × 874，主線右邊沒有蓋到 IA / 工作室。</li><li>播「沒有任務」，在 402 × 874 一打開就看得到「新增任務」，點了到新增任務。</li><li>Retest 八列，每一列都寫了兩個尺寸走完了沒有；還沒修的問題遇到了，寫的是問題幾號。</li><li>Issues 第一筆是修好了；回歸新看到的分了級，照第 4 節排進去，Retest 寫的問題幾號和 Issues 對得上。</li><li>Test Log 的字沒有改。</li><li>規則表「原型」最後一行是回歸。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：版本紀錄裡有「修正前（360 × 800）」；Test / 任務測試 裡有 Test Plan、Task Cards、Walkthrough、Test Log、Issues、修正前、Retest 七樣，修正前是 360 × 800；主線的畫面都是 402 × 874，主線右邊沒有蓋到 IA / 工作室……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b79 CH14-L5#b80 CH14-L5#b81 CH14-L5#b82">
+  <div class="frame">
+    <div class="kicker">第 5 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>修完，可以只播修過的那一張嗎</td><td>不行。那一張只是回歸的第一步。修的時候改到的，可能是元件或好幾張畫面共用的東西，只看那一張看不出別張有沒有被弄壞。從起點把每張卡都走一次，360 × 800、402 × 874 各一次。</td></tr><tr><td>Issues 裡還有好幾筆沒修，第十四章算做完了嗎</td><td>算。測試計畫的「什麼算成功」寫的是八張卡都走得完，問題清單沒有「做不下去」。第一筆的小標還寫著做不下去，可是它修好了；還沒修的裡面沒有做不下去，就達到了。其他的寫著還沒修，紀錄留在 Test / 任務測試。</td></tr><tr><td>播放修正前的那一張，在按鈕的位置點下去也會進新增任務</td><td>那是原型的點擊穿過了沒接連線的導覽。真的 App 裡點不到被擋住的按鈕，不能算修好了。看的是按鈕有沒有出現在畫面上。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：修完，可以只播修過的那一張嗎；Issues 裡還有好幾筆沒修，第十四章算做完了嗎；播放修正前的那一張，在按鈕的位置點下去也會進新增任務。</p>
+    <p><b>對應講義</b>：常見問題。</p>
+    <p><b>接下一張</b>：打開第十四章範例。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b83 CH14-L5#b84 CH14-L5#b85 CH14-L5#b86 CH14-L5#b87">
+  <div class="frame">
+    <div class="kicker">第 5 節｜看範例</div>
+    <h2 class="h-xl">打開第十四章範例</h2>
+    <div class="body"><p class="body-zh">範例是第 1～5 節做完的樣子，只看不改。範例的主色是工作室綠，主線的畫面是 402 × 874。</p><p><a class="btn" href="https://www.figma.com/design/XCJ5xTebLcBvxm4vrN5JuK/" target="_blank" rel="noopener">打開第十四章範例</a></p><p class="body-zh">Test / 任務測試 裡從左到右是 Test Plan、Task Cards、Walkthrough、Test Log、Issues、修正前、Retest。拿 Issues 第一筆和修正前那一張，對照主線裡的「沒有任務」，看修了什麼。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例是第 1～5 節做完的樣子，只看不改。Test / 任務測試 裡從左到右是 Test Plan、Task Cards、Walkthrough、Test Log、Issues、修正前、Retest。</p>
+    <p><b>對應講義</b>：打開第十四章範例</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="CH14-L5#b88 CH14-L5#b89 CH14-L5#b90">
+  <div class="frame">
+    <div class="kicker">第 5 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>動手修之前，為什麼要存版本，又另外複製一張修正前？</li><li>回歸的順序是什麼？修過的只有一張畫面，為什麼八張卡都要再走？</li><li>修完改回 402 × 874 再走一次，是要確認什麼？</li><li>修完才看到「一打開看不到按鈕」，為什麼是做得到但容易誤會，不和原本那一筆合在一起？</li><li>Issues 還有幾筆沒修，怎麼判斷這一輪算不算成功？</li></ol><p class="next">第十四章到這裡做完：從需求摘要寫出任務卡，走查、換手機照卡走，把問題分級，修了最嚴重的一處，再回歸確認。Test / 任務測試 裡的紀錄，第十五章做交付包的時候會用到。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第十四章到這裡做完：從需求摘要寫出任務卡，走查、換手機照卡走，把問題分級，修了最嚴重的一處，再回歸確認。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：本章結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+// 圖片：<img> 都是 loading="lazy"，翻到哪張就把這張和前一張、後兩張改成立即載入
+function warm(n){for(let j=n-1;j<=n+2;j++){const s=slides[j];if(s)s.querySelectorAll('img[loading="lazy"]').forEach(im=>{im.loading='eager';});}}
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  warm(idx);
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
