@@ -23,7 +23,7 @@ course-decks-portal/
 
 ---
 
-## 課程清單（19 課程 · 114 deck · 5596 頁 · 440.5 hr）
+## 課程清單（19 課程 · 114 deck · 5606 頁 · 440.5 hr）
 
 | 課程資料夾 | 課程 | 時數 | Deck | 頁數 | 主題色 |
 |---|---|---:|---:|---:|---|
@@ -44,7 +44,7 @@ course-decks-portal/
 | [prompt-basic-decks](prompt-basic-decks/) | 從「問 AI」到「交辦 AI」 | 6hr | 1 | 32 | 靛藍瓷 |
 | [simple-ai-decks](simple-ai-decks/) | 創業 AI 實戰 | 3hr | 1 | 22 | 森林墨 |
 | [ccs-foundations-decks](ccs-foundations-decks/) | CCS GenAI Foundations 認證 | 自學 | 1 | 28 | 靛藍瓷 |
-| [uiux-designer-decks](uiux-designer-decks/) | UI/UX 設計師（第一～十六章） | — | 16 | 3001 | 靛藍瓷 |
+| [uiux-designer-decks](uiux-designer-decks/) | UI/UX 設計師（第一～十六章） | — | 16 | 3011 | 靛藍瓷 |
 
 ---
 
