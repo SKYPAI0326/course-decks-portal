@@ -1,0 +1,2981 @@
+<!DOCTYPE html>
+<!-- 來源：EX1-R0 開場＋EX1-L1～L4 修飾稿（R0-開場 v3 m1、L1-從底部升起的面板 v2 m1、L2-同一格畫成選單比一比 v1 m1、L3-建立任務後的成功與警告 v2 m1、L4-確認和失敗做成兩個變體 v2 m1）。段落編號依 共學專案/工具/定稿檢查.py --編號（修飾稿與同版定稿區塊相同）。外殼（樣式、翻頁程式）沿用 ch16.html（同 ch08～ch15：2026-12-08 閱讀性調整、圖片延後載入）。附加單元沒有目錄頁，封面標題取自開場標題（EX1-R0#b02），去掉「開場：」。 -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>附加單元｜蓋上來的層，還有從底部升起和貼著一格展開的｜UI/UX 設計師｜講師投影片</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 主題色：靛藍瓷（guizang-ppt-skill themes.md） */
+    --ink:#0a1f3d;
+    --ink-rgb:10,31,61;
+    --paper:#f1f3f5;
+    --paper-rgb:241,243,245;
+    --paper-tint:#e4e8ec;
+    --ink-tint:#152a4a;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display",Georgia,serif;
+    --serif-zh:"Noto Serif SC","Noto Serif TC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC","Noto Sans TC",source-han-sans-sc,"PingFang TC","Microsoft JhengHei",sans-serif;
+    /* 版面單位：以 16:9 畫面為基準，寬或高較受限的那一邊決定大小 */
+    --u:min(1vw,1.7778vh);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased}
+
+  /* WebGL 雙背景 */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+
+  /* Deck 容器與翻頁 */
+  #deck{position:fixed;inset:0;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .8s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:9vh 5vw 8vh;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+  .slide.light{color:var(--ink)}
+  .slide.dark{color:var(--paper)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.light::before{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.18);backdrop-filter:none}
+
+  /* 投影片外的固定框（頁碼、篇代號、來源註記；不在任何 section 內） */
+  #chrome{position:fixed;left:5vw;right:5vw;top:3vh;z-index:30;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:max(11px,calc(var(--u)*.8));letter-spacing:.14em;color:var(--paper);opacity:.62;pointer-events:none;transition:color .6s}
+  #chrome .sep{display:inline-block;width:32px;height:1px;background:currentColor;opacity:.4;vertical-align:middle;margin:0 1em}
+  #srcnote{position:fixed;left:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.08em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  #hint{position:fixed;right:5vw;bottom:3vh;z-index:30;font-family:var(--mono);font-size:max(10px,calc(var(--u)*.7));letter-spacing:.14em;color:var(--paper);opacity:.45;pointer-events:none;transition:color .6s}
+  body.light-bg #chrome,body.light-bg #srcnote,body.light-bg #hint{color:var(--ink)}
+
+  /* 字體層級 */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  html:not(.mobile-reader) .frame{margin-left:-3vw;padding-left:3vw} /* 可視範圍往左放寬，清單圓點與編號不被切；文字位置不變 */
+  .center-v{justify-content:center}
+  .kicker{font-family:var(--mono);font-size:max(11px,calc(var(--u)*.95));letter-spacing:.16em;opacity:.66;margin-bottom:1.6vh}
+  .h-hero{font-family:var(--serif-zh);font-weight:900;font-size:calc(var(--u)*6.2);line-height:1.08;letter-spacing:-.01em;margin-bottom:3vh}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:calc(var(--u)*2.9);line-height:1.22;margin-bottom:2.6vh}
+  .h-md{font-family:var(--serif-zh);font-weight:600;font-size:calc(var(--u)*1.65);line-height:1.35;margin-bottom:1.2vh}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:calc(var(--u)*1.7);line-height:1.55;opacity:.9}
+  .hero .lead{max-width:62vw}
+  .meta-row{margin-top:2.4vh;font-family:var(--mono);font-size:max(12px,calc(var(--u)*1));letter-spacing:.12em;opacity:.7}
+  .body-zh{font-size:calc(var(--u)*1.3);line-height:1.7}
+  .cap{font-size:calc(var(--u)*1.05);line-height:1.6;opacity:.72}
+  em{font-family:var(--serif-en),var(--serif-zh);font-style:italic;font-weight:inherit;position:relative;z-index:1;font-synthesis-style:none}
+  em::after{content:"";position:absolute;left:-.08em;right:-.08em;bottom:.04em;height:.26em;z-index:-1;border-radius:1px}
+  .slide.light em::after{background:rgba(var(--ink-rgb),.14)}
+  .slide.dark em::after{background:rgba(var(--paper-rgb),.22)}
+  code{font-family:var(--mono);font-size:.92em;padding:.05em .35em;border-radius:3px;background:rgba(var(--ink-rgb),.08)}
+  b{font-weight:700}
+
+  /* 版面 */
+  .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.2vh}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+  .body.split{display:grid}
+  .split.img-r{grid-template-columns:5fr 6fr;align-items:start}
+  .split > *{min-width:0}
+  .grid-3c{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+  .card-box{border:1px solid rgba(var(--ink-rgb),.2);background:rgba(255,255,255,.6);border-radius:6px;padding:2.2vh 1.6vw}
+  .card-box .pts{margin-top:.6vh}
+
+  ul.pts,ol.pts{padding-left:1.4em;display:flex;flex-direction:column;gap:1.1vh}
+  .pts li{font-size:calc(var(--u)*1.3);line-height:1.6}
+  .pts.big li{font-size:calc(var(--u)*1.55)}
+  .pts ul{padding-left:1.2em;margin-top:.8vh;display:flex;flex-direction:column;gap:.6vh}
+  .pts ul li{font-size:calc(var(--u)*1.2)}
+  .card-box .pts li{font-size:calc(var(--u)*1.2)}
+  .see{font-size:calc(var(--u)*1.25);line-height:1.6;padding:1.2vh 1.1vw;border-left:3px solid var(--ink);background:rgba(var(--ink-rgb),.06);margin-top:1.6vh}
+  .warn{font-size:calc(var(--u)*1.15);line-height:1.6;padding:1vh 1.1vw;border-left:3px dashed rgba(var(--ink-rgb),.6);background:rgba(var(--ink-rgb),.04);margin-top:1.4vh}
+  .callout{padding:1.4vh 1.6vw;border-left:3px solid currentColor;font-family:var(--serif-zh);font-size:calc(var(--u)*1.3);line-height:1.6;background:rgba(var(--ink-rgb),.05)}
+  .callout.q{font-size:calc(var(--u)*1.4)}
+  .callout.tree{font-family:var(--sans-zh);line-height:1.95}
+  .next{margin-top:auto;padding-top:1.6vh;border-top:1px solid rgba(var(--ink-rgb),.2);font-size:calc(var(--u)*1.2);line-height:1.6;opacity:.85}
+  .next::before{content:"→ ";font-family:var(--mono)}
+  .copy{white-space:pre-wrap;font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.1);line-height:1.75;padding:1.2vh 1.1vw;background:rgba(255,255,255,.7);border:1px dashed rgba(var(--ink-rgb),.3);border-radius:4px}
+  .btn{display:inline-flex;align-items:center;gap:.5em;padding:1vh 1.4vw;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-size:calc(var(--u)*1.15);font-weight:500}
+  .btn::after{content:"↗"}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;margin-right:.35em;border-radius:999px;background:var(--ink);color:var(--paper);font-family:var(--serif-en);font-size:.62em;vertical-align:.25em}
+  .num + .num{margin-left:-.1em}
+
+  table.tb{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.2);line-height:1.5;background:rgba(255,255,255,.55)}
+  table.tb.small{font-size:calc(var(--u)*1.05)}
+  .tb th,.tb td{border:1px solid rgba(var(--ink-rgb),.2);padding:.9vh .8vw;text-align:left;vertical-align:top}
+  .tb th{background:rgba(var(--ink-rgb),.08);font-weight:600}
+  .tb .cap{font-size:.85em}
+  .sw{display:inline-block;width:1em;height:1em;border:1px solid rgba(var(--ink-rgb),.3);border-radius:3px;vertical-align:-.12em;margin-right:.35em}
+  .sw.lg{width:1.5em;height:1.5em;vertical-align:-.35em}
+
+  figure{margin:0}
+  figure.shot{display:flex;flex-direction:column;align-items:center;min-width:0}
+  figure.shot img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff;box-shadow:0 6px 24px rgba(var(--ink-rgb),.12)}
+  figure.shot.small-img img{max-height:52vh}
+  figure figcaption{font-size:calc(var(--u)*1);opacity:.72;text-align:center;margin-top:.8vh;line-height:1.4}
+  .phones{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:2vw}
+  .phones img{display:block;max-height:58vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:10px}
+  .pair{display:flex;gap:2vw;justify-content:center;align-items:flex-start}
+  .pair img{display:block;max-height:56vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  ol.flow{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;counter-reset:f}
+  ol.flow li{counter-increment:f;position:relative;padding:1.6vh 1vw;border-top:2px solid var(--ink);font-size:calc(var(--u)*1.2);line-height:1.5}
+  ol.flow li::before{content:counter(f);display:block;font-family:var(--serif-en);font-style:italic;font-size:1.4em;opacity:.5;margin-bottom:.6vh}
+  ol.flow li:not(:last-child)::after{content:"→";position:absolute;right:-1vw;top:1.6vh;opacity:.5}
+  .ratio-row{display:flex;align-items:center;flex-wrap:wrap;gap:.6em;font-size:calc(var(--u)*1.45);padding:1.6vh 1.4vw;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:rgba(255,255,255,.6)}
+  .ratio-row .lbl{min-width:7em;font-weight:600}
+  .ratio-row .on{opacity:.6;font-size:.85em}
+  .ratio-row .val{margin-left:auto;font-family:var(--serif-en);font-weight:700;font-size:1.5em}
+  .ratio-row .tag-g,.ratio-row .tag-r{font-size:.8em;padding:.2em .7em;border-radius:999px;color:#fff}
+  .ratio-row .tag-g{background:#15803D}
+  .ratio-row .tag-r{background:#B91C1C}
+  .err-sample{align-self:flex-start;color:#B91C1C;background:#fff;font-size:calc(var(--u)*1.8);padding:1.6vh 1.6vw;border:1px solid rgba(var(--ink-rgb),.15);border-radius:6px}
+  .slide.dark .pts li{color:var(--paper)}
+  .done-list{margin:2vh 0 3vh}
+
+  /* 講義示意圖（照 _src/*.tpl 原樣，依篇各自限定範圍） */
+  .demo{--text:#1E293B;--muted:#5F6C80;--line:#CBD5E1;color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+  /* 第二章示意圖：定稿 figure[data-kind=示意] 原樣搬入，樣式寫在行內；這裡只加外框與縮放 */
+  .demo{background:#fff;border:1px solid rgba(var(--ink-rgb),.15);border-radius:8px;padding:2vh 1.4vw;align-self:start;min-width:0}
+  .demo figure{margin:0}
+  .demo figcaption{font-size:14px;color:var(--muted);opacity:1;text-align:left;margin-top:12px;line-height:1.5}
+  @media (min-height:900px) and (min-width:1600px){ .demo{zoom:1.2} }
+  @media (min-height:1150px) and (min-width:2000px){ .demo{zoom:1.5} }
+  @media (max-height:860px){ .demo{zoom:.85} }
+  @media (max-height:700px){ .demo{zoom:.7} }
+
+  /* 第二章：算式、三圖並排、深色頁的按鈕 */
+  .formula{font-family:var(--mono),var(--sans-zh);font-size:calc(var(--u)*1.45);line-height:1.8;padding:1.4vh 1.4vw;background:rgba(255,255,255,.65);border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;margin:1.2vh 0}
+  .grid-3c figure.shot img{max-height:46vh}
+  .pair img{max-height:44vh}
+  .slide.dark .btn{background:var(--paper);color:var(--ink)!important}
+  html.mobile-reader .formula{font-size:14px}
+  html.mobile-reader .pair{flex-direction:column;align-items:center}
+
+  /* 示意圖裡的截圖、並排兩張圖放在半邊欄時，限制在欄內 */
+  .demo figure img{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto}
+  .split .pair img{max-width:calc(50% - 1vw)}
+
+  /* 第三章：寬截圖放在文字下方、兩張寬圖上下排、兩張圖並排縮進欄內 */
+  figure.shot.wide img{max-height:52vh}
+  .stack2{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+  .stack2 img{display:block;max-height:30vh;width:auto;max-width:100%;border:1px solid rgba(var(--ink-rgb),.2);border-radius:6px;background:#fff}
+  .copy + .copy{margin-top:1vh}
+  .pair.fit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2vw;align-items:start}
+  .pair.fit img{max-width:100%;max-height:52vh}
+  .callout + .callout{margin-top:1vh}
+  html.mobile-reader .stack2 img{max-height:none;width:100%}
+  html.mobile-reader .pair.fit{grid-template-columns:1fr}
+
+  /* 講者備註：預設隱藏，按 N 顯示 */
+  aside.notes{display:none}
+  body.show-notes .slide aside.notes{display:block;position:absolute;left:5vw;right:5vw;bottom:7vh;max-height:42vh;overflow:auto;z-index:20;padding:1.6vh 1.4vw;border-radius:8px;background:rgba(var(--ink-rgb),.95);color:var(--paper);border:1px solid rgba(var(--paper-rgb),.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:max(14px,calc(var(--u)*1.1));line-height:1.7}
+  body.show-notes .slide.dark aside.notes{background:rgba(var(--paper-rgb),.97);color:var(--ink)}
+  aside.notes p + p{margin-top:.6vh}
+  #notes-toggle{display:none}
+
+  /* Esc 篇目跳轉（投影片外） */
+  #index{position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:8vh 8vw;background:rgba(var(--ink-rgb),.95);backdrop-filter:blur(10px);color:var(--paper)}
+  body.show-index #index{display:block}
+  #index h2{font-family:var(--mono);font-weight:500;font-size:max(12px,calc(var(--u)*.9));letter-spacing:.2em;opacity:.6;margin-bottom:3vh}
+  #index ol{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:1.2vh 3vw}
+  #index button{all:unset;cursor:pointer;display:flex;gap:1.2em;align-items:baseline;width:100%;padding:1.2vh 0;border-bottom:1px solid rgba(var(--paper-rgb),.18);font-family:var(--serif-zh);font-size:max(15px,calc(var(--u)*1.35))}
+  #index button:hover,#index button.cur{color:#fff;border-bottom-color:rgba(var(--paper-rgb),.7)}
+  #index .k{font-family:var(--mono);font-size:.7em;opacity:.6;min-width:7em}
+
+  /* 手機閱讀模式：窄螢幕改成直向捲動 */
+  html.mobile-reader,html.mobile-reader body{overflow:auto!important;height:auto!important}
+  html.mobile-reader #deck{position:static!important;transform:none!important;display:block!important;width:100%!important;height:auto!important}
+  html.mobile-reader .slide{width:100%!important;height:auto!important;padding:16px 18px 22px!important;overflow:visible!important;border-bottom:3px solid rgba(127,127,127,.3)}
+  html.mobile-reader .slide.light{background:var(--paper)}
+  html.mobile-reader .slide.dark{background:var(--ink)}
+  html.mobile-reader .slide::before{display:none}
+  html.mobile-reader canvas.bg,html.mobile-reader #chrome,html.mobile-reader #srcnote,html.mobile-reader #hint{display:none!important}
+  html.mobile-reader .frame{overflow:visible}
+  html.mobile-reader .h-hero{font-size:clamp(28px,9vw,44px)}
+  html.mobile-reader .h-xl{font-size:clamp(20px,6vw,30px)}
+  html.mobile-reader .h-md{font-size:clamp(16px,4.6vw,22px)}
+  html.mobile-reader .lead{font-size:clamp(15px,4.4vw,20px)}
+  html.mobile-reader .kicker{font-size:11px}
+  html.mobile-reader .body-zh,html.mobile-reader .pts li,html.mobile-reader .pts.big li,html.mobile-reader .card-box .pts li,html.mobile-reader .pts ul li,html.mobile-reader .callout,html.mobile-reader .callout.q,html.mobile-reader .see,html.mobile-reader .warn,html.mobile-reader .next,html.mobile-reader ol.flow li{font-size:15px}
+  html.mobile-reader .cap,html.mobile-reader .copy,html.mobile-reader table.tb,html.mobile-reader table.tb.small,html.mobile-reader .btn,html.mobile-reader figure figcaption{font-size:13px}
+  html.mobile-reader .ratio-row{font-size:15px}
+  html.mobile-reader .err-sample{font-size:17px}
+  html.mobile-reader .split,html.mobile-reader .split.img-r,html.mobile-reader .body.split,html.mobile-reader .grid-3c,html.mobile-reader ol.flow{grid-template-columns:1fr!important}
+  html.mobile-reader ol.flow li::after{display:none}
+  html.mobile-reader .phones{grid-template-columns:repeat(2,1fr)}
+  html.mobile-reader .phones img,html.mobile-reader .pair img,html.mobile-reader figure.shot img{max-height:none;width:100%}
+  html.mobile-reader .pair img{width:auto;max-width:100%}
+  html.mobile-reader .hero .lead{max-width:none}
+  html.mobile-reader .demo{zoom:1;overflow-x:auto}
+  html.mobile-reader table.tb{display:block;overflow-x:auto}
+  html.mobile-reader #notes-toggle{display:block;position:fixed;right:12px;bottom:12px;z-index:50;font:12px var(--mono);padding:8px 14px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.4);background:var(--paper);color:var(--ink)}
+  html.mobile-reader body.show-notes .slide aside.notes{position:static;max-height:none;margin-top:12px;box-shadow:none;font-size:13px}
+  /* 2026-12-08 閱讀性調整（檢核後使用者「照建議改」）：繁中字型優先、內文放大、行寬上限、內容在畫面垂直置中、頁首頁尾加深。
+     只作用在投影模式（手機閱讀模式不變）。放大後仍放不下的頁，section 加 class="compact" 回到原本字級。 */
+  :root{
+    --serif-zh:"Noto Serif TC",source-han-serif-tc,"Noto Serif SC",serif;
+    --sans-zh:"Noto Sans TC","PingFang TC","Microsoft JhengHei",source-han-sans-tc,"Noto Sans SC",sans-serif;
+  }
+  #chrome{opacity:.78;letter-spacing:.04em}
+  #srcnote,#hint{opacity:.72;letter-spacing:.02em;font-size:max(12px,calc(var(--u)*.78))}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :first-child{margin-top:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > :last-child{margin-bottom:auto}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .body{flex:0 1 auto}
+  html:not(.mobile-reader) .slide:not(.hero) .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:calc(var(--u)*56)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts li{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts.big li{font-size:calc(var(--u)*1.8)}
+  html:not(.mobile-reader) .slide:not(.compact) .pts ul li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .card-box .pts li{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .body-zh{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .see{font-size:calc(var(--u)*1.5)}
+  html:not(.mobile-reader) .slide:not(.compact) .warn{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout{font-size:calc(var(--u)*1.55)}
+  html:not(.mobile-reader) .slide:not(.compact) .callout.q{font-size:calc(var(--u)*1.65)}
+  html:not(.mobile-reader) .slide:not(.compact) .next{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) .copy{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb{font-size:calc(var(--u)*1.4)}
+  html:not(.mobile-reader) .slide:not(.compact) table.tb.small{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) .cap{font-size:calc(var(--u)*1.25)}
+  html:not(.mobile-reader) .slide:not(.compact) figure figcaption{font-size:calc(var(--u)*1.2)}
+  html:not(.mobile-reader) .slide:not(.compact) ol.flow li{font-size:calc(var(--u)*1.35)}
+  html:not(.mobile-reader) .slide:not(.compact) .btn{font-size:calc(var(--u)*1.3)}
+  html:not(.mobile-reader) .slide:not(.compact) .tb .cap{font-size:.85em}
+  html:not(.mobile-reader) .slide:not(.compact) .demo figcaption{font-size:14px}
+  html:not(.mobile-reader) .slide:not(.hero) > .frame > .next{margin-top:2.4vh}
+  html:not(.mobile-reader) .slide.compact .body:not(.split) > :is(ul.pts,ol.pts,p,.see,.warn,.callout,.next,.cap,.body-zh){max-width:none}
+  html:not(.mobile-reader) .slide.img-sm figure.shot img{max-height:min(38vh,calc(100vh - 400px))}
+  html:not(.mobile-reader) .slide.img-sm .pair img{max-height:32vh}
+</style>
+</head>
+<body>
+<canvas id="bg-dark" class="bg"></canvas>
+<canvas id="bg-light" class="bg"></canvas>
+<div id="chrome"><div>UI/UX 設計師<span class="sep"></span>附加單元｜蓋上來的層，還有從底部升起和貼著一格展開的<span class="sep"></span><span id="part"></span></div><div id="pager"></div></div>
+<div id="srcnote">來源：EX1-R0 開場＋L1～L4 修飾稿</div>
+<div id="hint">← → 翻頁 · N 講者備註 · Esc 篇目</div>
+<div id="index" role="dialog" aria-label="篇目"><h2>篇目 · 點選跳到該篇</h2><ol></ol></div>
+<button id="notes-toggle" type="button">講者備註</button>
+
+<div id="deck">
+<!-- ===== EX1-R0 ===== -->
+<section class="slide dark hero cover" data-source="EX1-R0#b01 EX1-R0#b02">
+  <div class="frame center-v">
+    <div class="kicker">UI/UX 設計師</div>
+    <h1 class="h-hero">附加單元｜蓋上來的層，還有從底部升起和貼著一格展開的</h1>
+    
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：附加單元封面。第十二章接過兩種蓋上來的層。</p>
+    <p><b>對應講義</b>：開場的位置列與標題；附加單元沒有目錄頁，封面標題取自開場標題。</p>
+    <p><b>接下一張</b>：開場：蓋上來的層，還有從底部升起和貼著一格展開的。</p>
+  </aside>
+</section>
+
+<section class="slide dark hero divider" data-source="EX1-R0#b02 EX1-R0#b03 EX1-R0#b04">
+  <div class="frame center-v">
+    <div class="kicker">附加單元</div>
+    <h1 class="h-hero">開場：蓋上來的層，還有從底部升起和貼著一格展開的</h1>
+    <p class="lead">第十二章接過兩種蓋上來的層。按「標記為完成」，確認對話框蓋在詳情上，問完才收走；完成之後，Toast 浮上來，過幾秒自己收起。手機上蓋上來的層還有別的樣子，從畫面底部升起一塊面板，或貼著你點的那一格展開一排選項。這個附加單元回到你的 Figma 檔，把新增任務的「專案」接成從底部升起的面板，讓提示分成成功和警告，最後把兩種對話框整理成同一個元件。</p><p class="meta-row">附加單元不在第一章開場說的整門課順序裡，是十六章都做完之後，再多學一點的地方，這一個叫做「彈出層補完」。不做也不影響前面十六章做好的東西。它用的是第十五章做完的 Figma 檔，開場不用改你的檔案。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章接過兩種蓋上來的層。附加單元不在第一章開場說的整門課順序裡，是十六章都做完之後，再多學一點的地方，這一個叫做「彈出層補完」。</p>
+    <p><b>對應講義</b>：開場的導言與第一段。</p>
+    <p><b>接下一張</b>：新增任務還有兩個地方沒做完。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b05 EX1-R0#b06 EX1-R0#b07 EX1-R0#b08 EX1-R0#b09 EX1-R0#b10 EX1-R0#b11 EX1-R0#b12">
+  <div class="frame">
+    <div class="kicker">開場｜故事</div>
+    <h2 class="h-xl">新增任務還有兩個地方沒做完</h2>
+    <div class="body"><ul class="pts"><li>第六章第 5 節做新增任務的時候，「專案」用的是下拉。第 4 節說過理由，專案數量多，全部攤開會佔掉大半個畫面，收成一格比較省地方。</li><li>那一節只做了收起來的樣子。格子裡寫著「官網改版」，右邊一個向下的箭頭，看起來點得開。可是原型裡點它，不會打開任何東西，看的人不知道還有哪些專案可以選。</li><li>另一個地方在第十四章。第 4 節排出的問題清單裡，第 2 筆是這一行：</li></ul><div class="callout q">「按『建立任務』和按『取消』，都回到同一張清單，沒有提示」<br><span class="cap">第十四章第 4 節，問題清單第 2 筆</span></div><ul class="pts"><li>第十四章第 5 節修的是最嚴重的那一筆，這一筆到現在還寫著還沒修。</li><li>它對得到需求摘要必做的最後一行「新增任務：主管把當天的工作放進 App，取代貼群組」。主管按了「建立任務」，畫面回到清單，卻沒有一句話說工作放進去了。他不確定成員看不看得到，很可能又到群組貼一次。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第六章第 5 節做新增任務的時候，「專案」用的是下拉。那一節只做了收起來的樣子。另一個地方在第十四章。「按『建立任務』和按『取消』，都回到同一張清單，沒有提示」第十四章第 5 節修的是最嚴重的那一筆，這一筆到現在還寫著還沒修。</p>
+    <p><b>對應講義</b>：故事／新增任務還有兩個地方沒做完</p>
+    <p><b>接下一張</b>：蓋上來的層，看三件事挑。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b13 EX1-R0#b14 EX1-R0#b15 EX1-R0#b16 EX1-R0#b17">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">蓋上來的層，看三件事挑</h2>
+    <div class="body"><ul class="pts"><li>第十二章開場舉過三個例子。在相簿刪照片，先跳出一個框問你要不要刪。在網頁上按「分享」，畫面下方升起一塊，列出可以分享的地方，第十二章叫它分享選單；這個附加單元照它從底邊升起的樣子，叫它底部面板。複製連結，畫面下方閃出一行「已複製」。</li><li>第十二章用這三個例子看的是會不會擋住你。這個附加單元多加一個例子，再多看它會不會自己走、從哪裡出來、點外面關不關。</li><li>新的例子在聊天 App 裡。長按一則訊息，那則訊息旁邊冒出一小排選項，回覆、複製、刪除，緊貼著你按的地方。點一個，或點旁邊空白的地方，那一排就收起來。第六章做的下拉選單，收起來是一格，點開之後可以是這種貼著格子展開的選單，也可以是底部面板。這個附加單元說的選單，只指點開後貼著格子展開的那一排。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章開場舉過三個例子。第十二章用這三個例子看的是會不會擋住你。新的例子在聊天 App 裡。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／蓋上來的層，看三件事挑（1／3）</p>
+    <p><b>接下一張</b>：蓋上來的層，看三件事挑。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b18">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">蓋上來的層，看三件事挑</h2>
+    <div class="body"><div class="demo"><figure data-kind="示意">
+<div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:12px;line-height:1.4;color:#1F2933">
+<div style="width:150px">
+<div style="position:relative;width:150px;height:260px;border:2px solid #9AA5B1;border-radius:8px;background:#F5F7FA;overflow:hidden">
+<div style="padding:8px">任務詳情</div>
+<div style="position:absolute;inset:0;background:rgba(0,0,0,0.35)"></div>
+<div style="position:absolute;left:14px;right:14px;top:86px;background:#FFFFFF;border-radius:8px;padding:10px">把這件任務標記為完成？<div style="margin-top:8px;text-align:right;color:#2F6F4F">取消　標記為完成</div></div>
+</div>
+<p style="margin:6px 0 0;text-align:center">確認對話框<br/>正中間，後面變暗</p>
+</div>
+<div style="width:150px">
+<div style="position:relative;width:150px;height:260px;border:2px solid #9AA5B1;border-radius:8px;background:#F5F7FA;overflow:hidden">
+<div style="padding:8px">待處理清單</div>
+<div style="position:absolute;left:14px;right:14px;bottom:44px;background:#1F2933;color:#FFFFFF;border-radius:8px;padding:8px">已標記為完成，已通知小安</div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:34px;border-top:1px solid #CBD2D9;background:#FFFFFF"></div>
+</div>
+<p style="margin:6px 0 0;text-align:center">Toast<br/>下方一行，自己收起</p>
+</div>
+<div style="width:150px">
+<div style="position:relative;width:150px;height:260px;border:2px solid #9AA5B1;border-radius:8px;background:#F5F7FA;overflow:hidden">
+<div style="padding:8px">新增任務</div>
+<div style="position:absolute;inset:0;background:rgba(0,0,0,0.35)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:8px 8px 0 0;padding:10px">選專案<div style="margin-top:6px">官網改版</div><div>品牌手冊</div><div>社群貼文</div></div>
+</div>
+<p style="margin:6px 0 0;text-align:center">底部面板<br/>從底邊升起</p>
+</div>
+<div style="width:150px">
+<div style="position:relative;width:150px;height:260px;border:2px solid #9AA5B1;border-radius:8px;background:#F5F7FA;overflow:hidden">
+<div style="padding:8px">新增任務</div>
+<div style="position:absolute;left:10px;right:10px;top:90px;border:1px solid #9AA5B1;border-radius:8px;background:#FFFFFF;padding:6px">專案：官網改版 ▾</div>
+<div style="position:absolute;left:10px;right:10px;top:124px;border:1px solid #9AA5B1;border-radius:8px;background:#FFFFFF;padding:6px">官網改版<br/>品牌手冊<br/>社群貼文</div>
+</div>
+<p style="margin:6px 0 0;text-align:center">選單<br/>貼著那一格展開</p>
+</div>
+</div>
+<figcaption>四種蓋上來的層。左邊兩種第十二章做過；底部面板第 1 節接進原型，選單第 2 節畫成比較畫面。右邊兩張的專案名稱只是示意。</figcaption>
+</figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖：這個單元在學什麼／蓋上來的層，看三件事挑。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／蓋上來的層，看三件事挑（2／3）</p>
+    <p><b>接下一張</b>：蓋上來的層，看三件事挑。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b19 EX1-R0#b20 EX1-R0#b21 EX1-R0#b22">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">蓋上來的層，看三件事挑</h2>
+    <div class="body"><p class="body-zh">四種放在一起看，差在下面四件事。</p><table class="tb small"><tr><th>蓋上來的層</th><th>要先回答嗎</th><th>會自己走嗎</th><th>從哪裡出來</th><th>點外面關不關</th></tr><tr><td>確認對話框（刪照片的框）</td><td>要，按了才收走</td><td>不會</td><td>畫面正中間</td><td>不關</td></tr><tr><td>Toast（「已複製」）</td><td>不用，照樣能點、能滑</td><td>會，過幾秒自己收起</td><td>畫面下方一行</td><td>不用點，它自己走</td></tr><tr><td>底部面板，英文叫 Bottom sheet（分享時升起的那一塊）</td><td>要挑一個</td><td>不會</td><td>從畫面底邊升起</td><td>關</td></tr><tr><td>選單，英文叫 Menu（長按訊息跳出的那一排）</td><td>要挑一個</td><td>不會</td><td>貼著你點的地方</td><td>關</td></tr></table><ul class="pts"><li>底部面板和選單都在請你從幾個裡挑一個。挑錯了，再點一次重挑就好，點外面就讓它收起。</li><li>確認對話框點外面不關。第十二章第 1 節說過，「標記為完成」按錯了收不回來，所以一定要按「取消」或「標記為完成」才收走。點外面關不關，要看按錯了收不收得回來。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四種放在一起看，差在下面四件事。底部面板和選單都在請你從幾個裡挑一個。確認對話框點外面不關。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／蓋上來的層，看三件事挑（3／3）</p>
+    <p><b>接下一張</b>：UX 常識：底部面板留給短短的一下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b23">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">UX 常識：底部面板留給短短的一下</h2>
+    <div class="body"><ul class="pts"><li>Nielsen Norman Group 有一篇文章談底部面板。它把底部面板說成貼著手機螢幕底邊的一層，用來顯示更多細節或動作。和換到另一頁比起來，它讓底下的內容留著，人不必重新找自己在哪裡。</li><li>文章也提醒，底部面板適合快速、短的操作。很長、很複雜的內容不要放進去，一般一頁接一頁的流程也不要拿它來取代。</li></ul><p class="cap">出處：Page Laubheimer，〈Bottom Sheets: Definition and UX Guidelines〉，Nielsen Norman Group，2023，nngroup.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Nielsen Norman Group 有一篇文章談底部面板。文章也提醒，底部面板適合快速、短的操作。</p>
+    <p><b>對應講義</b>：UX 常識：底部面板留給短短的一下（重點框）。</p>
+    <p><b>接下一張</b>：選專案就是這種短短的一下。主管填到一半，。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b24 EX1-R0#b25">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">選專案就是這種短短的一下。主管填到一半，</h2>
+    <div class="body"><ul class="pts big"><li>選專案就是這種短短的一下。主管填到一半，挑一個專案，馬上回到同一張表單，標題、期限都還在原處。換到另一頁去選，回來還要確認剛剛填的有沒有留著。這和第十二章說的一樣，蓋上來的一層收走之後，你回到原本的地方。</li><li>選單和底部面板做的是同一件事。原型裡接的是第 1 節的底部面板；第 2 節把選單的樣子畫出來並排比，你的 App 比較適合哪一種，把理由寫進規則表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：選專案就是這種短短的一下。選單和底部面板做的是同一件事。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／選專案就是這種短短的一下。主管填到一半，</p>
+    <p><b>接下一張</b>：提示也分種類。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b26 EX1-R0#b27 EX1-R0#b28 EX1-R0#b29 EX1-R0#b30 EX1-R0#b31 EX1-R0#b32">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">提示也分種類</h2>
+    <div class="body"><ul class="pts"><li>第八章畫好、第十二章讓它自己出現又收起的 Toast，只有一種樣子，寫的是「已標記為完成，已通知小安」。事情做成了，用一行字告訴你，你不用理它。</li><li>有時候事情做成了，卻有一件事要你留意。這種時候還是用 Toast，可是樣子要看得出它在提醒你，叫做警告。</li><li>這裡用的例子，是建立任務時一個負責人都沒勾。第六章第 5 節說過，負責人這一欄一定要留著，成員才找得到自己的工作。</li><li>可是勾選框可以都不勾，任務照樣建得起來。建好了，Toast 告訴你建立了，也提醒你還沒有負責人。</li><li>這個提醒是講義替這個 App 加的設計，訪談裡主管沒有說過。</li><li>這個 App 的完成失敗不用 Toast。第十二章第 3 節做過，完成失敗的時候，對話框換成說明失敗的那一個，擋在畫面上，一定要按「關閉」。主管說過，完成失敗也要有提示，不能看起來像成功。一行幾秒就不見的字很容易錯過，所以講義用擋住畫面的對話框。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章畫好、第十二章讓它自己出現又收起的 Toast，只有一種樣子，寫的是「已標記為完成，已通知小安」。有時候事情做成了，卻有一件事要你留意。這裡用的例子，是建立任務時一個負責人都沒勾。可是勾選框可以都不勾，任務照樣建得起來。這個提醒是講義替這個 App 加的設計，訪談裡主管沒有說過。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／提示也分種類（1／2）</p>
+    <p><b>接下一張</b>：提示也分種類。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b33">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">提示也分種類</h2>
+    <div class="body"><ul class="pts big"><li>別的 App 遇到不要緊的失敗，例如「上傳失敗，稍後再試」，也常用 Toast。錯過了也不會讓人以為做成了，就可以用不擋的那一種。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：別的 App 遇到不要緊的失敗，例如「上傳失敗，稍後再試」，也常用 Toast。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／提示也分種類（2／2）</p>
+    <p><b>接下一張</b>：兩種對話框，整理成同一個元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b34 EX1-R0#b35 EX1-R0#b36 EX1-R0#b37">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">兩種對話框，整理成同一個元件</h2>
+    <div class="body"><ul class="pts"><li>第十二章第 3 節做失敗的對話框的時候，用的還是同一個 Dialog 主元件，在使用處把勾換成 x、圓底換成紅色，字也換掉。不改主元件，是因為確認對話框還要用綠勾，改了主元件兩邊會一起變。規則表「覆寫」那一行也補了一句，說這一處是故意在使用處改的。</li><li>那時候只有一個地方要用失敗的樣子，在使用處改就夠了。之後再有地方要說明失敗，就得照樣再改一次，改漏了一處，兩個失敗對話框就長得不一樣。</li><li>第五章做按鈕的時候，一般、滑過、按下、停用是同一個元件的幾個版本，這種結構叫做變體，要哪一個，在右側選就好。最後一節把對話框也整理成這樣，確認和失敗是同一個元件的兩個變體，規則寫進規則表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章第 3 節做失敗的對話框的時候，用的還是同一個 Dialog 主元件，在使用處把勾換成 x、圓底換成紅色，字也換掉。那時候只有一個地方要用失敗的樣子，在使用處改就夠了。第五章做按鈕的時候，一般、滑過、按下、停用是同一個元件的幾個版本，這種結構叫做變體，要哪一個，在右側選就好。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／兩種對話框，整理成同一個元件</p>
+    <p><b>接下一張</b>：做完會改到哪些地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b38 EX1-R0#b39 EX1-R0#b40">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">做完會改到哪些地方</h2>
+    <div class="body"><p class="body-zh">這個附加單元會改到你前面做好的原型和元件。</p><ul class="pts"><li>新增任務的「專案」那一格，多一條打開底部面板的連線。</li><li>按「建立任務」回到清單時，會出現 Toast，第十四章問題清單的第 2 筆就修好了。</li><li>對話框的主元件變成兩個變體，第十二章的失敗對話框改用其中一個。</li><li>畫面清單補上新的畫面，流程圖多一個選專案的方框。清單變長，IA / 工作室 會撐高，下面的流程圖和線框往下移。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這個附加單元會改到你前面做好的原型和元件。新增任務的「專案」那一格，多一條打開底部面板的連線。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／做完會改到哪些地方（1／2）</p>
+    <p><b>接下一張</b>：做完會改到哪些地方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b41 EX1-R0#b42">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">做完會改到哪些地方</h2>
+    <div class="body"><ul class="pts"><li>有幾樣東西不會跟著變。第十五章的規格表、便條、匯出的圖和交付包，還是第十五章交出去時的樣子；規格表上對話框那一列量的寬高不會變，只是沒有寫到失敗那一個。第十六章的網站也不會變。不過，交付包說明檔和網站說明檔裡貼的 Figma 連結，打開的是你 Figma 裡現在的檔案。做完這個附加單元，別人點開看到的，就是改過的樣子。第十五章第 6 節存過「交付 v1」，想看交出去的樣子，在版本紀錄找它就好。這個附加單元一樣在原本那一份接著做；做完要再交，照第十五章第 6 節存「交付 v2」。</li><li>播放的起點不用加。第十章已經把清單右下角的「＋」接到新增任務，從「工作室任務 App」播，登入、按「＋」，就走得到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：有幾樣東西不會跟著變。播放的起點不用加。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／做完會改到哪些地方（2／2）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b43 EX1-R0#b44 EX1-R0#b45 EX1-R0#b46 EX1-R0#b47">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts"><li>講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。截圖裡的任務是講義預設的工作室任務，你在第七章換成自己的了，字和截圖不一樣是正常的。</li><li>如果你的第十五章還沒做完，可以打開第十五章範例，複製一份接著用。</li></ul><p><a class="btn" href="https://www.figma.com/design/CmJsNRDFdUesT3F4FrUH5g/" target="_blank" rel="noopener">打開第十五章範例</a></p><p class="body-zh">打開第十五章範例後（請先確認已登入 Figma 帳號），先點一下畫布空白處取消選取，再點左上角檔名旁的小箭頭，選 <b>Duplicate to your drafts</b>；跳出選擇團隊的視窗（Where do you want your duplicate?）時點選你的團隊，Figma 會直接在新分頁打開你的複本（之後也能在首頁左側的 Drafts 找到它）。未複製前的原檔看不到左側的 Variables，複製完成後就會出現，之後都在這個複本上繼續做。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：講義的截圖還是工作室綠，你的畫面上主色是你自己的品牌色。如果你的第十五章還沒做完，可以打開第十五章範例，複製一份接著用。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／講義的截圖是綠色，內容是工作室的任務（1／3）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b48 EX1-R0#b49 EX1-R0#b50 EX1-R0#b51">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts"><li>範例是第十五章做完的樣子，主色是工作室綠。照第五章第 6 節，改色卡裡 Primary 那 4 個顏色，再用 Find and replace 改規則表，就接回你的品牌。任務內容，照第七章第 2 節換成你自己的。第二張卡的詳情，照你自己的第二張卡改。需求摘要最後一列「我的工作室」，照第九章第 1 節寫你自己的工作室。</li><li>這個附加單元自己也有範例，是第 1～4 節做完的樣子，只看不改。範例的主色也是工作室綠。做到哪一節卡住了，可以打開它，和你的檔對照著看。</li></ul><p><a class="btn" href="https://www.figma.com/design/TgGTpnzu5f1dZwGwTloM9p/" target="_blank" rel="noopener">打開附加單元範例</a></p><p class="body-zh">讀完開場，你會說得出：確認對話框、Toast、底部面板、選單，各在什麼時候用；為什麼選專案的面板點外面就收，確認對話框點外面不關；成功、警告、失敗三種提示，各用哪一種層。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：範例是第十五章做完的樣子，主色是工作室綠。這個附加單元自己也有範例，是第 1～4 節做完的樣子，只看不改。讀完開場，你會說得出：確認對話框、Toast、底部面板、選單，各在什麼時候用；為什麼選專案的面板點外面就收，確認對話框點外面不關；成功、警告、失敗三種提示，各用哪一種層。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／講義的截圖是綠色，內容是工作室的任務（2／3）</p>
+    <p><b>接下一張</b>：講義的截圖是綠色，內容是工作室的任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b52">
+  <div class="frame">
+    <div class="kicker">開場｜這個單元在學什麼</div>
+    <h2 class="h-xl">講義的截圖是綠色，內容是工作室的任務</h2>
+    <div class="body"><ul class="pts big"><li>這個附加單元學完，你會把「專案」接成從底部升起的面板，說得出什麼時候換成選單比較好；會讓 Toast 分成成功和警告兩種，各在該出現的時候出現；會把確認和失敗兩種對話框，整理成同一個元件的兩個變體。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這個附加單元學完，你會把「專案」接成從底部升起的面板，說得出什麼時候換成選單比較好；會讓 Toast 分成成功和警告兩種，各在該出現的時候出現；會把確認和失敗兩種對話框，整理成同一個元件的兩個變體。</p>
+    <p><b>對應講義</b>：這個單元在學什麼／講義的截圖是綠色，內容是工作室的任務（3／3）</p>
+    <p><b>接下一張</b>：四節，一節做一件事。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b53 EX1-R0#b54 EX1-R0#b55 EX1-R0#b56">
+  <div class="frame">
+    <div class="kicker">開場｜附加單元怎麼走</div>
+    <h2 class="h-xl">四節，一節做一件事</h2>
+    <div class="body"><p class="body-zh">和前面幾章一樣，在同一份檔案裡接著做。每一節也會教做錯了怎麼改回來。</p><ul class="pts"><li>第 1 節：把新增任務的「專案」接成從底部升起的面板，選一個就回到表單，點外面就收起。</li><li>第 2 節：把同一格畫成選單的樣子，和面板並排比，把你的 App 適合哪一種寫進規則表。</li><li>第 3 節：讓 Toast 分成成功和警告，按「建立任務」之後出現。</li><li>第 4 節：把確認和失敗兩種對話框，整理成同一個元件的兩個變體，再把蓋上來的層的規則寫進規則表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：和前面幾章一樣，在同一份檔案裡接著做。第 1 節：把新增任務的「專案」接成從底部升起的面板，選一個就回到表單，點外面就收起。</p>
+    <p><b>對應講義</b>：附加單元怎麼走／四節，一節做一件事</p>
+    <p><b>接下一張</b>：試著不看講義，用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-R0#b57 EX1-R0#b58 EX1-R0#b59 EX1-R0#b60">
+  <div class="frame">
+    <div class="kicker">開場｜讀完之後</div>
+    <h2 class="h-xl">試著不看講義，用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>確認對話框、Toast、底部面板、選單，各要不要先回答？會不會自己走？從哪裡出來？</li><li>選專案的面板點外面就收起，確認對話框點外面不關。差在哪裡？</li><li>選專案為什麼用蓋上來的面板，不換到另一頁去選？</li><li>建好了但沒有負責人，為什麼用 Toast 提醒？完成失敗為什麼不用 Toast？</li><li>這個附加單元做完，第十五章的交付包和第十六章的網站會跟著變嗎？</li></ol><p class="next">第 1 節把新增任務的「專案」接成從底部升起的面板：先決定它出現在哪裡、後面變不變暗、點外面關不關，再接選好專案回到表單那一條。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 1 節把新增任務的「專案」接成從底部升起的面板：先決定它出現在哪裡、後面變不變暗、點外面關不關，再接選好專案回到表單那一條。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：讓「專案」從底部升起一塊面板。</p>
+  </aside>
+</section>
+
+<!-- ===== EX1-L1 ===== -->
+<section class="slide dark hero divider" data-source="EX1-L1#b01 EX1-L1#b02 EX1-L1#b03">
+  <div class="frame center-v">
+    <div class="kicker">附加單元｜第 1 節</div>
+    <h1 class="h-hero">讓「專案」從底部升起一塊面板</h1>
+    <p class="lead">開場說過，新增任務的「專案」那一格看起來點得開，原型裡點了卻沒有反應。這一節做一塊從畫面底邊升起的面板，列出幾個專案。點「專案」，面板升起；挑一個，回到表單，格子換成你挑的專案；點面板外面，面板收起。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場說過，新增任務的「專案」那一格看起來點得開，原型裡點了卻沒有反應。這一節做一塊從畫面底邊升起的面板，列出幾個專案。點「專案」，面板升起；挑一個，回到表單，格子換成你挑的專案；點面板外面，面板收起。</p>
+    <p><b>對應講義</b>：第 1 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 1 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b04">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">學完第 1 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>用 Open overlay 讓一層從畫面底邊升起，後面變暗，點外面就收起</li><li>說得出這個面板為什麼點外面可以關，第十二章的確認對話框卻不行</li><li>在面板裡選一個，用 Navigate to 換到選好的那張表單。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 1 節，你會。</p>
+    <p><b>接下一張</b>：第六章留下的那一格。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b05 EX1-L1#b06 EX1-L1#b07 EX1-L1#b08">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">第六章留下的那一格</h2>
+    <div class="body"><ul class="pts big"><li>第六章第 4 節做下拉的時候說過，點開之後的清單那一節先不做，新增任務只用到收起來的樣子。第 5 節把它放進新增任務，格子裡寫著「官網改版」，右邊一個向下的箭頭。</li><li>這一節替它補上點開之後的樣子。手機上常見的做法，是從畫面底邊升起一塊面板，列出可以選的專案，就是開場說的底部面板。</li><li>第六章第 5 節讓你自己決定每一欄用什麼元件。如果你的「專案」換成了別的元件，第 7 步選起你放在專案那一欄的元件，第 11 步把那個元件顯示的專案改成品牌手冊，其他步驟一樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第六章第 4 節做下拉的時候說過，點開之後的清單那一節先不做，新增任務只用到收起來的樣子。這一節替它補上點開之後的樣子。第六章第 5 節讓你自己決定每一欄用什麼元件。</p>
+    <p><b>對應講義</b>：第六章留下的那一格</p>
+    <p><b>接下一張</b>：面板裡放什麼。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b09 EX1-L1#b10 EX1-L1#b11 EX1-L1#b12">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">面板裡放什麼</h2>
+    <div class="body"><ul class="pts big"><li>面板最上面一行標題「選專案」，下面三列專案：官網改版、品牌手冊、社群貼文。品牌手冊和社群貼文是講義替工作室想的專案，開場的示意圖用過。你可以換成自己工作室的專案。</li><li>每一列只有字，沒有第六章期限那種圓圈。面板升起來之後，「專案」那一格還露在上面，看得到現在選的是哪一個。</li><li>面板上方兩角是圓的，底下兩角貼著畫面底邊，不圓。第六章第 2 節登入畫面的 Sheet 也是這樣，像一張從底部拉起來的卡片。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：面板最上面一行標題「選專案」，下面三列專案：官網改版、品牌手冊、社群貼文。每一列只有字，沒有第六章期限那種圓圈。面板上方兩角是圓的，底下兩角貼著畫面底邊，不圓。</p>
+    <p><b>對應講義</b>：面板裡放什麼</p>
+    <p><b>接下一張</b>：蓋上一層，這次三格都改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b13 EX1-L1#b14 EX1-L1#b15 EX1-L1#b16 EX1-L1#b17 EX1-L1#b18">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">蓋上一層，這次三格都改</h2>
+    <div class="body"><ul class="pts"><li>接「專案」那一格，和第十二章第 1 節一樣用 Open overlay。選好 Overlay / 選專案 之後，下面一樣多出 Position、Close when clicking outside、Background 三格。第十二章這三格都沒改，這一節三格都要改。</li><li><b>Position</b> 選 Bottom center，貼著畫面底邊、左右置中。面板和手機畫面一樣寬，放在下方正中間，就剛好貼滿底邊。</li><li>Position 的清單裡有八個：正中間的 Centered、上方三個、下方三個，加上自己拖位置的 Manual。</li><li><b>Background</b> 要勾。第十二章的確認對話框，第八章已經在那一層裡畫了 Dim，所以不勾。</li><li>這塊面板沒有自己畫變暗的底。勾了 Background，後面整片變暗，看的人知道底下的表單現在按不到。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接「專案」那一格，和第十二章第 1 節一樣用 Open overlay。Position 選 Bottom center，貼著畫面底邊、左右置中。Position 的清單裡有八個：正中間的 Centered、上方三個、下方三個，加上自己拖位置的 Manual。Background 要勾。這塊面板沒有自己畫變暗的底。</p>
+    <p><b>對應講義</b>：蓋上一層，這次三格都改（1／2）</p>
+    <p><b>接下一張</b>：蓋上一層，這次三格都改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b19">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">蓋上一層，這次三格都改</h2>
+    <div class="body"><ul class="pts big"><li><b>Close when clicking outside</b> 也要勾。確認對話框整張蓋滿畫面，沒有外面可以點。面板只蓋住下面一段，上面變暗的地方就是外面，點了，面板收起。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Close when clicking outside 也要勾。</p>
+    <p><b>對應講義</b>：蓋上一層，這次三格都改（2／2）</p>
+    <p><b>接下一張</b>：點外面為什麼可以關。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b20 EX1-L1#b21 EX1-L1#b22 EX1-L1#b23">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">點外面為什麼可以關</h2>
+    <div class="body"><ul class="pts big"><li>第十二章第 1 節，確認對話框點外面不關。標記為完成會通知小安，發出去就收不回來，所以要使用者明確按「取消」或「標記為完成」。</li><li>選專案沒有這種代價。點開面板，發現不用改，點旁邊收起，表單還是原來的樣子。挑錯了，再點一次「專案」重挑就好。開場說過，點外面關不關，要看按錯了收不收得回來。</li><li>手機 App 的底部面板，很多也可以往下拉就關。這一節的原型只做點外面收起。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章第 1 節，確認對話框點外面不關。選專案沒有這種代價。手機 App 的底部面板，很多也可以往下拉就關。</p>
+    <p><b>對應講義</b>：點外面為什麼可以關</p>
+    <p><b>接下一張</b>：從底下滑上來：Move in。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b24 EX1-L1#b25 EX1-L1#b26 EX1-L1#b27">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">從底下滑上來：Move in</h2>
+    <div class="body"><ul class="pts big"><li>第十一章第 1 節，清單點進詳情用過 Move in，方向是預設的 ←，詳情從右邊推進來。那時接的是 Navigate to，換掉整張畫面。</li><li>這一次 Move in 用在 Open overlay 上，滑進來的只有面板這一層，底下的表單不動。Direction 改選 ↑，面板從底邊往上滑。</li><li>Easing、Duration 和第十一章一樣用預設，不用改。點外面收起的時候，面板會照原路往下滑走。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十一章第 1 節，清單點進詳情用過 Move in，方向是預設的 ←，詳情從右邊推進來。這一次 Move in 用在 Open overlay 上，滑進來的只有面板這一層，底下的表單不動。Easing、Duration 和第十一章一樣用預設，不用改。</p>
+    <p><b>對應講義</b>：從底下滑上來：Move in</p>
+    <p><b>接下一張</b>：挑一個，回到選好的表單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b28 EX1-L1#b29 EX1-L1#b30 EX1-L1#b31 EX1-L1#b32">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">挑一個，回到選好的表單</h2>
+    <div class="body"><ul class="pts"><li>原型裡沒辦法真的改格子裡的字。要讓人看到「選了品牌手冊」，就多做一張專案寫著品牌手冊的新增任務，叫做 Screen / New Task · 選好專案。先接好「專案」那一格再複製，複本也會帶著打開面板的連線。</li><li>所以同一塊面板，會從原本那張和 · 選好專案 兩張打開。面板上如果畫了圓圈，記號是固定畫好的。從 · 選好專案 打開的時候，圓圈還會停在官網改版，和格子裡的品牌手冊對不上。</li><li>面板裡的「品牌手冊」用 Navigate to 換到這一張。第十二章第 1 節說過，換畫面的時候，蓋著的這一層會一起換掉。面板和變暗的底一起消失，底下換成選好的表單。</li><li>動畫用 Instant。兩張表單只差專案那一格，一下子換過去，看起來就像只有格子裡的字變了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：原型裡沒辦法真的改格子裡的字。所以同一塊面板，會從原本那張和 · 選好專案 兩張打開。面板裡的「品牌手冊」用 Navigate to 換到這一張。動畫用 Instant。</p>
+    <p><b>對應講義</b>：挑一個，回到選好的表單（1／2）</p>
+    <p><b>接下一張</b>：挑一個，回到選好的表單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b33 EX1-L1#b34">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">挑一個，回到選好的表單</h2>
+    <div class="body"><ul class="pts big"><li>「官網改版」也用 Navigate to，換回原本那張 Screen / New Task。用 Close overlay 只會收起面板，從選好專案那張打開的時候，格子會停在品牌手冊。換回原本那張，從哪一張打開都對。</li><li>「社群貼文」不接。原型只要示範挑一個的樣子，三列都接，要多做一張表單。播放的時候點社群貼文不會有反應。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：「官網改版」也用 Navigate to，換回原本那張 Screen / New Task。「社群貼文」不接。</p>
+    <p><b>對應講義</b>：挑一個，回到選好的表單（2／2）</p>
+    <p><b>接下一張</b>：這一節只接原本那張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b35 EX1-L1#b36 EX1-L1#b37 EX1-L1#b38">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">這一節只接原本那張</h2>
+    <div class="body"><ul class="pts big"><li>新增任務原本就有三張，剛打開的 · 空白、沒填標題的 · 錯誤，和標題填好的原本那張。三張的專案都寫著官網改版，這一節只接原本那張。</li><li>面板裡的選項，接的是固定的一張。選品牌手冊，一定換到 · 選好專案，那一張的標題已經填好。從 · 空白 打開面板，選完之後，空著的標題會突然冒出字來。所以 · 空白、· 錯誤 的專案不接，播放的時候點了不會有反應。</li><li>播放的時候，登入、按「＋」，先到 · 空白。按「建立任務」到 · 錯誤，點標題那一格到原本那張，再點「專案」。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：新增任務原本就有三張，剛打開的 · 空白、沒填標題的 · 錯誤，和標題填好的原本那張。面板裡的選項，接的是固定的一張。播放的時候，登入、按「＋」，先到 · 空白。</p>
+    <p><b>對應講義</b>：這一節只接原本那張</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b39 EX1-L1#b40 EX1-L1#b41 EX1-L1#b42 EX1-L1#b43">
+  <div class="frame">
+    <div class="kicker">第 1 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>面板出現在正中間，或從右邊滑進來</b>：選起「專案」那一格，點 Interactions 底下那一列，Position 重選 Bottom center，Direction 點 ↑。</li><li><b>忘了勾，點外面不收、後面沒變暗</b>：一樣打開那一列，把 Close when clicking outside、Background 勾起來。</li><li><b>選項接錯了目的地</b>：選起那一列 Option，點 Interactions 底下那一列，Destination 重選。整條不要了，滑過那一列，點右邊的 − 刪掉。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：面板出現在正中間，或從右邊滑進來 ：選起「專案」那一格，點 Interactions 底下那一列，Position 重選 Bottom center，Direction 點 ↑。忘了勾，點外面不收、後面沒變暗 ：一樣打開那一列，把 Close when clicking outside、Background 勾起來。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：畫出面板的框。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b44 EX1-L1#b45">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>畫出面板的框</h2>
+    <div class="body"><ul class="pts"><li>在畫布上找到 Screen / New Task · 錯誤，它下面是空的。</li><li>按 F（Windows 也是 F），在 Screen / New Task · 錯誤 下方的空白處點一下。</li><li>右側把 X、Y、W、H 改成 4600、960、402、300。</li><li>在 Layers 點兩下這個框的名字，改成 Overlay / 選專案，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Overlay / 選專案</div><p class="see">做完會看到：Screen / New Task · 錯誤 正下方多一個白色的框，框名是 Overlay / 選專案。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Screen / New Task · 錯誤 正下方多一個白色的框，框名是 Overlay / 選專案。</p>
+    <p><b>對應講義</b>：動手第 1 步：畫出面板的框</p>
+    <p><b>接下一張</b>：第 2 步：打標題和第一個專案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b46">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>打標題和第一個專案</h2>
+    <div class="body"><ul class="pts"><li>按 T（Windows 也是 T），在框的左上方點一下，打「選專案」，按 Esc。</li><li>右側 Typography 選 Type/Section title，Fill 套用 Text。</li><li>按 T（Windows 也是 T），在標題下方點一下，打「官網改版」，按 Esc。</li><li>Typography 選 Type/Body，Fill 套用 Text。</li></ul><div class="copy">選專案</div><div class="copy">官網改版</div><p class="see">做完會看到：框裡上面是粗一點的「選專案」，下面是一般大小的「官網改版」。新打的字會沿用上一次用過的樣式，所以兩段都要自己選一次。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：框裡上面是粗一點的「選專案」，下面是一般大小的「官網改版」。新打的字會沿用上一次用過的樣式，所以兩段都要自己選一次。</p>
+    <p><b>對應講義</b>：動手第 2 步：打標題和第一個專案</p>
+    <p><b>接下一張</b>：第 3 步：把「官網改版」包成一列 Option。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b47">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>把「官網改版」包成一列 Option</h2>
+    <div class="body"><p class="body-zh">第六章第 5 節做期限時，是把圓圈和字一起選起來，按 Shift+A（Windows 也是 Shift+A）包成 Option。這裡每一列只有字，所以只選起字來包。</p><ul class="pts"><li>選著「官網改版」，按 Shift+A（Windows 也是 Shift+A）。</li><li>在 Layers 點兩下新的框，改名為 Option。</li><li>左右 Padding 改成 0，上下 Padding 套用 Space/12。</li><li>Alignment 點左側中間那一格。</li></ul><div class="copy">Option</div><p class="see">做完會看到：選起 Option，右側 H 是 48，字靠左、上下置中。Layers 裡 Option 底下是「官網改版」。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第六章第 5 節做期限時，是把圓圈和字一起選起來，按 Shift+A（Windows 也是 Shift+A）包成 Option。這裡每一列只有字，所以只選起字來包。 做完會看到：選起 Option，右側 H 是 48，字靠左、上下置中。Layers 裡 Option 底下是「官網改版」。</p>
+    <p><b>對應講義</b>：動手第 3 步：把「官網改版」包成一列 Option</p>
+    <p><b>接下一張</b>：第 4 步：面板排成由上往下。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b48">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>面板排成由上往下</h2>
+    <div class="body"><p class="body-zh">第三章第 1 節做按鈕時，是選好框按 Shift+A（Windows 也是 Shift+A），讓那個框自己用 Auto layout。這裡一樣選起面板的框，Figma 會照裡面東西原本的位置，推出方向、間距和寬度。</p><p class="body-zh">推出來的數字每個人不一樣，下面一格一格改成講義的值。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第三章第 1 節做按鈕時，是選好框按 Shift+A（Windows 也是 Shift+A），讓那個框自己用 Auto layout。這裡一樣選起面板的框，Figma 會照裡面東西原本的位置，推出方向、間距和寬度。推出來的數字每個人不一樣，下面一格一格改成講義的值。 做完會看到：面板 W 402，高度變成 Hug。「選專案」和 Option 都是 W 354 Fill，字都靠左。</p>
+    <p><b>對應講義</b>：動手第 4 步：面板排成由上往下（1／2）</p>
+    <p><b>接下一張</b>：第 4 步：面板排成由上往下（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b48">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>面板排成由上往下</h2>
+    <div class="body"><ul class="pts"><li>點畫布上的框名「Overlay / 選專案」選起面板，按 Shift+A（Windows 也是 Shift+A）。</li><li>如果 Flow 不是由上往下，點由上往下那一顆。</li><li>W 改成 402。</li><li>左右、上下 Padding 都套用 Space/24。</li><li>Alignment 點左上那一格。</li><li>Gap 套用 Space/8。</li><li>在 Layers 點「選專案」。如果 Typography 的對齊不是靠左，點靠左。</li></ul><p class="see">做完會看到：面板 W 402，高度變成 Hug。「選專案」和 Option 都是 W 354 Fill，字都靠左。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：面板 W 402，高度變成 Hug。「選專案」和 Option 都是 W 354 Fill，字都靠左。</p>
+    <p><b>對應講義</b>：動手第 4 步：面板排成由上往下（2／2）</p>
+    <p><b>接下一張</b>：第 5 步：複製成三列，改成三個專案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b49">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>複製成三列，改成三個專案</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Option，按 Cmd+D（Windows 是 Ctrl+D）兩次。</li><li>按住 Cmd（Windows 是 Ctrl）點第二列的字，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，貼上「品牌手冊」，按 Esc。</li><li>按住 Cmd（Windows 是 Ctrl）點第三列的字，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，貼上「社群貼文」，按 Esc。</li></ul><div class="copy">品牌手冊</div><div class="copy">社群貼文</div><p class="see">做完會看到：標題下面三列，官網改版、品牌手冊、社群貼文，間距一樣。面板 H 是 244。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：標題下面三列，官網改版、品牌手冊、社群貼文，間距一樣。面板 H 是 244。</p>
+    <p><b>對應講義</b>：動手第 5 步：複製成三列，改成三個專案</p>
+    <p><b>接下一張</b>：第 6 步：上方兩角圓角，底色套用 Card。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b50">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>上方兩角圓角，底色套用 Card</h2>
+    <div class="body"><ul class="pts"><li>點畫布上的框名「Overlay / 選專案」選起面板。</li><li>右側 Appearance 的 Corner radius 旁，點 Individual corners，展開四個角的格子。</li><li>滑鼠停在左上那一格，點格子右邊冒出來的小圖示，在清單的 Radius 底下點 16。清單裡 Space 底下也有 16，要選 Radius 底下的。</li><li>右上那一格也一樣，套用 Radius 底下的 16。</li><li>下方兩格維持 0。</li><li>Fill 套用 Card。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：面板上方兩角是圓的，下方兩角是直角；Corner radius 顯示 Mixed。滑鼠移到上方兩格，提示是 Radius/16。</p>
+    <p><b>對應講義</b>：動手第 6 步：上方兩角圓角，底色套用 Card</p>
+    <p><b>接下一張</b>：第 6 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b50">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>上方兩角圓角，底色套用 Card</h2>
+    <div class="body"><p class="see">做完會看到：面板上方兩角是圓的，下方兩角是直角；Corner radius 顯示 Mixed。滑鼠移到上方兩格，提示是 Radius/16。</p><div class="pair fit"><figure class="shot"><img src="assets/ex1/L1-02b-上方兩角Radius.png" alt="右側 Appearance 的 Corner radius 展開成四格，左上那一格右邊冒出小圖示，標 ①；打開的清單裡，Radius 底下的 16，標 ②；上面一段是 Space 的 32、48" loading="lazy" decoding="async"></figure><figure class="shot"><img src="assets/ex1/L1-02-面板做好.png" alt="Layers 裡 Overlay / 選專案 底下依序是「選專案」和三個 Option，每個 Option 裡一段字，標 ①；畫布上的面板，標題選專案，下面官網改版、品牌手冊、社群貼文三列，標 ②；右側 Auto layout 區，W 402、H 244 Hug、Gap 8、Padding 24 和 24，標 ③" loading="lazy" decoding="async"></figure></div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：上方兩角圓角，底色套用 Card的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 7 步：選起「專案」那一格，加一條 Open overlay。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b51">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>選起「專案」那一格，加一條 Open overlay</h2>
+    <div class="body"><ul class="pts"><li>在畫布上找到 Screen / New Task，名字後面沒有「·」的那一張。</li><li>按住 Cmd（Windows 是 Ctrl）點「專案」格子裡、字和箭頭中間的空白，再按 Shift+Return（Windows 是 Shift+Enter）。看 Layers，選起的要是 Select / 專案，在 Screen / New Task、Content 底下。你的檔案可能只叫 Select，沒有斜線後面的字也沒關係。</li><li>右側切到 Prototype 分頁，點 Interactions 右邊的 ＋，Interaction 小視窗打開。</li><li>Action 在清單第四組點 Open overlay。</li><li>點 Overlay 右邊的 None，往下捲，看字點 Overlay / 選專案。</li></ul><p class="see">做完會看到：Overlay 是 Overlay / 選專案，下面多出 Position、兩個勾選框和 Animation。畫布上，「專案」拉出一條藍線到面板。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Overlay 是 Overlay / 選專案，下面多出 Position、兩個勾選框和 Animation。畫布上，「專案」拉出一條藍線到面板。</p>
+    <p><b>對應講義</b>：動手第 7 步：選起「專案」那一格，加一條 Open overlay</p>
+    <p><b>接下一張</b>：第 8 步：三格都改：下方、點外面就關、後面變暗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b52">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>三格都改：下方、點外面就關、後面變暗</h2>
+    <div class="body"><ul class="pts"><li>點 Position 右邊的 Centered，選 Bottom center。</li><li>勾 Close when clicking outside。</li><li>勾 Background。</li></ul><p class="see">做完會看到：兩個勾選框都勾了，Background 下面多一列，色塊旁寫著 000000、25%。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：兩個勾選框都勾了，Background 下面多一列，色塊旁寫著 000000、25%。</p>
+    <p><b>對應講義</b>：動手第 8 步：三格都改：下方、點外面就關、後面變暗</p>
+    <p><b>接下一張</b>：第 9 步：Animation 選 Move in，方向往上。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b53">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>Animation 選 Move in，方向往上</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點 Animation 右邊的 Instant，選 Move in。</li><li>Direction 點 ↑。</li><li>Easing、Duration 不用改。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Animation 是 Move in，Direction 的 ↑ 是選起的，Easing 是 Ease out，Duration 是 300ms。</p></div><figure class="shot"><img src="assets/ex1/L1-01-專案接OpenOverlay.png" alt="左側 Layers 選起 Screen / New Task、Content 底下的 Select / 專案，標 ①；Interaction 小視窗：Action 是 Open overlay、Overlay 是 Overlay / 選專案，標 ②；Position 是 Bottom center，標 ③；Close when clicking outside、Background 都勾了，下面一列 000000、25%，標 ④；Animation 是 Move in，Direction 選了 ↑，標 ⑤；下面 Ease out、300ms" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Animation 是 Move in，Direction 的 ↑ 是選起的，Easing 是 Ease out，Duration 是 300ms。</p>
+    <p><b>對應講義</b>：動手第 9 步：Animation 選 Move in，方向往上</p>
+    <p><b>接下一張</b>：第 10 步：複製一張「選好專案」的表單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b54">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>複製一張「選好專案」的表單</h2>
+    <div class="body"><ul class="pts"><li>右側切回 Design 分頁。點畫布上的框名「Screen / New Task」選起整張。</li><li>按 Cmd+D（Windows 是 Ctrl+D），右側把複本的 X、Y 改成 5080、960。</li><li>在 Layers 點主線，把右側的 W 改回 7480。</li><li>點兩下畫布上複本的框名，貼上「Screen / New Task · 選好專案」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Screen / New Task · 選好專案</div><p class="see">做完會看到：Overlay / 選專案 右邊多一張新增任務，框名是 Screen / New Task · 選好專案，內容和原本那張一樣。主線的 W 是 7480。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Overlay / 選專案 右邊多一張新增任務，框名是 Screen / New Task · 選好專案，內容和原本那張一樣。主線的 W 是 7480。</p>
+    <p><b>對應講義</b>：動手第 10 步：複製一張「選好專案」的表單</p>
+    <p><b>接下一張</b>：第 11 步：複本的專案換成品牌手冊。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b55">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>複本的專案換成品牌手冊</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點複本「專案」格子裡、字和箭頭中間的空白，再按 Shift+Return（Windows 是 Shift+Enter），選起 Select / 專案。</li><li>右側上方 Value 那一格改成「品牌手冊」。</li></ul><div class="copy">品牌手冊</div><p class="see">做完會看到：複本的「專案」格子寫著品牌手冊，原本那張還是官網改版。</p></div><figure class="shot"><img src="assets/ex1/L1-03-選好專案Value.png" alt="Layers 裡 Screen / New Task · 選好專案，標 ①；它的 Content 底下選起的 Select / 專案；右側 Select 元件的 Label 是專案、Value 是品牌手冊，標 ②；畫布上複本的專案格子寫著品牌手冊，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：複本的「專案」格子寫著品牌手冊，原本那張還是官網改版。</p>
+    <p><b>對應講義</b>：動手第 11 步：複本的專案換成品牌手冊</p>
+    <p><b>接下一張</b>：第 12 步：「品牌手冊」換到選好專案那一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>「品牌手冊」換到選好專案那一張</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Overlay / 選專案，點第二個 Option（裡面是品牌手冊）。</li><li>右側切到 Prototype 分頁，點 Interactions 右邊的 ＋。</li><li>Action 選 Navigate to。</li><li>點 Destination 右邊的 None，往下捲，看字點 Screen / New Task · 選好專案。</li><li>Animation 保持 Instant，點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：藍線從面板的品牌手冊那一列，拉到 Screen / New Task · 選好專案。</p>
+    <p><b>對應講義</b>：動手第 12 步：「品牌手冊」換到選好專案那一張</p>
+    <p><b>接下一張</b>：第 12 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L1#b56">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>「品牌手冊」換到選好專案那一張</h2>
+    <div class="body"><p class="see">做完會看到：藍線從面板的品牌手冊那一列，拉到 Screen / New Task · 選好專案。</p><p class="cap">Destination 的名字太長，被截掉後面。關掉小視窗之後看畫布上的藍線，要接到右邊那張「· 選好專案」。</p><figure class="shot wide"><img src="assets/ex1/L1-04-品牌手冊接NavigateTo.png" alt="Layers 裡 Overlay / 選專案 底下選起的第二個 Option，裡面是品牌手冊，標 ①；Interaction 小視窗：Action 是 Navigate to，Destination 被截成 Screen / New Tas…，標 ②；Animation 是 Instant，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 12 步：「品牌手冊」換到選好專案那一張的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 13 步：「官網改版」換回原本那一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b57">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>「官網改版」換回原本那一張</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Overlay / 選專案 底下的第一個 Option（裡面是官網改版）。</li><li>點 Interactions 右邊的 ＋，Action 選 Navigate to。</li><li>Destination 選 Screen / New Task，名字後面沒有「·」的那一張。</li><li>Animation 保持 Instant，點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：藍線從面板的官網改版那一列，拉到原本那張 Screen / New Task。社群貼文那一列沒有藍線。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：藍線從面板的官網改版那一列，拉到原本那張 Screen / New Task。社群貼文那一列沒有藍線。</p>
+    <p><b>對應講義</b>：動手第 13 步：「官網改版」換回原本那一張</p>
+    <p><b>接下一張</b>：第 14 步：播放：打開、點外面、挑一個。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b58">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>播放：打開、點外面、挑一個</h2>
+    <div class="body"><ul class="pts"><li>點畫布的空白處，什麼都不選，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>點「登入」，在清單按右下角的「＋」，再按「建立任務」，點標題那一格。</li><li>點「專案」那一格，等面板停好。</li><li>點面板上方變暗的地方。</li><li>再點一次「專案」，點「品牌手冊」。</li><li>再點一次「專案」，點「社群貼文」，再點「官網改版」。</li><li>看完，點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：點「專案」，面板從底邊往上滑，後面變暗，「專案」那一格還看得到。點變暗的地方，面板往下滑走，表單沒變。點「品牌手冊」，面板和變暗一下子不見，專案換成品牌手冊。點「社群貼文」沒有反應，點「官網改版」回到官網改版的表單。</p>
+    <p><b>對應講義</b>：動手第 14 步：播放：打開、點外面、挑一個</p>
+    <p><b>接下一張</b>：第 14 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L1#b58">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>播放：打開、點外面、挑一個</h2>
+    <div class="body"><p class="see">做完會看到：點「專案」，面板從底邊往上滑，後面變暗，「專案」那一格還看得到。點變暗的地方，面板往下滑走，表單沒變。點「品牌手冊」，面板和變暗一下子不見，專案換成品牌手冊。點「社群貼文」沒有反應，點「官網改版」回到官網改版的表單。</p><figure class="shot wide"><img src="assets/ex1/L1-05-播放選專案.png" alt="播放的三張手機畫面並排。① 新增任務，專案寫著官網改版。② 點專案之後，表單變暗，底部升起白色面板，標題選專案，下面官網改版、品牌手冊、社群貼文，專案那一格還露在變暗的地方上面。③ 點品牌手冊之後，面板不見，表單的專案寫著品牌手冊" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 14 步：播放：打開、點外面、挑一個的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 15 步：畫面清單補兩行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>畫面清單補兩行</h2>
+    <div class="body"><ul class="pts"><li>右側切回 Design 分頁。在 IA / 工作室 裡的畫面清單，按住 Cmd（Windows 是 Ctrl）點第一列那一大段字，按 Return（Windows 是 Enter）。</li><li>在最後一行「Screen / New Task · 錯誤：沒填標題，提示要填 → 新增任務」點一下，按 Cmd+→（Windows 是 End），游標跳到行尾。</li><li>按 Return（Windows 是 Enter）換行，貼上下面「Screen / New Task · 選好專案：」開頭的兩行，按 Esc。</li><li>按住 Cmd（Windows 是 Ctrl）點第一列的小標「二十張畫面」，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，貼上「二十二張畫面」，按 Esc。</li></ul><div class="copy">Screen / New Task · 選好專案：專案換成品牌手冊 → 新增任務
+Overlay / 選專案：點專案，從底部升起挑一個 → 新增任務</div><div class="copy">二十二張畫面</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第一列的小標是二十二張畫面，最下面新的兩行字的樣子和其他行一樣。清單的下緣會比 IA / 工作室 長出一點點，這是正常的，第 3 節會一起修。</p>
+    <p><b>對應講義</b>：動手第 15 步：畫面清單補兩行</p>
+    <p><b>接下一張</b>：第 15 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b59">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>畫面清單補兩行</h2>
+    <div class="body"><p class="see">做完會看到：第一列的小標是二十二張畫面，最下面新的兩行字的樣子和其他行一樣。清單的下緣會比 IA / 工作室 長出一點點，這是正常的，第 3 節會一起修。</p><figure class="shot wide"><img src="assets/ex1/L1-06-畫面清單二十二張.png" alt="畫面清單第一列：最下面新的兩行，Screen / New Task · 選好專案 和 Overlay / 選專案，標 ①；小標二十二張畫面，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 15 步：畫面清單補兩行的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 16 步：流程圖補上選專案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上選專案</h2>
+    <div class="body"><p class="body-zh">· 選好專案 和原本那張是同一個地方，只差專案那一格，所以流程圖不另畫方框，「選好一個」那條箭頭指回 Screen / New Task。</p><ul class="pts"><li>在畫布上找到 Flow / 完成一筆任務。</li><li>按住 Cmd（Windows 是 Ctrl）點 Screen / New Task 方框裡的字，按一次 Shift+Return（Windows 是 Shift+Enter），選起方框。</li><li>按 Cmd+D（Windows 是 Ctrl+D），在右側把複本的 X、Y 改成 1360、440。</li><li>在 Layers 點 Flow / 完成一筆任務，把右側的 W 改回 1640。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：· 選好專案 和原本那張是同一個地方，只差專案那一格，所以流程圖不另畫方框，「選好一個」那條箭頭指回 Screen / New Task。 做完會看到：Screen / New Task 下方多了 Overlay / 選專案，一條箭頭往下，一條往上，沒有穿過別的方框。兩段箭頭字和旁邊的「補上標題」一樣大。Flow / 完成一筆任務 的寬度回到 1640。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上選專案（1／3）</p>
+    <p><b>接下一張</b>：第 16 步：流程圖補上選專案（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上選專案</h2>
+    <div class="body"><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點新方框裡的字，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，貼上「Overlay / 選專案」，按 Esc。</li><li>按 Shift+L（Windows 也是 Shift+L），從 Screen / New Task 方框的下緣，往下拖到新方框的上緣，放開。</li><li>再按一次 Shift+L（Windows 也是 Shift+L），從新方框的上緣，往上拖回 Screen / New Task 方框的下緣，放開。兩條並排，不要疊在一起。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上選專案（2／3）</p>
+    <p><b>接下一張</b>：第 16 步：流程圖補上選專案（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上選專案</h2>
+    <div class="body"><ul class="pts"><li>按 T（Windows 也是 T），在往下那條箭頭的左邊點一下，貼上「點專案」，按 Esc。</li><li>按 T（Windows 也是 T），在往上那條箭頭的右邊點一下，貼上「選好一個」，按 Esc。</li><li>按住 Shift 點剛打的兩段字，一起選起。</li><li>右側 Typography 點開文字樣式清單，選 Type/Body。</li></ul><div class="copy">Overlay / 選專案</div><div class="copy">點專案</div><div class="copy">選好一個</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上選專案（3／3）</p>
+    <p><b>接下一張</b>：第 16 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L1#b60">
+  <div class="frame">
+    <div class="kicker">第 1 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>流程圖補上選專案</h2>
+    <div class="body"><p class="see">做完會看到：Screen / New Task 下方多了 Overlay / 選專案，一條箭頭往下，一條往上，沒有穿過別的方框。兩段箭頭字和旁邊的「補上標題」一樣大。Flow / 完成一筆任務 的寬度回到 1640。</p><figure class="shot wide"><img src="assets/ex1/L1-07-流程圖選專案.png" alt="流程圖右邊：Screen / New Task 方框的正下方，多了 Overlay / 選專案 方框，標 ①；兩條並排的箭頭，左邊往下、旁邊寫著點專案，右邊往上、旁邊寫著選好一個，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 16 步：流程圖補上選專案的截圖與做完會看到</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b61 EX1-L1#b62">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Overlay / 選專案：W 402、H 244，由上往下，Padding 24，Gap 8；上方兩角 Radius/16，Fill 是 Card。</li><li>裡面依序是「選專案」和三個 Option，每個 Option H 48。</li><li>Screen / New Task 的「專案」：Open overlay，Overlay / 選專案，Bottom center，兩個勾選框都勾，Move in ↑。</li><li>Screen / New Task · 選好專案：專案寫著品牌手冊。</li><li>品牌手冊 → Screen / New Task · 選好專案；官網改版 → Screen / New Task；兩條都是 Instant。社群貼文不接。</li><li>播放：面板從底邊升起，點外面收起；選品牌手冊，專案換成品牌手冊。</li><li>畫面清單是二十二張畫面；流程圖多了 Overlay / 選專案 和兩條箭頭。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Overlay / 選專案：W 402、H 244，由上往下，Padding 24，Gap 8；上方兩角 Radius/16，Fill 是 Card；裡面依序是「選專案」和三個 Option，每個 Option H 48；Screen / New Task 的「專案」：Open overlay，Overlay / 選專案，Bottom center，兩個勾選框都勾，Move in ↑……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b63 EX1-L1#b64 EX1-L1#b65 EX1-L1#b66 EX1-L1#b67">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>播放時點「專案」沒有反應</td><td>看你在哪一張。按「＋」先到的是 · 空白，它和 · 錯誤 的專案這一節不接。按「建立任務」，點標題那一格，到原本那張再點「專案」。如果在原本那張點了也沒反應，選起 Select / 專案，看 Prototype 分頁的 Interactions 有沒有一列 Click，後面是 Overlay / 選專案。沒有，照第 7～9 步再接一次。</td></tr><tr><td>面板出現在畫面正中間</td><td>Position 還是 Centered。選起 Select / 專案，點 Interactions 底下那一列，Position 改成 Bottom center。</td></tr><tr><td>面板從右邊滑進來</td><td>Direction 預設是 ←，Figma 會讓它從右邊往左滑。打開那一列，Direction 點 ↑。</td></tr><tr><td>面板升起來了，後面沒有變暗，點外面也不收</td><td>兩個勾選框沒勾。打開那一列，勾 Close when clicking outside 和 Background。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：播放時點「專案」沒有反應；面板出現在畫面正中間；面板從右邊滑進來；面板升起來了，後面沒有變暗，點外面也不收。</p>
+    <p><b>對應講義</b>：常見問題（1／3）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b68 EX1-L1#b69 EX1-L1#b70">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>點了「品牌手冊」，專案還是官網改版</td><td>有兩種可能。第一種，品牌手冊那條的 Destination 選成了原本那張：在 Layers 點第二個 Option，打開 Interactions 那一列，Destination 改成 Screen / New Task · 選好專案。第二種，複本的 Value 沒改：到 Screen / New Task · 選好專案，照第 11 步把 Value 改成品牌手冊。</td></tr><tr><td>點「社群貼文」，面板沒有收起</td><td>社群貼文沒有接，點了不會走，面板留著是正常的。用 Present 播放的話，點到沒有連線的地方，點得到的地方會閃一下藍框，這是第十章第 6 節的熱區提示。</td></tr><tr><td>Interactions 多了一列 Click，後面寫 None</td><td>按了 ＋，還沒選 Action，小視窗就關掉了。點那一列重新打開，照步驟選 Action；不要了，就滑過那一列，點右邊的 − 刪掉。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：點了「品牌手冊」，專案還是官網改版；點「社群貼文」，面板沒有收起；Interactions 多了一列 Click，後面寫 None。</p>
+    <p><b>對應講義</b>：常見問題（2／3）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b71 EX1-L1#b72">
+  <div class="frame">
+    <div class="kicker">第 1 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Shift+A（Windows 也是 Shift+A），面板變得很窄，字跑到右邊</td><td>Figma 是照東西原本的位置推出寬度和對齊的。照第 4 步把 W 改成 402，Alignment 點左上，「選專案」的對齊點靠左。</td></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Shift+A（Windows 也是 Shift+A），面板變得很窄，字跑到右邊；按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（3／3）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L1#b73 EX1-L1#b74 EX1-L1#b75">
+  <div class="frame">
+    <div class="kicker">第 1 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>這塊面板為什麼要勾 Background，第十二章的確認對話框為什麼不勾？</li><li>點外面就關，為什麼用在選專案可以，用在標記為完成不行？</li><li>Move in 的 Direction 選 ↑，面板會怎麼出現？</li><li>在面板裡點「品牌手冊」，為什麼面板會自己不見？</li><li>「官網改版」為什麼接回原本那張，不用 Close overlay？</li></ol><p class="next">第 2 節把同一格畫成選單的樣子，貼著格子展開，和這一節的面板並排比，再把你的 App 適合哪一種寫進規則表。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 2 節把同一格畫成選單的樣子，貼著格子展開，和這一節的面板並排比，再把你的 App 適合哪一種寫進規則表。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：同一格畫成選單，和面板比一比。</p>
+  </aside>
+</section>
+
+<!-- ===== EX1-L2 ===== -->
+<section class="slide dark hero divider" data-source="EX1-L2#b01 EX1-L2#b02 EX1-L2#b03">
+  <div class="frame center-v">
+    <div class="kicker">附加單元｜第 2 節</div>
+    <h1 class="h-hero">同一格畫成選單，和面板比一比</h1>
+    <p class="lead">第 1 節讓「專案」點開時，從畫面底邊升起一塊面板。同一格也可以點開一排選單，貼在格子正下方。這一節把選單的樣子畫在一張比較用的畫面上，和面板並排看，再把你的 App 用哪一種、為什麼，寫進規則表。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 1 節讓「專案」點開時，從畫面底邊升起一塊面板。同一格也可以點開一排選單，貼在格子正下方。這一節把選單的樣子畫在一張比較用的畫面上，和面板並排看，再把你的 App 用哪一種、為什麼，寫進規則表。</p>
+    <p><b>對應講義</b>：第 2 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 2 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b04">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">學完第 2 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出選單和底部面板各適合什麼情況，看的是選項多不多、名字長不長、螢幕寬不寬</li><li>把一層畫成貼著格子展開的選單</li><li>把你選的和理由寫進規則表。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 2 節，你會。</p>
+    <p><b>接下一張</b>：選單長什麼樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b05 EX1-L2#b06 EX1-L2#b07 EX1-L2#b08 EX1-L2#b09 EX1-L2#b10">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">選單長什麼樣</h2>
+    <div class="body"><ul class="pts"><li>開場的表格說過，選單貼著你點的地方出現。點「專案」，選單從格子正下方展開，和格子一樣寬，列出幾個專案。</li><li>選單不放標題。格子上方就寫著「專案」，選單又緊貼在格子下面，看的人知道這一排是在選專案。</li><li>選單四個角都是小圓角，底下有陰影，看起來浮在表單上。陰影用第四章第 5 節建的 Elevation/2 浮動，底部導覽和「＋」用的也是這一層。</li><li>選單只蓋住格子下面一小段，後面不變暗，其他欄位照樣看得到。</li><li>這一節從第 1 節的面板複製一份來改。三列專案、每一列的字和高度都沿用，要改的是下面這幾樣。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：開場的表格說過，選單貼著你點的地方出現。選單不放標題。選單四個角都是小圓角，底下有陰影，看起來浮在表單上。選單只蓋住格子下面一小段，後面不變暗，其他欄位照樣看得到。這一節從第 1 節的面板複製一份來改。</p>
+    <p><b>對應講義</b>：選單長什麼樣（1／2）</p>
+    <p><b>接下一張</b>：選單長什麼樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b11 EX1-L2#b12">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">選單長什麼樣</h2>
+    <div class="body"><table class="tb small"><tr><th></th><th>第 1 節的面板</th><th>這一節的選單</th></tr><tr><td>標題</td><td>選專案</td><td>拿掉</td></tr><tr><td>W</td><td>402，和手機畫面一樣寬</td><td>354，和專案那一格一樣寬</td></tr><tr><td>Padding</td><td>左右、上下都是 Space/24</td><td>左右 Space/16，上下 Space/8</td></tr><tr><td>Corner radius</td><td>上方兩角 Radius/16</td><td>四個角 Radius/8</td></tr><tr><td>Effects</td><td>沒有</td><td>Elevation/2 浮動</td></tr></table><p class="body-zh">左右 Padding 改成 16，選單裡的字就和格子裡的「官網改版」對齊。上下改成 8，第一列貼近格子。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：左右 Padding 改成 16，選單裡的字就和格子裡的「官網改版」對齊。</p>
+    <p><b>對應講義</b>：選單長什麼樣（2／2）</p>
+    <p><b>接下一張</b>：畫在比較畫面上，不接進原型。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b13 EX1-L2#b14 EX1-L2#b15 EX1-L2#b16 EX1-L2#b17 EX1-L2#b18">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">畫在比較畫面上，不接進原型</h2>
+    <div class="body"><ul class="pts"><li>第十三章第 3 節比較換行和左右滑的時候，做了兩張比較用的畫面，不接進原型的流程。這一節也一樣，選單畫在一張比較用的畫面上，叫做 Screen / New Task · 專案選單。</li><li>原型裡的「專案」還是接第 1 節的面板，這一節不改。</li><li>要讓選單從原型打開，Position 要用 Manual，用拖的把它對到格子下面。第十二章第 2 節說過，Manual 沒有數字可以核對，那一節不用。</li><li>兩種都接進原型，就要多接一套連線，這個附加單元不做。</li><li>所以選單直接放進比較畫面，貼在格子下面，畫布上就看得到點開的樣子。比較畫面不進畫面清單，流程圖也不改，照第十三章第 3 節：畫面清單列的是成員會走到的畫面。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十三章第 3 節比較換行和左右滑的時候，做了兩張比較用的畫面，不接進原型的流程。原型裡的「專案」還是接第 1 節的面板，這一節不改。要讓選單從原型打開，Position 要用 Manual，用拖的把它對到格子下面。兩種都接進原型，就要多接一套連線，這個附加單元不做。</p>
+    <p><b>對應講義</b>：畫在比較畫面上，不接進原型</p>
+    <p><b>接下一張</b>：放進畫面，跳出隊伍。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b19 EX1-L2#b20 EX1-L2#b21 EX1-L2#b22">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">放進畫面，跳出隊伍</h2>
+    <div class="body"><ul class="pts big"><li>新增任務用 Auto layout 由上往下排三樣：Nav bar、Content、Buttons。選單放進畫面，會先跟著排隊，排在 Buttons 後面。</li><li>第八章第 1 節的 Toast 也是這樣。拖進畫面之後，點 Ignore auto layout，它就不跟著排隊，用 X、Y 放在自己的位置。</li><li>選單要放在專案那一格的正下方，左邊和格子對齊，上緣離格子下緣一點點。數字在第 8 步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：新增任務用 Auto layout 由上往下排三樣：Nav bar、Content、Buttons。第八章第 1 節的 Toast 也是這樣。選單要放在專案那一格的正下方，左邊和格子對齊，上緣離格子下緣一點點。</p>
+    <p><b>對應講義</b>：放進畫面，跳出隊伍</p>
+    <p><b>接下一張</b>：選單和面板怎麼選。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b23 EX1-L2#b24 EX1-L2#b25 EX1-L2#b26 EX1-L2#b27 EX1-L2#b28 EX1-L2#b29 EX1-L2#b30">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">選單和面板怎麼選</h2>
+    <div class="body split img-r"><div><p class="cap">① 是第 1 節的底部面板，② 是這一節畫的選單。兩張都是點開「專案」的樣子。</p><ul class="pts"><li>面板和手機畫面一樣寬，專案名字長一點也放得下。後面整片變暗，看的人知道現在只要選一個專案。</li><li>選單和格子一樣寬，比面板窄一些，名字太長就會換行。</li><li>選單緊貼在格子下面，眼睛不用移開，就知道是哪一格打開的。表單其他地方也沒有變暗。</li><li>選單蓋住了下面的「提醒」。專案一多，選單往下長，會蓋得更多。</li><li>開場的表格舉過兩個例子。長按訊息跳出的那一排是選單，只有幾個短短的動作，貼著那則訊息出現。分享時升起的那一塊是底部面板，一長串 App 和聯絡人，每一個有圖示和名字，要整個手機的寬度才排得下。</li></ul></div><figure class="shot"><img src="assets/ex1/L2-03-面板和選單並排.png" alt="兩張播放中的新增任務並排。① 底部面板：整張表單變暗，底部升起白色面板，標題選專案，下面官網改版、品牌手冊、社群貼文，專案那一格露在變暗的地方。② 選單：表單沒有變暗，專案格子正下方展開一排白底的選單，官網改版、品牌手冊、社群貼文，蓋住下面的提醒，選單下緣露出一小截提醒時間" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：面板和手機畫面一樣寬，專案名字長一點也放得下。選單和格子一樣寬，比面板窄一些，名字太長就會換行。選單緊貼在格子下面，眼睛不用移開，就知道是哪一格打開的。選單蓋住了下面的「提醒」。開場的表格舉過兩個例子。</p>
+    <p><b>對應講義</b>：選單和面板怎麼選（1／2）</p>
+    <p><b>接下一張</b>：選單和面板怎麼選。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b31">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">選單和面板怎麼選</h2>
+    <div class="body"><ul class="pts big"><li>只有三個專案，兩種都放得下。要選哪一種，看專案會不會越來越多、名字會不會變長，還有螢幕寬不寬。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：只有三個專案，兩種都放得下。</p>
+    <p><b>對應講義</b>：選單和面板怎麼選（2／2）</p>
+    <p><b>接下一張</b>：UX 常識：手機上選項多、名字長，可以換成底部面板；畫面寬，選單比較合適。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b32">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">UX 常識：手機上選項多、名字長，可以換成底部面板；畫面寬，選單比較合適</h2>
+    <div class="body"><ul class="pts"><li>Google 的 Material Design 3 說，選單是暫時出現的一排選項，比一整組單選鈕省地方。它通常出現在叫出它的那一格下方、旁邊或前面。</li><li>它也說，在小螢幕上可以把選單換成底部面板，面板有更多空間，放得下更多項目和比較長的字。到了中、大的視窗，選單出現在內容旁邊，比底部面板合適。</li><li>談底部面板的那一頁也說，在手機上，項目一長串、或每一項要比較長的說明時，可以用底部面板代替選單。</li><li>Apple 的 Human Interface Guidelines 介紹 pop-up button：點開是一份選單，只能選其中一個；選好之後選單收起，按鈕可以換成顯示剛選的那一個。第六章做的下拉就是這種，點開用選單或面板都一樣，選好回到格子上顯示。</li></ul><p class="cap">出處：Google，〈Menus〉〈Bottom sheets〉，Material Design 3，m3.material.io；Apple，〈Pop-up buttons〉，Human Interface Guidelines，developer.apple.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Google 的 Material Design 3 說，選單是暫時出現的一排選項，比一整組單選鈕省地方。它也說，在小螢幕上可以把選單換成底部面板，面板有更多空間，放得下更多項目和比較長的字。談底部面板的那一頁也說，在手機上，項目一長串、或每一項要比較長的說明時，可以用底部面板代替選單。</p>
+    <p><b>對應講義</b>：UX 常識：手機上選項多、名字長，可以換成底部面板；畫面寬，選單比較合適（重點框）。</p>
+    <p><b>接下一張</b>：第六章第 5 節在規則表寫過。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b33 EX1-L2#b34">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">第六章第 5 節在規則表寫過</h2>
+    <div class="body"><ul class="pts big"><li>第六章第 5 節在規則表寫過「專案很多個 → 下拉」。工作室的專案會越接越多，這個 App 又是手機畫面，所以講義的預設是底部面板。畫面上只放三個專案，是為了示範。</li><li>你的工作室專案只有幾個、名字都短，選單也合適。第八章做過桌面版的畫面，畫面寬，同一格放到電腦上，選單貼在格子下面比較合適。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第六章第 5 節在規則表寫過「專案很多個 → 下拉」。你的工作室專案只有幾個、名字都短，選單也合適。</p>
+    <p><b>對應講義</b>：第六章第 5 節在規則表寫過</p>
+    <p><b>接下一張</b>：寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b35 EX1-L2#b36 EX1-L2#b37 EX1-L2#b38">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">寫進規則表</h2>
+    <div class="body"><ul class="pts big"><li>第六章第 5 節在規則表「元件、圓角與陰影」第 9 行「我選的」，寫下每一欄用什麼元件。這一節在「專案很多個 → 下拉」後面，接上點開用哪一種、為什麼。</li><li>用 Find and replace 換這一段，第十二章第 2 節用過。第 9 步給兩個「換成」：選底部面板的用第一個，選選單的用第二個。理由可以改成你自己的話。</li><li>字變多了，第 9 行可能多出一行。規則表裡的字是一段一段擺好的，上面變長，下面的小標「原型」和它底下那段字不會自己往下移。第 10 步照 Y 和 H 重算一次位置；沒有多一行，算出來就是原本的數字。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第六章第 5 節在規則表「元件、圓角與陰影」第 9 行「我選的」，寫下每一欄用什麼元件。用 Find and replace 換這一段，第十二章第 2 節用過。字變多了，第 9 行可能多出一行。</p>
+    <p><b>對應講義</b>：寫進規則表</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b39 EX1-L2#b40 EX1-L2#b41 EX1-L2#b42 EX1-L2#b43">
+  <div class="frame">
+    <div class="kicker">第 2 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>改到了第 1 節的面板</b>：Overlay / 選專案 變窄、標題不見了，就是改到原本那塊。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，點框名是 Menu / 選專案 的那一塊再改。</li><li><b>選單沒有進到畫面裡</b>：Layers 裡 Menu / 選專案 沒有縮在 Screen / New Task · 專案選單 底下。照第 7 步再拖一次，放在 Buttons 的下緣。</li><li><b>選單排在畫面最下面，或把表單擠動了</b>：還沒點 Ignore auto layout。選起 Menu / 選專案，照第 8 步點 Ignore auto layout，再改 X、Y。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：改到了第 1 節的面板 ：Overlay / 選專案 變窄、標題不見了，就是改到原本那塊。選單沒有進到畫面裡 ：Layers 裡 Menu / 選專案 沒有縮在 Screen / New Task · 專案選單 底下。選單排在畫面最下面，或把表單擠動了 ：還沒點 Ignore auto layout。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：複製一張新增任務當比較畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b44 EX1-L2#b45">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>複製一張新增任務當比較畫面</h2>
+    <div class="body"><ul class="pts"><li>點畫布上的框名「Screen / New Task」，名字後面沒有「·」的那一張，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>右側把複本的 X、Y 改成 4600、1920。</li><li>在 Layers 點主線，把右側的 W 改回 7480。</li><li>點兩下畫布上複本的框名，貼上「Screen / New Task · 專案選單」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Screen / New Task · 專案選單</div><p class="see">做完會看到：Overlay / 選專案 下方多一張新增任務，框名是 Screen / New Task · 專案選單。主線的 W 是 7480。複製時，連線也跟著複製過來，不用管。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Overlay / 選專案 下方多一張新增任務，框名是 Screen / New Task · 專案選單。主線的 W 是 7480。複製時，連線也跟著複製過來，不用管。</p>
+    <p><b>對應講義</b>：動手第 1 步：複製一張新增任務當比較畫面</p>
+    <p><b>接下一張</b>：第 2 步：複製面板，改名 Menu / 選專案。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b46">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>複製面板，改名 Menu / 選專案</h2>
+    <div class="body"><ul class="pts"><li>點畫布上的框名「Overlay / 選專案」，按 Cmd+D（Windows 是 Ctrl+D）。複本會出現在主線裡的最右邊，它是選著的。</li><li>點兩下畫布上複本的框名，貼上「Menu / 選專案」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Menu / 選專案</div><p class="see">做完會看到：主線裡最右邊多一塊和面板一樣的框，框名是 Menu / 選專案。原本那塊還叫 Overlay / 選專案。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：主線裡最右邊多一塊和面板一樣的框，框名是 Menu / 選專案。原本那塊還叫 Overlay / 選專案。</p>
+    <p><b>對應講義</b>：動手第 2 步：複製面板，改名 Menu / 選專案</p>
+    <p><b>接下一張</b>：第 3 步：拿掉標題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b47">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>拿掉標題</h2>
+    <div class="body"><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點 Menu / 選專案 裡的「選專案」，按 Delete（Windows 是 Delete 或 Backspace）。</li></ul><p class="see">做完會看到：Menu / 選專案 只剩三列 Option，H 從 244 變成 208。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Menu / 選專案 只剩三列 Option，H 從 244 變成 208。</p>
+    <p><b>對應講義</b>：動手第 3 步：拿掉標題</p>
+    <p><b>接下一張</b>：第 4 步：寬度改成 354，內距改小。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b48">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>寬度改成 354，內距改小</h2>
+    <div class="body"><p class="body-zh">第 1 節第 6 步套 Radius/16，是滑鼠停在格子上，點右邊冒出的小圖示。這次 Padding 的格子已經套著 Space/24，格子裡是變數的小方塊，點它就直接打開變數清單，換一個就好。</p><ul class="pts"><li>點畫布上的框名「Menu / 選專案」選起選單。</li><li>右側 W 改成 354。</li><li>左右 Padding 那一格，點格子裡變數的小方塊，在清單的 Space 底下點 16。</li><li>上下 Padding 那一格，點格子裡變數的小方塊，在 Space 底下點 8。</li><li>Gap 維持 Space/8，不用改。</li></ul><p class="see">做完會看到：W 354，H 176，高度是 Hug。Padding 兩格是 16 和 8，格子裡還是變數的樣子。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第 1 節第 6 步套 Radius/16，是滑鼠停在格子上，點右邊冒出的小圖示。這次 Padding 的格子已經套著 Space/24，格子裡是變數的小方塊，點它就直接打開變數清單，換一個就好。 做完會看到：W 354，H 176，高度是 Hug。Padding 兩格是 16 和 8，格子裡還是變數的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：寬度改成 354，內距改小</p>
+    <p><b>接下一張</b>：第 5 步：四個角都套用 Radius/8。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b49">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>四個角都套用 Radius/8</h2>
+    <div class="body"><p class="body-zh">Corner radius 現在寫著 Mixed，因為面板上方兩角是 16、下方兩角是 0。先打一個數字讓四個角一樣，再套用變數。</p><ul class="pts"><li>點 Corner radius 那一格，打 8，按 Tab（Windows 也是 Tab）。</li><li>滑鼠停在 Corner radius 那一格，點格子右邊冒出來的小圖示，在清單的 Radius 底下點 8。清單裡 Space 底下也有 8，要選 Radius 底下的。</li></ul><p class="see">做完會看到：Corner radius 不再是 Mixed，四個角都是 8。滑鼠移到那一格，提示是 Radius/8。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Corner radius 現在寫著 Mixed，因為面板上方兩角是 16、下方兩角是 0。先打一個數字讓四個角一樣，再套用變數。 做完會看到：Corner radius 不再是 Mixed，四個角都是 8。滑鼠移到那一格，提示是 Radius/8。</p>
+    <p><b>對應講義</b>：動手第 5 步：四個角都套用 Radius/8</p>
+    <p><b>接下一張</b>：第 6 步：陰影套用 Elevation/2 浮動。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b50">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>陰影套用 Elevation/2 浮動</h2>
+    <div class="body"><ul class="pts"><li>照第四章第 5 節，點 Effects 右邊套用樣式的圖示（四個點），在清單的 Elevation 底下點 2 浮動。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Effects 那一列是 Elevation/2 浮動，選單底下多了一圈淡淡的陰影。Fill 還是從面板帶來的 Card。</p>
+    <p><b>對應講義</b>：動手第 6 步：陰影套用 Elevation/2 浮動</p>
+    <p><b>接下一張</b>：第 6 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L2#b50">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>陰影套用 Elevation/2 浮動</h2>
+    <div class="body"><p class="see">做完會看到：Effects 那一列是 Elevation/2 浮動，選單底下多了一圈淡淡的陰影。Fill 還是從面板帶來的 Card。</p><p class="cap">圖是做完第 8 步的樣子，選單已經放進比較畫面。做到這一步時，選單還在主線右邊，右側的值一樣。</p><figure class="shot wide"><img src="assets/ex1/L2-02-選單的樣子.png" alt="Layers 裡 Screen / New Task · 專案選單 底下的 Menu / 選專案 選起；右側 W 354，標 ①；Alignment 左上、Gap 8、Padding 16 和 8，標 ②；Corner radius 四個角都是 8，標 ③；Effects 是 Elevation/2 浮動，標 ④；畫布上的選單 354 × 176 Hug，三列官網改版、品牌手冊、社群貼文" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 6 步：陰影套用 Elevation/2 浮動的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 7 步：在 Layers 把選單拖進比較畫面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b51">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>在 Layers 把選單拖進比較畫面</h2>
+    <div class="body"><p class="body-zh">第八章第 1 節說過，在 Layers 拖一列，放在某一行的下緣，就會排在那一行後面，縮排和它一樣。</p><ul class="pts"><li>在 Layers 展開 Screen / New Task · 專案選單，看得到 Nav bar、Content、Buttons 三行。</li><li>在 Layers 的主線底下找到 Menu / 選專案。</li><li>按住 Menu / 選專案 那一列，往 Buttons 拖，拖到 Buttons 那一列的下緣放開，縮排和 Buttons 一樣。</li></ul><p class="see">做完會看到：Layers 裡 Menu / 選專案 排在 Buttons 下面，縮排和 Buttons 一樣，就像第 8 步那張圖的 ①。選單先排進畫面的隊伍，位置還不對，下一步把它移出來。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第八章第 1 節說過，在 Layers 拖一列，放在某一行的下緣，就會排在那一行後面，縮排和它一樣。 做完會看到：Layers 裡 Menu / 選專案 排在 Buttons 下面，縮排和 Buttons 一樣，就像第 8 步那張圖的 ①。選單先排進畫面的隊伍，位置還不對，下一步把它移出來。</p>
+    <p><b>對應講義</b>：動手第 7 步：在 Layers 把選單拖進比較畫面</p>
+    <p><b>接下一張</b>：第 8 步：跳出隊伍，貼到格子下面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b52">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>跳出隊伍，貼到格子下面</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>Menu / 選專案 選著，點右側 Position 區塊右上角的 Ignore auto layout。滑鼠停上去，會出現這個名字。</li><li>X、Y 改成 24、552。</li><li>如果你的專案那一格不在這個高度，改 Y，讓選單上緣貼在格子下緣下面一點。</li></ul><p class="see">做完會看到：選單貼在專案格子正下方，左右和格子對齊，蓋住提醒那一欄。下面的「取消」「建立任務」還在原來的位置。</p></div><figure class="shot"><img src="assets/ex1/L2-01-選單放進比較畫面.png" alt="Layers 裡 Screen / New Task · 專案選單 底下依序是 Nav bar、Content、Buttons、Menu / 選專案，Menu / 選專案 和 Buttons 同一層縮排，標 ①；右側 Position 區塊右上角的 Ignore auto layout 亮著，標 ②；Position 的 X 24、Y 552，標 ③；畫布上，專案格子正下方的選單，官網改版、品牌手冊、社群貼文三列，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：選單貼在專案格子正下方，左右和格子對齊，蓋住提醒那一欄。下面的「取消」「建立任務」還在原來的位置。</p>
+    <p><b>對應講義</b>：動手第 8 步：跳出隊伍，貼到格子下面</p>
+    <p><b>接下一張</b>：第 9 步：規則表第 9 行接上你選的。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b53">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>規則表第 9 行接上你選的</h2>
+    <div class="body"><ul class="pts"><li>在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F），左邊打開搜尋格。</li><li>在搜尋格貼上「專案很多個 → 下拉」（「找：」下面那一段），按 Return（Windows 是 Enter）。</li><li>照第十二章第 2 節第 7 步，點搜尋格右邊的設定圖示，選 Replace。</li><li>如果你選底部面板，複製「換成（底部面板）：」下面那一段；如果你選選單，複製「換成（選單）：」下面那一段。貼進 Replace with。</li><li>理由想用自己的話寫，在 Replace with 裡改好。</li><li>點 Replace，再點搜尋格右邊的 ×，關掉搜尋。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：畫面下方出現 Replaced 1 result on this page。第 9 行「專案很多個 → 下拉」後面多了你選的和理由，其他字沒變。</p>
+    <p><b>對應講義</b>：動手第 9 步：規則表第 9 行接上你選的（1／2）</p>
+    <p><b>接下一張</b>：第 9 步：規則表第 9 行接上你選的（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b53">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>規則表第 9 行接上你選的</h2>
+    <div class="body"><p class="body-zh">找：</p><div class="copy">專案很多個 → 下拉</div><p class="body-zh">換成（底部面板）：</p><div class="copy">專案很多個 → 下拉，點開用底部面板：手機畫面窄，面板和畫面一樣寬，專案變多、名字變長都放得下</div><p class="body-zh">換成（選單）：</p><div class="copy">專案很多個 → 下拉，點開用選單：選單貼在格子下面，看得出是哪一格打開的，其他欄位也不會變暗</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 9 步：規則表第 9 行接上你選的（2／2）</p>
+    <p><b>接下一張</b>：第 9 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b53">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>規則表第 9 行接上你選的</h2>
+    <div class="body"><p class="see">做完會看到：畫面下方出現 Replaced 1 result on this page。第 9 行「專案很多個 → 下拉」後面多了你選的和理由，其他字沒變。</p><figure class="shot wide"><img src="assets/ex1/L2-04-規則表我選的.png" alt="規則表「元件、圓角與陰影」第 9 行：我選的　新增任務：期限三選一 → 單選｜負責人可以好幾位 → 勾選｜專案很多個 → 下拉，點開用底部面板：手機畫面窄，面板和畫面一樣寬，專案變多、名字變長都放得下｜提醒要按建立任務才算數 → 勾選｜回應…，標 ①" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 9 步：規則表第 9 行接上你選的的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 10 步：「原型」兩段往下移，規則表跟著變高。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b54">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>「原型」兩段往下移，規則表跟著變高</h2>
+    <div class="body"><p class="body-zh">兩段一段一段改。一起選起來改 Y，兩段會跑到同一個位置。</p><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點第 9 行「我選的」，選起它所在的那一大段字，記下右側的 Y 和 H。</li><li>按住 Cmd（Windows 是 Ctrl）點小標「原型」，Y 改成剛才的 Y ＋ H ＋ 32。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，Y 改成小標的 Y ＋ 36，記下它的 H。</li><li>在 Layers 展開主線，點 Rules，H 改成這段字的 Y ＋ H ＋ 16。</li><li>在 Layers 點主線，H 改成 Rules 的 H ＋ 20。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩段一段一段改。一起選起來改 Y，兩段會跑到同一個位置。 做完會看到：小標「原型」、底下那段字、Rules、主線的數字，和你算的一樣。「我選的」那一大段和小標「原型」中間空出一段，和其他段之間一樣寬。規則表的下緣沒有蓋到字，整張規則表都在主線裡。</p>
+    <p><b>對應講義</b>：動手第 10 步：「原型」兩段往下移，規則表跟著變高（1／2）</p>
+    <p><b>接下一張</b>：第 10 步：「原型」兩段往下移，規則表跟著變高（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b54">
+  <div class="frame">
+    <div class="kicker">第 2 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>「原型」兩段往下移，規則表跟著變高</h2>
+    <div class="body"><div class="formula">「我選的」那一大段：Y 2072、H 2112<br>小標「原型」：2072 ＋ 2112 ＋ 32 ＝ 4216<br>「原型」底下那段字：4216 ＋ 36 ＝ 4252，H 408<br>Rules H：4252 ＋ 408 ＋ 16 ＝ 4676<br>主線 H：4676 ＋ 20 ＝ 4696</div><p class="body-zh">範例是照講義的字算的。你的規則表字數不一樣，數字也會不一樣，照你自己的數字算。</p><p class="see">做完會看到：小標「原型」、底下那段字、Rules、主線的數字，和你算的一樣。「我選的」那一大段和小標「原型」中間空出一段，和其他段之間一樣寬。規則表的下緣沒有蓋到字，整張規則表都在主線裡。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：小標「原型」、底下那段字、Rules、主線的數字，和你算的一樣。「我選的」那一大段和小標「原型」中間空出一段，和其他段之間一樣寬。規則表的下緣沒有蓋到字，整張規則表都在主線裡。</p>
+    <p><b>對應講義</b>：動手第 10 步：「原型」兩段往下移，規則表跟著變高（2／2）</p>
+    <p><b>接下一張</b>：做完之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b55 EX1-L2#b56">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">做完之後</h2>
+    <div class="body"><ul class="pts big"><li>比較畫面留在檔案裡，之後想比的時候再看。它不進畫面清單，流程圖也沒有改，也不加播放起點。原型裡點「專案」，打開的還是第 1 節的底部面板。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：比較畫面留在檔案裡，之後想比的時候再看。</p>
+    <p><b>對應講義</b>：做完之後</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b57">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Screen / New Task · 專案選單 在 Overlay / 選專案 下方，主線 W 7480。</li><li>Menu / 選專案 在比較畫面裡，排在 Buttons 下面；Ignore auto layout，X 24、Y 552。</li><li>Menu / 選專案：沒有標題，三列 Option；W 354、H 176；Padding 左右 Space/16、上下 Space/8，Gap Space/8；四個角 Radius/8；Effects 是 Elevation/2 浮動。</li><li>Overlay / 選專案 沒有被改到：還有標題，W 402、H 244。</li><li>規則表第 9 行，「專案很多個 → 下拉」後面寫著你選的和理由。</li><li>「原型」兩段沒有被上面的字蓋到；Rules、主線的 H 照你的數字改過。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Screen / New Task · 專案選單 在 Overlay / 選專案 下方，主線 W 7480；Menu / 選專案 在比較畫面裡，排在 Buttons 下面；Ignore auto layout，X 24、Y 552；Menu / 選專案：沒有標題，三列 Option；W 354、H 176；Padding 左右 Space/16、上下 Space/8，Gap Space/8；四個角 Radius/8；Effects 是 Elevation/2 浮動……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b58 EX1-L2#b59 EX1-L2#b60 EX1-L2#b61 EX1-L2#b62">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>搜尋「專案很多個 → 下拉」，找不到</td><td>第六章第 5 節換過專案那一欄元件的人，第 9 行寫的是自己的字。把「找：」換成你第 9 行寫專案的那一段，「換成：」寫那一段，後面接上「，點開用……：」和你的理由。</td></tr><tr><td>兩段一起改了 Y，疊在一起</td><td>一起選起來改 Y，兩段會跑到同一個位置。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，照第 10 步一段一段改。</td></tr><tr><td>比較畫面帶著連線，要刪掉嗎</td><td>不用。那是從 Screen / New Task 複製過來的，選單裡的專案也帶著面板的連線。比較畫面不接進原型，留著不會影響播放。</td></tr><tr><td>選了選單，原型裡打開的還是面板</td><td>這一節只把選單畫出來比較，原型照第 1 節接底部面板。規則表寫的是你的 App 之後要照的做法；要讓原型也打開選單，Position 要用 Manual，這個附加單元不做。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：搜尋「專案很多個 → 下拉」，找不到；兩段一起改了 Y，疊在一起；比較畫面帶著連線，要刪掉嗎；選了選單，原型裡打開的還是面板。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b63">
+  <div class="frame">
+    <div class="kicker">第 2 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L2#b64 EX1-L2#b65 EX1-L2#b66">
+  <div class="frame">
+    <div class="kicker">第 2 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>選單和底部面板，各從哪裡出來？各有多寬？</li><li>只有三個專案時兩種都放得下，什麼情況下底部面板比較合適？</li><li>什麼時候換成選單比較好？</li><li>選單放進比較畫面之後，為什麼要點 Ignore auto layout？</li><li>你的規則表寫了哪一種？理由是什麼？</li></ol><p class="next">第 3 節讓 Toast 分成成功和警告兩種，按「建立任務」之後出現，再說明完成失敗為什麼還是用對話框。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 3 節讓 Toast 分成成功和警告兩種，按「建立任務」之後出現，再說明完成失敗為什麼還是用對話框。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：按「建立任務」之後，跳出成功或警告。</p>
+  </aside>
+</section>
+
+<!-- ===== EX1-L3 ===== -->
+<section class="slide dark hero divider" data-source="EX1-L3#b01 EX1-L3#b02 EX1-L3#b03">
+  <div class="frame center-v">
+    <div class="kicker">附加單元｜第 3 節</div>
+    <h1 class="h-hero">按「建立任務」之後，跳出成功或警告</h1>
+    <p class="lead">第十四章第 4 節的問題清單，第 2 筆寫著：按「建立任務」和按「取消」，都回到同一張清單，沒有提示。這一節替它補上提示。任務建好了，清單下方浮出一行成功的 Toast；一個負責人都沒勾，浮出來的換成警告，提醒還要補上負責人。兩種都是過 4 秒自己收起。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十四章第 4 節的問題清單，第 2 筆寫著：按「建立任務」和按「取消」，都回到同一張清單，沒有提示。這一節替它補上提示。任務建好了，清單下方浮出一行成功的 Toast；一個負責人都沒勾，浮出來的換成警告，提醒還要補上負責人。兩種都是過 4 秒自己收起。</p>
+    <p><b>對應講義</b>：第 3 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 3 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b04">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">學完第 3 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出成功、警告、失敗三種結果，各用哪一種提示</li><li>在 Toast 主元件加一個變體，分成成功、警告兩種</li><li>讓按下「建立任務」之後，照有沒有勾負責人，出現對的那一種。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的三個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 3 節，你會。</p>
+    <p><b>接下一張</b>：三種結果，三種提示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b05 EX1-L3#b06 EX1-L3#b07 EX1-L3#b08 EX1-L3#b09">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">三種結果，三種提示</h2>
+    <div class="body"><ul class="pts"><li>第十二章的 Toast 只有一種樣子：深色的底、白色的字、一個勾。它告訴你事情做成了，你不用理它。</li><li>建立任務也需要這一行。主管按下去，任務放進清單，成員就看得到。浮出一行「已建立任務，已通知小安」，主管知道工作放進去了，不用再到群組貼一次。新增任務畫面上勾的負責人是小晴和小安。這個原型登入的是小晴，清單頁首寫著「早安，小晴」，播放的時候按下建立的就是她，不用通知自己，所以只寫小安。這是原型的簡化。第八章第 1 節完成的時候，也只寫「已通知小安」。</li><li>開場說過，一個負責人都沒勾，任務也建得起來。建好了，可是沒有人負責，成員打開 App，不知道這件是誰要做的。這時候提示換成警告，寫「已建立，還沒有負責人」。事情做成了，樣子卻不一樣，主管一眼看得出要回頭補。</li><li>別的地方也常見這種提示。線上點餐送出後，跳出「訂單已送出，店家今天較忙，可能晚 20 分鐘」，餐點訂好了，只是要你心裡有數。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章的 Toast 只有一種樣子：深色的底、白色的字、一個勾。建立任務也需要這一行。開場說過，一個負責人都沒勾，任務也建得起來。別的地方也常見這種提示。</p>
+    <p><b>對應講義</b>：三種結果，三種提示（1／2）</p>
+    <p><b>接下一張</b>：三種結果，三種提示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b10 EX1-L3#b11">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">三種結果，三種提示</h2>
+    <div class="body"><ul class="pts big"><li>警告也不在按之前擋住。新增任務沒填標題的時候，按「建立任務」會停在原地，標題下面提示要填，因為少了標題，任務就不成立。沒勾負責人不算填錯，主管可能還沒決定誰做，先把工作放進來。所以照樣建好，建好再提醒。</li><li>沒做成的，就不用 Toast。Toast 幾秒就自己不見，錯過了，主管會以為事情做成了。所以第十二章第 3 節的完成失敗，用對話框擋在畫面上，一定要按「關閉」才收走。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：警告也不在按之前擋住。沒做成的，就不用 Toast。</p>
+    <p><b>對應講義</b>：三種結果，三種提示（2／2）</p>
+    <p><b>接下一張</b>：UX 常識：成功、警告、錯誤，各有固定的顏色和圖示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b12">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">UX 常識：成功、警告、錯誤，各有固定的顏色和圖示</h2>
+    <div class="body"><ul class="pts"><li>IBM 的設計規範 Carbon Design System，把提示分成幾種狀態。成功，用來確認一件事照預期做完了。警告，用來告訴使用者，他做的事不太理想，或可能有預想不到的結果。錯誤，用來告訴使用者出了錯或嚴重的失敗，必要時先擋住，等問題解決了才能往下走。</li><li>Carbon 也說，每一種狀態都配一個固定的顏色和圖示，整個產品都一樣。</li></ul><p class="cap">出處：IBM，〈Notification〉Usage，Carbon Design System，carbondesignsystem.com。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：IBM 的設計規範 Carbon Design System，把提示分成幾種狀態。Carbon 也說，每一種狀態都配一個固定的顏色和圖示，整個產品都一樣。</p>
+    <p><b>對應講義</b>：UX 常識：成功、警告、錯誤，各有固定的顏色和圖示（重點框）。</p>
+    <p><b>接下一張</b>：沒勾負責人，就是「可能有預想不到的結果」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b13 EX1-L3#b14">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">沒勾負責人，就是「可能有預想不到的結果」</h2>
+    <div class="body"><ul class="pts big"><li>沒勾負責人，就是「可能有預想不到的結果」。任務建好了，卻可能沒有人去做。完成失敗擋在畫面上，是錯誤那一種：先擋住，按了「關閉」才往下走。</li><li>固定的顏色和圖示，讓人不用讀字，就分得出是哪一種。這一節的成功維持深色底和勾，警告換成另一種底色和另一個圖示。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：沒勾負責人，就是「可能有預想不到的結果」。固定的顏色和圖示，讓人不用讀字，就分得出是哪一種。</p>
+    <p><b>對應講義</b>：沒勾負責人，就是「可能有預想不到的結果」</p>
+    <p><b>接下一張</b>：一個 Toast，兩個變體。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b15 EX1-L3#b16 EX1-L3#b17 EX1-L3#b18">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">一個 Toast，兩個變體</h2>
+    <div class="body"><ul class="pts big"><li>第五章做按鈕的時候，一般、滑過、按下、停用是同一個元件的幾個變體，要哪一個，在右側選就好。Toast 也照這樣做。主元件加一個變體，一個叫做成功，一個叫做警告，屬性的名字叫做 State。</li><li>加變體用第五章第 1 節的 Add variant，在主元件上按右鍵就找得到。加完，Toast 變成一組，原本那一個是第一個變體，下方多一個一模一樣的新變體。</li><li>第十二章的 Overlay / Toast 裡用的那一個，會停在原本那個變體，也就是成功。它的樣子和字都不會變。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第五章做按鈕的時候，一般、滑過、按下、停用是同一個元件的幾個變體，要哪一個，在右側選就好。加變體用第五章第 1 節的 Add variant，在主元件上按右鍵就找得到。第十二章的 Overlay / Toast 裡用的那一個，會停在原本那個變體，也就是成功。</p>
+    <p><b>對應講義</b>：一個 Toast，兩個變體</p>
+    <p><b>接下一張</b>：警告長什麼樣。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b19 EX1-L3#b20 EX1-L3#b21 EX1-L3#b22">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">警告長什麼樣</h2>
+    <div class="body"><ul class="pts"><li>警告的底色換成 Warning Soft，字用 Text，圖示用 Warning。第五章第 5 節的「今天到期」標籤，也是 Warning Soft 的底配 Warning，提醒要多留意。</li><li>深色底不能留著。Warning 是黃褐色，Text 是很深的顏色，兩個都暗，放在一起對比只有 2 左右，鈴鐺幾乎看不出來。換成淡淡的 Warning Soft 當底，Text 的字和 Warning 的鈴鐺都看得清楚。</li><li>圖示用鈴鐺。這門課的圖示裡沒有三角形或驚嘆號，第八章第 4 節做頁首的時候，已經有 Icon / bell。頁首的鈴鐺是通知，這裡借來當「提醒你一件事」。之後你的圖示裡有了三角形或驚嘆號，警告換成它，和頁首的通知會分得更開。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：警告的底色換成 Warning Soft，字用 Text，圖示用 Warning。深色底不能留著。圖示用鈴鐺。</p>
+    <p><b>對應講義</b>：警告長什麼樣</p>
+    <p><b>接下一張</b>：字在使用處改，主元件不改字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b23 EX1-L3#b24 EX1-L3#b25">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">字在使用處改，主元件不改字</h2>
+    <div class="body"><ul class="pts big"><li>Toast 上的字，是第八章第 1 節做的屬性 Message。那一節就說過，之後新增任務也會用同一個 Toast，只是字不同。主元件裡的那句字，是每一個使用處一開始的字。</li><li>改主元件裡的字，每一個沒改過字的 Toast 都會跟著變，第十二章完成時的「已標記為完成，已通知小安」也會變。所以主元件只改警告的顏色和圖示，建立任務的字、警告的字，都在使用處改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Toast 上的字，是第八章第 1 節做的屬性 Message。改主元件裡的字，每一個沒改過字的 Toast 都會跟著變，第十二章完成時的「已標記為完成，已通知小安」也會變。</p>
+    <p><b>對應講義</b>：字在使用處改，主元件不改字</p>
+    <p><b>接下一張</b>：建好之後，先到一張「建立後」的清單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b26 EX1-L3#b27 EX1-L3#b28 EX1-L3#b29 EX1-L3#b30">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">建好之後，先到一張「建立後」的清單</h2>
+    <div class="body"><ul class="pts"><li>第十二章的 Toast，是完成後那張畫面打開的。完成後一進來，等 300ms，打開 Overlay / Toast。建立任務也照這樣做。</li><li>After delay 不能直接放在 Screen / Tasks 上。清單是登入後的第一張，從詳情返回、在新增任務按「取消」，也都回到它。放在它身上，每次回到清單，都會跳一次「已建立任務」。</li><li>所以複製一張清單，叫做 Screen / Tasks · 建立後。只有按「建立任務」，才會到這一張，它一進來就打開成功的 Toast。</li><li>Toast 那一層也複製一份，叫做 Overlay / Toast · 建立任務，字在這一層裡的使用處改。第十二章的 Overlay / Toast 留著，給完成用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章的 Toast，是完成後那張畫面打開的。After delay 不能直接放在 Screen / Tasks 上。所以複製一張清單，叫做 Screen / Tasks · 建立後。Toast 那一層也複製一份，叫做 Overlay / Toast · 建立任務，字在這一層裡的使用處改。</p>
+    <p><b>對應講義</b>：建好之後，先到一張「建立後」的清單</p>
+    <p><b>接下一張</b>：收起時，換回原本的清單。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b31 EX1-L3#b32 EX1-L3#b33 EX1-L3#b34 EX1-L3#b35">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">收起時，換回原本的清單</h2>
+    <div class="body"><ul class="pts"><li>第十二章的 Toast，過 4 秒用 Close overlay 拿掉自己，底下的完成後留著。這一節改用 Navigate to，過 4 秒換到原本的 Screen / Tasks。</li><li>差在建立後這一張有「＋」。用 Close overlay，Toast 收起後，畫面停在建立後。這時按「＋」，再按「取消」。新增任務的「取消」是回到上一張，回到的就是建立後，它一進來又跳一次「已建立任務」，可是這次什麼都沒建。</li><li>換到 Screen / Tasks，用 Instant。兩張長得一樣，看的人只看到 Toast 收起來。</li><li>第十二章的完成後，沒有可以按的地方，也沒有別的畫面會回到它，所以那裡照舊用 Close overlay，不用改。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章的 Toast，過 4 秒用 Close overlay 拿掉自己，底下的完成後留著。差在建立後這一張有「＋」。換到 Screen / Tasks，用 Instant。第十二章的完成後，沒有可以按的地方，也沒有別的畫面會回到它，所以那裡照舊用 Close overlay，不用改。</p>
+    <p><b>對應講義</b>：收起時，換回原本的清單</p>
+    <p><b>接下一張</b>：Toast 往上移，讓開「＋」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b36 EX1-L3#b37 EX1-L3#b38 EX1-L3#b39 EX1-L3#b40">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">Toast 往上移，讓開「＋」</h2>
+    <div class="body"><ul class="pts"><li>清單右下角的「＋」，是第八章第 4 節做的浮動按鈕。第十二章的 Toast 和「＋」在同一個高度，左右只隔一點點。字再長一點，Toast 跟著變寬，就會碰到「＋」。</li><li>所以這一節的 Toast 放到「＋」上方，中間空 24。字長一點、短一點，都碰不到「＋」。</li></ul><div class="formula">「＋」的上緣 694，Toast 高 48<br>Toast 的 Y：694 − 24 − 48 ＝ 622</div><p class="body-zh">字變長，Toast 還是在畫面正中間。第八章第 1 節替它設了水平置中的 Constraints，字一變長，左右一起變寬。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：清單右下角的「＋」，是第八章第 4 節做的浮動按鈕。所以這一節的 Toast 放到「＋」上方，中間空 24。字變長，Toast 還是在畫面正中間。</p>
+    <p><b>對應講義</b>：Toast 往上移，讓開「＋」</p>
+    <p><b>接下一張</b>：UX 常識：浮在下方的提示，放在浮動按鈕上方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b41">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">UX 常識：浮在下方的提示，放在浮動按鈕上方</h2>
+    <div class="body"><ul class="pts"><li>第十二章第 2 節介紹過 Google 的 Material Design 3，它把這種浮在下方的一行提示叫 snackbar。它談 snackbar 和浮動按鈕時說，snackbar 要出現在浮動按鈕的上方，不要蓋在浮動按鈕前面，也不要躲在它後面。</li></ul><p class="cap">出處：Google，〈Snackbar〉Guidelines，Material Design 3，m3.material.io。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章第 2 節介紹過 Google 的 Material Design 3，它把這種浮在下方的一行提示叫 snackbar。</p>
+    <p><b>對應講義</b>：UX 常識：浮在下方的提示，放在浮動按鈕上方（重點框）。</p>
+    <p><b>接下一張</b>：沒勾負責人的那一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b42 EX1-L3#b43 EX1-L3#b44 EX1-L3#b45 EX1-L3#b46 EX1-L3#b47">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">沒勾負責人的那一張</h2>
+    <div class="body"><ul class="pts"><li>原型裡沒辦法真的一格一格把勾拿掉。第 1 節選專案也遇過，要讓人看到選了品牌手冊，就多做一張表單。這一節也多做一張新增任務，小晴、小安都不勾，叫做 Screen / New Task · 沒有負責人。</li><li>原本那張，點負責人那一區，換到這一張；在這一張點負責人那一區，換回原本那張。不管點的是哪一個名字，整區一起換，這是原型的簡化。動畫用 Instant，看起來就像只有勾變了。</li><li>這一張按「建立任務」，到另一張建立後的清單，叫做 Screen / Tasks · 建立後 · 警告。它一進來，打開警告的那一層 Overlay / Toast · 警告。</li><li>這一張是從原本那張複製的，「專案」那一格也帶著打開面板的連線。在這一張選專案，會換到負責人勾著的那一張。所以這一張的專案不接，複製後把那一條刪掉。</li><li>· 選好專案 的負責人那一區也不接，只有原本那張能切換。第 1 節的 · 空白、· 錯誤 也是這樣，只接一張。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：原型裡沒辦法真的一格一格把勾拿掉。原本那張，點負責人那一區，換到這一張；在這一張點負責人那一區，換回原本那張。這一張按「建立任務」，到另一張建立後的清單，叫做 Screen / Tasks · 建立後 · 警告。這一張是從原本那張複製的，「專案」那一格也帶著打開面板的連線。</p>
+    <p><b>對應講義</b>：沒勾負責人的那一張（1／2）</p>
+    <p><b>接下一張</b>：沒勾負責人的那一張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b48 EX1-L3#b49">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">沒勾負責人的那一張</h2>
+    <div class="body"><p class="body-zh">兩條路走起來是這樣：</p><div class="formula">勾著負責人：Screen / New Task →（建立任務）→ Screen / Tasks · 建立後 → 打開 Overlay / Toast · 建立任務 → 4 秒後換到 Screen / Tasks<br>沒勾負責人：Screen / New Task →（點負責人）→ Screen / New Task · 沒有負責人 →（建立任務）→ Screen / Tasks · 建立後 · 警告 → 打開 Overlay / Toast · 警告 → 4 秒後換到 Screen / Tasks</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：看圖。</p>
+    <p><b>對應講義</b>：沒勾負責人的那一張（2／2）</p>
+    <p><b>接下一張</b>：畫面清單、版面和流程圖。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b50 EX1-L3#b51 EX1-L3#b52 EX1-L3#b53">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">畫面清單、版面和流程圖</h2>
+    <div class="body"><ul class="pts big"><li>新做的五張，要寫進畫面清單，二十二張變成二十七張。</li><li>清單一變長，就蓋到下面的流程圖。其實第 1 節加了兩行之後，畫面清單已經比 IA / 工作室 長出一點點。這一節把 IA / 工作室 撐高，下面的流程圖和線框往下移，一起修好。</li><li>流程圖不改。建立後看起來就是清單，4 秒後也回到清單；· 沒有負責人 和新增任務是同一個地方，照第 1 節 · 選好專案 的做法，不另畫方框。第十二章的 Toast，流程圖裡也沒有畫。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：新做的五張，要寫進畫面清單，二十二張變成二十七張。清單一變長，就蓋到下面的流程圖。流程圖不改。</p>
+    <p><b>對應講義</b>：畫面清單、版面和流程圖</p>
+    <p><b>接下一張</b>：問題清單的第 2 筆。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b54 EX1-L3#b55 EX1-L3#b56 EX1-L3#b57 EX1-L3#b58">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">問題清單的第 2 筆</h2>
+    <div class="body"><ul class="pts"><li>第十四章第 4 節的 Issues，第 2 筆的狀態還寫著還沒修。這一節修好了，改成「修好了，按建立任務會跳提示，按取消不會」。</li><li>第十四章第 5 節修第 1 筆的時候，照規則表「回歸」那一行，換了兩個尺寸，把八張任務卡從頭走一遍，才寫修好了。這個附加單元不照那一行重做回歸，只在 402 × 874 播放卡住的那一步：按「建立任務」看到提示，按「取消」沒有提示。狀態寫的就是這兩件事。</li><li>這一節雖然改了 Toast 主元件，只是多加一個警告的變體，成功的樣子和字都沒動，第 10 步也看過第十二章那一個沒變，所以不用整套重走。</li><li>規則表回饋方式那一行，第十二章第 2 節寫過 Toast 的規則，這一節先不改。第 4 節會把蓋上來的層的規則一起寫進規則表，Toast 的成功、警告也寫在那裡。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十四章第 4 節的 Issues，第 2 筆的狀態還寫著還沒修。第十四章第 5 節修第 1 筆的時候，照規則表「回歸」那一行，換了兩個尺寸，把八張任務卡從頭走一遍，才寫修好了。這一節雖然改了 Toast 主元件，只是多加一個警告的變體，成功的樣子和字都沒動，第 10 步也看過第十二章那一個沒變，所以不用整套重走。</p>
+    <p><b>對應講義</b>：問題清單的第 2 筆</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b59 EX1-L3#b60 EX1-L3#b61 EX1-L3#b62 EX1-L3#b63 EX1-L3#b64">
+  <div class="frame">
+    <div class="kicker">第 3 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>使用處換錯了變體</b>：點那個 Toast，在右側 State 選回來。換變體時，使用處改過的字會留著，不用重打。</li><li><b>改到了主元件的字</b>：如果所有 Toast 的字都變了，連完成時的那一個也是，就是改到主元件了。馬上按 Cmd+Z（Windows 是 Ctrl+Z）退回去。已經退不回去，在 Layers 點 Components 底下的 Toast，在右側 Properties 點 Message，把字改回「已標記為完成，已通知小安」。</li><li><b>Add variant 加錯了</b>：按 Cmd+Z（Windows 是 Ctrl+Z），退回原本的單一主元件，第五章第 1 節說過。</li><li><b>連線接錯了目的地</b>：選起它，點 Interactions 底下那一列，重選 Destination 或 Overlay。整條不要了，滑過那一列，點右邊的 − 刪掉。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：使用處換錯了變體 ：點那個 Toast，在右側 State 選回來。改到了主元件的字 ：如果所有 Toast 的字都變了，連完成時的那一個也是，就是改到主元件了。Add variant 加錯了 ：按 Cmd+Z（Windows 是 Ctrl+Z），退回原本的單一主元件，第五章第 1 節說過。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：Toast 主元件加一個變體。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b65 EX1-L3#b66">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>Toast 主元件加一個變體</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Components，點 Toast，按 Shift+2（Windows 也是 Shift+2），畫布移到 Toast。</li><li>在畫布的 Toast 上按右鍵，點 Main component，再點 Add variant。</li></ul><p class="see">做完會看到：Toast 外面多一圈紫色虛線，裡面上下兩個一樣的 Toast。Layers 裡 Toast 底下多了 Variant2、Default 兩列，新的 Variant2 是選著的。</p></div><figure class="shot"><img src="assets/ex1/L3-01-加一個變體.png" alt="畫布上 Toast 按右鍵的選單，Main component 那一列亮起，標 ①；右邊冒出的子選單兩項 Publish selected components 和 Add variant，Add variant 標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Toast 外面多一圈紫色虛線，裡面上下兩個一樣的 Toast。Layers 裡 Toast 底下多了 Variant2、Default 兩列，新的 Variant2 是選著的。</p>
+    <p><b>對應講義</b>：動手第 1 步：Toast 主元件加一個變體</p>
+    <p><b>接下一張</b>：第 2 步：新的變體改名「警告」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b67">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>新的變體改名「警告」</h2>
+    <div class="body split img-r"><div><p class="body-zh">剛加好的變體是選著的。右側 Current variant 底下，Property 1 那一格的 Variant2 已經反白，可以直接打字。</p><ul class="pts"><li>打「警告」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">警告</div><p class="see">做完會看到：Layers 裡的 Variant2 變成警告。</p></div><figure class="shot"><img src="assets/ex1/L3-02-Variant2改名.png" alt="Layers 裡 Toast 底下 Variant2、Default 兩列，標 ①；右側 Current variant 的 Property 1 那一格，Variant2 反白，標 ②；畫布上紫色虛線框裡上下兩個 Toast，都寫著已標記為完成，已通知小安，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：剛加好的變體是選著的。右側 Current variant 底下，Property 1 那一格的 Variant2 已經反白，可以直接打字。 做完會看到：Layers 裡的 Variant2 變成警告。</p>
+    <p><b>對應講義</b>：動手第 2 步：新的變體改名「警告」</p>
+    <p><b>接下一張</b>：第 3 步：屬性改名 State。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b68">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>屬性改名 State</h2>
+    <div class="body"><ul class="pts"><li>點畫布上紫色虛線框上方的「Toast」，要點在字上，選起整組。</li><li>右側 Properties 底下，點「Property 1」那一行，名字反白之後，打「State」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">State</div><p class="see">做完會看到：Properties 底下第一行是 State。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Properties 底下第一行是 State。</p>
+    <p><b>對應講義</b>：動手第 3 步：屬性改名 State</p>
+    <p><b>接下一張</b>：第 4 步：原本那個改名「成功」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b69">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>原本那個改名「成功」</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Toast 底下的 Default。</li><li>右側 Current variant 底下，State 那一格寫著 Default，點一下，改成「成功」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">成功</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 Toast 底下兩列是警告和成功。點畫布上方的「Toast」選起整組，Properties 寫著 State · 成功, 警告。</p>
+    <p><b>對應講義</b>：動手第 4 步：原本那個改名「成功」</p>
+    <p><b>接下一張</b>：第 4 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L3#b69">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>原本那個改名「成功」</h2>
+    <div class="body"><p class="see">做完會看到：Layers 裡 Toast 底下兩列是警告和成功。點畫布上方的「Toast」選起整組，Properties 寫著 State · 成功, 警告。</p><p class="cap">圖是做完第 7 步、選起整組的樣子。做到這一步時，下面那一個還是深色底和勾。</p><figure class="shot wide"><img src="assets/ex1/L3-03-元件組成功警告.png" alt="選起整組 Toast，右側 Properties 第一行 State · 成功, 警告，標 ①；Layers 裡 Toast 底下兩列：警告（展開是 Icon / bell 和字）、成功，標 ②；畫布上虛線框裡兩個 Toast，上面深色底的勾，下面淡黃底的鈴鐺，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 4 步：原本那個改名「成功」的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 5 步：警告的底色換成 Warning Soft，字換成 Text。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b70">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>警告的底色換成 Warning Soft，字換成 Text</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Toast 底下的警告。</li><li>右側 Fill 那一列寫著 Text，點它，在清單上方的搜尋格打 Warning，點 Warning Soft。</li><li>往下捲到 Selection colors，點 Card，搜尋格打 Text，點 Text。</li></ul><p class="see">做完會看到：下面那一個 Toast 變成淡黃的底，字和勾都變成深色。上面的成功沒變，還是深色底、白字。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：下面那一個 Toast 變成淡黃的底，字和勾都變成深色。上面的成功沒變，還是深色底、白字。</p>
+    <p><b>對應講義</b>：動手第 5 步：警告的底色換成 Warning Soft，字換成 Text</p>
+    <p><b>接下一張</b>：第 6 步：警告的勾換成鈴鐺。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b71">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>警告的勾換成鈴鐺</h2>
+    <div class="body"><p class="body-zh">換圖示用第七章第 5 節的 Swap instance，點右側最上面元件名字旁的小箭頭。</p><ul class="pts"><li>在 Layers 展開警告，點 Icon / check。</li><li>右側最上面寫著 check，點它旁邊的小箭頭，打開 Swap instance 的小視窗。</li><li>搜尋格打 bell，點 Icon / bell。</li></ul><p class="see">做完會看到：下面那一個 Toast 的勾變成鈴鐺，顏色是深色的 Text。Layers 裡警告底下是 Icon / bell。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：換圖示用第七章第 5 節的 Swap instance，點右側最上面元件名字旁的小箭頭。 做完會看到：下面那一個 Toast 的勾變成鈴鐺，顏色是深色的 Text。Layers 裡警告底下是 Icon / bell。</p>
+    <p><b>對應講義</b>：動手第 6 步：警告的勾換成鈴鐺</p>
+    <p><b>接下一張</b>：第 7 步：鈴鐺塗成 Warning。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b72">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>鈴鐺塗成 Warning</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>Icon / bell 選著，在 Selection colors 點 Text，搜尋格打 Warning，點 Warning。</li></ul><p class="see">做完會看到：鈴鐺變成黃褐色。在 Layers 點警告，Selection colors 是 Text、Warning、Warning Soft 三格，Effects 還是 Elevation/2 浮動。</p></div><figure class="shot"><img src="assets/ex1/L3-04-警告的顏色.png" alt="Layers 裡選起警告；右側 Fill 是 Warning Soft，標 ①；Selection colors 三格 Text、Warning、Warning Soft，標 ②；畫布上下面那個 Toast，淡黃底、黃褐色的鈴鐺、深色的字，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：鈴鐺變成黃褐色。在 Layers 點警告，Selection colors 是 Text、Warning、Warning Soft 三格，Effects 還是 Elevation/2 浮動。</p>
+    <p><b>對應講義</b>：動手第 7 步：鈴鐺塗成 Warning</p>
+    <p><b>接下一張</b>：第 8 步：複製清單，叫 Screen / Tasks · 建立後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b73">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>複製清單，叫 Screen / Tasks · 建立後</h2>
+    <div class="body"><ul class="pts"><li>點畫布上的框名「Screen / Tasks」，名字後面沒有「·」的那一張，按 Cmd+D（Windows 是 Ctrl+D）。複本會出現在主線裡的最右邊。</li><li>右側把複本的 X、Y 改成 3640、1920。</li><li>按 Shift+2（Windows 也是 Shift+2），畫布移到複本。</li><li>點兩下畫布上複本的框名，貼上「Screen / Tasks · 建立後」，按 Return（Windows 是 Enter）。</li><li>在 Layers 點主線，把右側的 W 改回 7480。</li></ul><div class="copy">Screen / Tasks · 建立後</div><p class="see">做完會看到：Screen / New Task · 專案選單 那一排的左邊，多一張清單，框名是 Screen / Tasks · 建立後。原本的 Screen / Tasks 名字沒變。主線的 W 是 7480。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Screen / New Task · 專案選單 那一排的左邊，多一張清單，框名是 Screen / Tasks · 建立後。原本的 Screen / Tasks 名字沒變。主線的 W 是 7480。</p>
+    <p><b>對應講義</b>：動手第 8 步：複製清單，叫 Screen / Tasks · 建立後</p>
+    <p><b>接下一張</b>：第 9 步：複製 Toast 那一層，叫 Overlay / Toast · 建立任務。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b74">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>複製 Toast 那一層，叫 Overlay / Toast · 建立任務</h2>
+    <div class="body"><p class="body-zh">Overlay / Toast 是透明的框，在畫布上點框名，點在字旁邊會選到後面的東西，從 Layers 點比較準。</p><ul class="pts"><li>在 Layers 的主線底下點 Overlay / Toast（名字後面沒有「·」的那一個），按 Cmd+D（Windows 是 Ctrl+D）。</li><li>右側把複本的 X、Y 改成 4120、1920。</li><li>按 Shift+2（Windows 也是 Shift+2）。</li><li>點兩下畫布上複本的框名，貼上「Overlay / Toast · 建立任務」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Overlay / Toast · 建立任務</div><p class="see">做完會看到：建立後的右邊多一個透明的框，下方有一個 Toast，框名是 Overlay / Toast · 建立任務。複製時，第十二章接的「過 4 秒拿掉自己」也跟著過來了，下一步再改。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Overlay / Toast 是透明的框，在畫布上點框名，點在字旁邊會選到後面的東西，從 Layers 點比較準。 做完會看到：建立後的右邊多一個透明的框，下方有一個 Toast，框名是 Overlay / Toast · 建立任務。複製時，第十二章接的「過 4 秒拿掉自己」也跟著過來了，下一步再改。</p>
+    <p><b>對應講義</b>：動手第 9 步：複製 Toast 那一層，叫 Overlay / Toast · 建立任務</p>
+    <p><b>接下一張</b>：第 10 步：Toast 改成建立任務的字，放到「＋」上方。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b75">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>Toast 改成建立任務的字，放到「＋」上方</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>點畫布上複本裡的 Toast。看 Layers，選起的要是 Overlay / Toast · 建立任務 底下的 Toast。</li><li>右側 Message 那一格，改成「已建立任務，已通知小安」，按 Tab（Windows 也是 Tab）。</li><li>Y 改成 622。</li></ul><div class="copy">已建立任務，已通知小安</div><p class="see">做完會看到：Toast 寬 218，X 自己變成 92，還在正中間；Y 622。State 是成功。第十二章 Overlay / Toast 裡的字沒變。</p></div><figure class="shot"><img src="assets/ex1/L3-06-Toast改字移到加號上方.png" alt="Layers 裡 Overlay / Toast · 建立任務 底下的 Toast 選起，標 ①；右側 State 成功、Message 已建立任務，已通知小安，標 ②；Y 622，標 ③；畫布上的 Toast，深色底、勾、已建立任務，已通知小安，218 Hug × 48 Hug，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Toast 寬 218，X 自己變成 92，還在正中間；Y 622。State 是成功。第十二章 Overlay / Toast 裡的字沒變。</p>
+    <p><b>對應講義</b>：動手第 10 步：Toast 改成建立任務的字，放到「＋」上方</p>
+    <p><b>接下一張</b>：第 11 步：這一層過 4 秒，換到 Screen / Tasks。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b76">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>這一層過 4 秒，換到 Screen / Tasks</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>右側切到 Prototype 分頁，點畫布上的框名「Overlay / Toast · 建立任務」。</li><li>Interactions 底下有一列 Delay，後面寫著 Close ove…，點它。</li><li>Action 改成 Navigate to。</li><li>點 Destination 右邊那一格，滑鼠停在清單上往下捲，點 Screen / Tasks，名字後面沒有「·」的那一個。</li><li>Animation 已經是 Instant，不用改。點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Interactions 那一列寫著 Delay，後面是 Screen / T…。Delay 還是 4000ms。</p></div><figure class="shot"><img src="assets/ex1/L3-07-Toast層換回清單.png" alt="Layers 裡 Overlay / Toast · 建立任務 選起，標 ①；右側 Interactions 一列 Delay → Screen / T…，標 ②；小視窗 Trigger After delay、Delay 4000ms，Action Navigate to、Destination Screen / Tasks，標 ③；Animation Instant，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Interactions 那一列寫著 Delay，後面是 Screen / T…。Delay 還是 4000ms。</p>
+    <p><b>對應講義</b>：動手第 11 步：這一層過 4 秒，換到 Screen / Tasks</p>
+    <p><b>接下一張</b>：第 12 步：建立後一進來，打開這一層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b77">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>建立後一進來，打開這一層</h2>
+    <div class="body"><p class="body-zh">做法和第十二章第 2 節第 5 步一樣，這次接的是建立後，打開的是 Overlay / Toast · 建立任務。</p><ul class="pts"><li>點畫布上的框名「Screen / Tasks · 建立後」，點 Interactions 右邊的 ＋。</li><li>點 Trigger 右邊的 On click，在清單最下面點 After delay。</li><li>Delay 改成 300。</li><li>Action 選 Open overlay。</li><li>點 Overlay 右邊的 None，往下捲，點 Overlay / Toast · 建立任務。</li><li>Position 保持 Centered，Close when clicking outside、Background 都保持不勾。</li><li>點 Animation 右邊的 Instant，選 Dissolve，點小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做法和第十二章第 2 節第 5 步一樣，這次接的是建立後，打開的是 Overlay / Toast · 建立任務。 做完會看到：建立後的 Interactions 多一列 Delay，後面寫著 Overlay / …。</p>
+    <p><b>對應講義</b>：動手第 12 步：建立後一進來，打開這一層</p>
+    <p><b>接下一張</b>：第 12 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b77">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>建立後一進來，打開這一層</h2>
+    <div class="body"><p class="see">做完會看到：建立後的 Interactions 多一列 Delay，後面寫著 Overlay / …。</p><figure class="shot wide"><img src="assets/ex1/L3-05-建立後打開Toast.png" alt="選起 Screen / Tasks · 建立後；右側 Interactions 一列 Delay → Overlay / …，標 ①；小視窗 Trigger After delay、Delay 300ms，標 ②；Action Open overlay、Overlay 是 Overlay / Toast · 建立任務、Position Centered，標 ③；Close when clicking outside 和 Background 都沒勾，標 ④；Animation Dissolve，標 ⑤" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 12 步：建立後一進來，打開這一層的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 13 步：兩張新增任務的「建立任務」，改接建立後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b78">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>兩張新增任務的「建立任務」，改接建立後</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Screen / New Task（名字後面沒有「·」的那一張）、Buttons，點 Button / 建立任務。</li><li>點 Interactions 底下 Click 那一列，Destination 改成 Screen / Tasks · 建立後。Animation 的 Move out 照舊，不用改。</li><li>在 Layers 展開 Screen / New Task · 選好專案、Buttons，點 Button / 建立任務，一樣把 Destination 改成 Screen / Tasks · 建立後。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：兩張的 Button / 建立任務，點開 Click 那一列，Destination 都是 Screen / Tasks · 建立後。滑過、按下那兩列沒有動。</p>
+    <p><b>對應講義</b>：動手第 13 步：兩張新增任務的「建立任務」，改接建立後</p>
+    <p><b>接下一張</b>：第 13 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L3#b78">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>兩張新增任務的「建立任務」，改接建立後</h2>
+    <div class="body"><p class="see">做完會看到：兩張的 Button / 建立任務，點開 Click 那一列，Destination 都是 Screen / Tasks · 建立後。滑過、按下那兩列沒有動。</p><p class="cap">Destination 那一格太窄，名字後面被截掉。要確認接到哪一張，看畫布上藍色的連線指到哪裡。</p><figure class="shot wide"><img src="assets/ex1/L3-08-建立任務接建立後.png" alt="Layers 裡 Buttons 底下的 Button / 建立任務 選起，標 ①；右側 Interactions 一列 Click → Screen / T…，標 ②；小視窗 Destination 是 Screen / Tasks · …，標 ③；畫布上的建立任務按鈕，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 13 步：兩張新增任務的「建立任務」，改接建立後的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 14 步：播放：建立任務之後的成功提示。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b79">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>播放：建立任務之後的成功提示</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 的主線底下點 Screen / New Task，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>按「建立任務」，盯著畫面下方，等 Toast 收起。</li><li>按「＋」，再按「取消」。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：新增任務往右退出去，露出清單，接著 Toast 在「＋」上方淡入，寫著「已建立任務，已通知小安」。過 4 秒 Toast 不見，畫面還是清單。按「＋」再按「取消」，回到清單，沒有 Toast。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：新增任務往右退出去，露出清單，接著 Toast 在「＋」上方淡入，寫著「已建立任務，已通知小安」。過 4 秒 Toast 不見，畫面還是清單。按「＋」再按「取消」，回到清單，沒有 Toast。</p>
+    <p><b>對應講義</b>：動手第 14 步：播放：建立任務之後的成功提示</p>
+    <p><b>接下一張</b>：第 15 步：再複製一份，叫 Overlay / Toast · 警告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b80">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>再複製一份，叫 Overlay / Toast · 警告</h2>
+    <div class="body"><ul class="pts"><li>右側切回 Design 分頁。在 Layers 的主線底下點 Overlay / Toast · 建立任務，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>右側把複本的 X、Y 改成 7000、1920。</li><li>按 Shift+2（Windows 也是 Shift+2）。</li><li>點兩下畫布上複本的框名，貼上「Overlay / Toast · 警告」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Overlay / Toast · 警告</div><p class="see">做完會看到：主線那一排最右邊，多一個透明的框，框名是 Overlay / Toast · 警告。它也帶著過 4 秒換到 Screen / Tasks 的連線，這一層不用再接。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：主線那一排最右邊，多一個透明的框，框名是 Overlay / Toast · 警告。它也帶著過 4 秒換到 Screen / Tasks 的連線，這一層不用再接。</p>
+    <p><b>對應講義</b>：動手第 15 步：再複製一份，叫 Overlay / Toast · 警告</p>
+    <p><b>接下一張</b>：第 16 步：換成警告，改成警告的字。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b81">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>換成警告，改成警告的字</h2>
+    <div class="body split img-r"><div><p class="body-zh">警告的字可以照你的工作室寫。先說建好了，再說還缺什麼，一行讀得完。</p><ul class="pts"><li>點畫布上複本裡的 Toast。看 Layers，選起的要是 Overlay / Toast · 警告 底下的 Toast。</li><li>右側 State 那一格點開，選警告。</li><li>Message 那一格，改成「已建立，還沒有負責人」，按 Tab（Windows 也是 Tab）。</li></ul><div class="copy">已建立，還沒有負責人</div><p class="see">做完會看到：Toast 變成淡黃的底和鈴鐺，寬 204，X 99，還在正中間；Y 還是 622，不用改。建立任務那一層的字沒變。</p></div><figure class="shot"><img src="assets/ex1/L3-09-換成警告改字.png" alt="Layers 裡 Overlay / Toast · 警告 底下的 Toast 選起，標 ①；右側 State 警告，標 ②；Message 已建立，還沒有負責人，標 ③；畫布上的 Toast，淡黃底、鈴鐺、已建立，還沒有負責人，204 Hug × 48 Hug，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：警告的字可以照你的工作室寫。先說建好了，再說還缺什麼，一行讀得完。 做完會看到：Toast 變成淡黃的底和鈴鐺，寬 204，X 99，還在正中間；Y 還是 622，不用改。建立任務那一層的字沒變。</p>
+    <p><b>對應講義</b>：動手第 16 步：換成警告，改成警告的字</p>
+    <p><b>接下一張</b>：第 17 步：複製建立後，叫 Screen / Tasks · 建立後 · 警告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b82">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">17</span>複製建立後，叫 Screen / Tasks · 建立後 · 警告</h2>
+    <div class="body"><ul class="pts"><li>點畫布上的框名「Screen / Tasks · 建立後」，按 Cmd+D（Windows 是 Ctrl+D）。</li><li>右側把複本的 X、Y 改成 6520、1920。</li><li>按 Shift+2（Windows 也是 Shift+2）。</li><li>點兩下畫布上複本的框名，貼上「Screen / Tasks · 建立後 · 警告」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">Screen / Tasks · 建立後 · 警告</div><p class="see">做完會看到：Overlay / Toast · 警告 左邊多一張清單，框名是 Screen / Tasks · 建立後 · 警告。它帶著打開 Overlay / Toast · 建立任務 的連線，下一步改。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Overlay / Toast · 警告 左邊多一張清單，框名是 Screen / Tasks · 建立後 · 警告。它帶著打開 Overlay / Toast · 建立任務 的連線，下一步改。</p>
+    <p><b>對應講義</b>：動手第 17 步：複製建立後，叫 Screen / Tasks · 建立後 · 警告</p>
+    <p><b>接下一張</b>：第 18 步：改成打開警告那一層。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b83">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">18</span>改成打開警告那一層</h2>
+    <div class="body"><ul class="pts"><li>右側切到 Prototype 分頁，點畫布上的框名「Screen / Tasks · 建立後 · 警告」。</li><li>點 Interactions 底下 Delay 那一列，點 Overlay 右邊那一格，改成 Overlay / Toast · 警告。</li><li>點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：建立後 · 警告 的 Interactions 那一列，點開是 After delay 300ms、Open overlay、Overlay / Toast · 警告、Dissolve。建立後那一張開的還是 Overlay / Toast · 建立任務。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：建立後 · 警告 的 Interactions 那一列，點開是 After delay 300ms、Open overlay、Overlay / Toast · 警告、Dissolve。建立後那一張開的還是 Overlay / Toast · 建立任務。</p>
+    <p><b>對應講義</b>：動手第 18 步：改成打開警告那一層</p>
+    <p><b>接下一張</b>：第 19 步：複製新增任務，叫 Screen / New Task · 沒有負責人。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b84">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">19</span>複製新增任務，叫 Screen / New Task · 沒有負責人</h2>
+    <div class="body"><ul class="pts"><li>右側切回 Design 分頁。點畫布上的框名「Screen / New Task」，名字後面沒有「·」的那一張，按 Cmd+D（Windows 是 Ctrl+D）。複本會出現在主線裡的最右邊。</li><li>右側把複本的 X、Y 改成 5080、1920。</li><li>按 Shift+2（Windows 也是 Shift+2）。</li><li>點兩下畫布上複本的框名，貼上「Screen / New Task · 沒有負責人」，按 Return（Windows 是 Enter）。</li><li>在 Layers 點主線，把右側的 W 改回 7480。</li></ul><div class="copy">Screen / New Task · 沒有負責人</div><p class="see">做完會看到：Screen / New Task · 專案選單 右邊多一張新增任務，框名是 Screen / New Task · 沒有負責人。主線的 W 是 7480。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Screen / New Task · 專案選單 右邊多一張新增任務，框名是 Screen / New Task · 沒有負責人。主線的 W 是 7480。</p>
+    <p><b>對應講義</b>：動手第 19 步：複製新增任務，叫 Screen / New Task · 沒有負責人</p>
+    <p><b>接下一張</b>：第 20 步：小晴、小安都不勾。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b85">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">20</span>小晴、小安都不勾</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Screen / New Task · 沒有負責人、Content、Assignees、Options，再展開第一個 Option，點 Checkbox。</li><li>右側 Checked 的開關點一下，關掉。</li><li>展開第二個 Option，點 Checkbox，一樣把 Checked 關掉。</li></ul><p class="see">做完會看到：這一張的負責人，小晴、小安、小宇都沒勾。原本那張還是勾著小晴和小安。</p></div><figure class="shot"><img src="assets/ex1/L3-10-小晴小安不勾.png" alt="Layers 裡 Screen / New Task · 沒有負責人 展開到 Content、Assignees、Options，第二個 Option 底下的 Checkbox 選起，標 ①；右側 Checked 的開關是關的，標 ②；畫布上負責人一欄，小晴、小安、小宇三個都沒勾，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：這一張的負責人，小晴、小安、小宇都沒勾。原本那張還是勾著小晴和小安。</p>
+    <p><b>對應講義</b>：動手第 20 步：小晴、小安都不勾</p>
+    <p><b>接下一張</b>：第 21 步：這一張點負責人，換回原本那張。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b86">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">21</span>這一張點負責人，換回原本那張</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>右側切到 Prototype 分頁。在 Layers 點 Screen / New Task · 沒有負責人 底下 Assignees 裡的 Options。</li><li>點 Interactions 右邊的 ＋，Action 選 Navigate to。</li><li>Destination 選 Screen / New Task，名字後面沒有「·」的那一張。</li><li>Animation 是 Instant，不用改。點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：Options 的 Interactions 多一列 Click，後面寫著 Screen / …，點開是 Screen / New Task。</p></div><figure class="shot"><img src="assets/ex1/L3-11-負責人區連回.png" alt="Layers 裡 Assignees 底下的 Options 選起，標 ①；右側 Interactions 一列 Click → Screen / …，標 ②；小視窗 Action Navigate to、Destination Screen / New Task，標 ③；Animation Instant，標 ④；畫布上負責人那一區外面一圈藍框，連線從它左邊拉出去，標 ⑤" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Options 的 Interactions 多一列 Click，後面寫著 Screen / …，點開是 Screen / New Task。</p>
+    <p><b>對應講義</b>：動手第 21 步：這一張點負責人，換回原本那張</p>
+    <p><b>接下一張</b>：第 22 步：這一張的「建立任務」，接建立後 · 警告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b87">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">22</span>這一張的「建立任務」，接建立後 · 警告</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Screen / New Task · 沒有負責人 底下的 Buttons，點 Button / 建立任務。</li><li>點 Interactions 底下 Click 那一列，Destination 改成 Screen / Tasks · 建立後 · 警告。Move out 照舊。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：點開 Click 那一列，Destination 是 Screen / Tasks · 建立後 · 警告。</p>
+    <p><b>對應講義</b>：動手第 22 步：這一張的「建立任務」，接建立後 · 警告</p>
+    <p><b>接下一張</b>：第 22 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L3#b87">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">22</span>這一張的「建立任務」，接建立後 · 警告</h2>
+    <div class="body"><p class="see">做完會看到：點開 Click 那一列，Destination 是 Screen / Tasks · 建立後 · 警告。</p><p class="cap">Destination 那一格太窄，名字後面被截掉。要確認接到哪一張，看畫布上藍色的連線指到哪裡。</p><figure class="shot wide"><img src="assets/ex1/L3-12-建立任務接警告.png" alt="Layers 裡 Screen / New Task · 沒有負責人 的 Buttons 底下，Button / 建立任務 選起，標 ①；右側 Interactions 一列 Click → Screen / T…，標 ②；小視窗 Destination Screen / Tasks · …，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 22 步：這一張的「建立任務」，接建立後 · 警告的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 23 步：這一張的「專案」，拿掉連線。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b88">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">23</span>這一張的「專案」，拿掉連線</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Screen / New Task · 沒有負責人 底下 Content 裡的 Select / 專案（你的檔案可能只叫 Select）。</li><li>滑過 Interactions 底下 Click 那一列，點右邊的 − 刪掉。</li></ul><p class="see">做完會看到：這一張的 Select / 專案，Interactions 底下沒有任何一列。原本那張和 · 選好專案 的「專案」還接著面板。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：這一張的 Select / 專案，Interactions 底下沒有任何一列。原本那張和 · 選好專案 的「專案」還接著面板。</p>
+    <p><b>對應講義</b>：動手第 23 步：這一張的「專案」，拿掉連線</p>
+    <p><b>接下一張</b>：第 24 步：原本那張點負責人，換到沒有負責人。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b89">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">24</span>原本那張點負責人，換到沒有負責人</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Screen / New Task（名字後面沒有「·」的那一張）、Content、Assignees，點 Options。</li><li>點 Interactions 右邊的 ＋，Action 選 Navigate to。</li><li>Destination 選 Screen / New Task · 沒有負責人。</li><li>Animation 是 Instant，不用改。點小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：原本那張的 Options，Interactions 多一列 Click，點開是 Navigate to Screen / New Task · 沒有負責人。</p></div><figure class="shot"><img src="assets/ex1/L3-13-負責人區連到沒有負責人.png" alt="Layers 裡 Screen / New Task 的 Assignees 底下，Options 選起，標 ①；右側 Interactions 一列 Click → Screen / …，標 ②；小視窗 Destination Screen / New Tas…，標 ③；畫布上勾著小晴、小安的負責人那一區，外面一圈藍框，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：原本那張的 Options，Interactions 多一列 Click，點開是 Navigate to Screen / New Task · 沒有負責人。</p>
+    <p><b>對應講義</b>：動手第 24 步：原本那張點負責人，換到沒有負責人</p>
+    <p><b>接下一張</b>：第 25 步：播放：沒勾負責人的警告。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b90">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">25</span>播放：沒勾負責人的警告</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 的主線底下點 Screen / New Task，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>點負責人那一區的「小晴」。</li><li>按「建立任務」，盯著畫面下方，等 Toast 收起。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：點了小晴，換成小晴、小安、小宇都沒勾的那一張。按「建立任務」，清單出現，接著淡黃底的 Toast 在「＋」上方淡入，寫著「已建立，還沒有負責人」。過 4 秒 Toast 不見，畫面還是清單。</p>
+    <p><b>對應講義</b>：動手第 25 步：播放：沒勾負責人的警告</p>
+    <p><b>接下一張</b>：第 25 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide img-sm light" data-source="EX1-L3#b90">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">25</span>播放：沒勾負責人的警告</h2>
+    <div class="body"><p class="see">做完會看到：點了小晴，換成小晴、小安、小宇都沒勾的那一張。按「建立任務」，清單出現，接著淡黃底的 Toast 在「＋」上方淡入，寫著「已建立，還沒有負責人」。過 4 秒 Toast 不見，畫面還是清單。</p><p class="cap">① 是第 14 步勾著負責人時的成功，② 是這一步沒勾負責人時的警告。</p><figure class="shot wide"><img src="assets/ex1/L3-17-播放成功與警告.png" alt="兩張播放中的清單並排。① 深色底的 Toast，勾和已建立任務，已通知小安，在右下角＋的上方；② 淡黃底的 Toast，黃褐色的鈴鐺和已建立，還沒有負責人，一樣在＋的上方" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 25 步：播放：沒勾負責人的警告的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 26 步：畫面清單補五行。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L3#b91">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">26</span>畫面清單補五行</h2>
+    <div class="body"><ul class="pts"><li>右側切回 Design 分頁。在 IA / 工作室 裡的畫面清單，按住 Cmd（Windows 是 Ctrl）點第一列那一大段字，按 Return（Windows 是 Enter）。</li><li>在最後一行「Overlay / 選專案：點專案，從底部升起挑一個 → 新增任務」點一下，按 Cmd+→（Windows 是 End），游標跳到行尾。</li><li>按 Return（Windows 是 Enter）換行，貼上下面五行，按 Esc。</li><li>按住 Cmd（Windows 是 Ctrl）點第一列的小標「二十二張畫面」，按 Return（Windows 是 Enter），再按 Cmd+A（Windows 是 Ctrl+A）讓整段選起，貼上「二十七張畫面」，按 Esc。</li></ul><div class="copy">Screen / Tasks · 建立後：建好回到清單，提示已建立 → 新增任務
+Overlay / Toast · 建立任務：提示已建立，自己收起 → 新增任務
+Screen / New Task · 沒有負責人：負責人都沒勾 → 新增任務
+Screen / Tasks · 建立後 · 警告：沒勾負責人也建好了 → 新增任務
+Overlay / Toast · 警告：提醒還沒有負責人，自己收起 → 新增任務</div><div class="copy">二十七張畫面</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第一列的小標是二十七張畫面，最下面新的五行字的樣子和其他行一樣，每一行都沒有換行。畫面清單的下緣蓋到下面的流程圖，下一步處理。</p>
+    <p><b>對應講義</b>：動手第 26 步：畫面清單補五行</p>
+    <p><b>接下一張</b>：第 26 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b91">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">26</span>畫面清單補五行</h2>
+    <div class="body"><p class="see">做完會看到：第一列的小標是二十七張畫面，最下面新的五行字的樣子和其他行一樣，每一行都沒有換行。畫面清單的下緣蓋到下面的流程圖，下一步處理。</p><figure class="shot wide"><img src="assets/ex1/L3-14-畫面清單二十七張.png" alt="Layers 裡 IA / 工作室 的 Screen List 第一個 Row 底下，二十七張畫面 那一行，標 ①；畫布上畫面清單最下面新的五行，Screen / Tasks · 建立後 到 Overlay / Toast · 警告，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 26 步：畫面清單補五行的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 27 步：IA / 工作室 撐高，流程圖和線框往下移。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b92">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">27</span>IA / 工作室 撐高，流程圖和線框往下移</h2>
+    <div class="body"><p class="body-zh">先移最下面的線框，再移流程圖，最後把 IA / 工作室 撐高，移的時候不會疊在別的東西上。清單下緣到 IA / 工作室 下緣留 48；IA / 工作室 到流程圖 40、流程圖到線框 80，和原本一樣。</p><ul class="pts"><li>在 Layers 展開 IA / 工作室，點 Screen List，記下右側的 Y 和 H。</li><li>點畫布上的區塊名「Flow / 完成一筆任務」，記下右側的 H，先不改。</li><li>點畫布上的框名「Wireframe / Tasks · 已完成」，Y 改成 Screen List 的 Y ＋ H ＋ 48 ＋ 40 ＋ 流程圖的 H ＋ 80。</li><li>點畫布上的區塊名「Flow / 完成一筆任務」，Y 改成 Screen List 的 Y ＋ H ＋ 48 ＋ 40。</li><li>點畫布上的區塊名「IA / 工作室」，H 改成 Screen List 的 Y ＋ H ＋ 48。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：先移最下面的線框，再移流程圖，最後把 IA / 工作室 撐高，移的時候不會疊在別的東西上。清單下緣到 IA / 工作室 下緣留 48；IA / 工作室 到流程圖 40、流程圖到線框 80，和原本一樣。 做完會看到：畫面清單整段都在 IA / 工作室 裡面，沒有蓋到流程圖。三塊之間空出來的距離，和改之前一樣。</p>
+    <p><b>對應講義</b>：動手第 27 步：IA / 工作室 撐高，流程圖和線框往下移（1／2）</p>
+    <p><b>接下一張</b>：第 27 步：IA / 工作室 撐高，流程圖和線框往下移（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b92">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">27</span>IA / 工作室 撐高，流程圖和線框往下移</h2>
+    <div class="body"><div class="formula">Screen List：Y 80、H 1092，下緣 80 ＋ 1092 ＝ 1172<br>IA / 工作室 H：1172 ＋ 48 ＝ 1220<br>Flow / 完成一筆任務 Y：1220 ＋ 40 ＝ 1260（H 560）<br>Wireframe / Tasks · 已完成 Y：1260 ＋ 560 ＋ 80 ＝ 1900</div><p class="body-zh">範例是照講義的畫面清單算的。你的清單行數不一樣，數字也會不一樣，照你自己的數字算。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。</p>
+    <p><b>對應講義</b>：動手第 27 步：IA / 工作室 撐高，流程圖和線框往下移（2／2）</p>
+    <p><b>接下一張</b>：第 27 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b92">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">27</span>IA / 工作室 撐高，流程圖和線框往下移</h2>
+    <div class="body"><p class="see">做完會看到：畫面清單整段都在 IA / 工作室 裡面，沒有蓋到流程圖。三塊之間空出來的距離，和改之前一樣。</p><figure class="shot wide"><img src="assets/ex1/L3-15-版面往下移.png" alt="畫布縮小的樣子，由上到下三塊：IA / 工作室，裡面左邊 Requirements、右邊畫面清單，清單在區塊裡面，標 ①；Flow / 完成一筆任務 的流程圖，標 ②；Wireframe / Tasks · 已完成 的線框，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 27 步：IA / 工作室 撐高，流程圖和線框往下移的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 28 步：Issues 第 2 列，狀態改成修好了。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b93">
+  <div class="frame">
+    <div class="kicker">第 3 節｜動手</div>
+    <h2 class="h-xl"><span class="num">28</span>Issues 第 2 列，狀態改成修好了</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開 Test / 任務測試、Issues，找到第 2 列「2｜做得到但容易誤會」。</li><li>按住 Cmd（Windows 是 Ctrl）點第 2 列的內文「看到：按『建立任務』……」，按 Return（Windows 是 Enter）。</li><li>把最後一行「狀態：還沒修」的「還沒修」，換成「修好了，按建立任務會跳提示，按取消不會」，按 Esc。</li></ul><div class="copy">修好了，按建立任務會跳提示，按取消不會</div><p class="see">做完會看到：第 2 列的狀態是修好了，後面接著那兩件事。第 1 列也是修好了，第 3 到 6 列還是還沒修。</p></div><figure class="shot"><img src="assets/ex1/L3-16-Issues修好了.png" alt="Issues｜問題清單 的第 2 列：2｜做得到但容易誤會，看到：按「建立任務」和按「取消」，都回到同一張清單，沒有提示，在哪：走查 Screen / New Task，狀態：修好了，按建立任務會跳提示，按取消不會，標 ①；Layers 裡 Issues 第二個 Row 底下那段字選起，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：第 2 列的狀態是修好了，後面接著那兩件事。第 1 列也是修好了，第 3 到 6 列還是還沒修。</p>
+    <p><b>對應講義</b>：動手第 28 步：Issues 第 2 列，狀態改成修好了</p>
+    <p><b>接下一張</b>：做完之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b94 EX1-L3#b95">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">做完之後</h2>
+    <div class="body"><ul class="pts big"><li>按「建立任務」，現在會告訴主管建好了；沒勾負責人，提示也會換成警告。開場說的第十四章那一筆，這一節修好了。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：按「建立任務」，現在會告訴主管建好了；沒勾負責人，提示也會換成警告。</p>
+    <p><b>對應講義</b>：做完之後</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L3#b96">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Toast 主元件是一組，屬性 State，有成功、警告兩個變體；成功沒變，警告是 Warning Soft 的底、Text 的字、Warning 的鈴鐺。</li><li>主元件的 Message 還是「已標記為完成，已通知小安」；第十二章 Overlay / Toast 裡的 Toast 是成功，字沒變。</li><li>Screen / Tasks · 建立後：After delay 300ms，Open overlay，Overlay / Toast · 建立任務，Dissolve。</li><li>Overlay / Toast · 建立任務：裡面的 Toast 是成功、Y 622；After delay 4000ms，Navigate to Screen / Tasks，Instant。</li><li>Overlay / Toast · 警告：裡面的 Toast 是警告、Y 622；Screen / Tasks · 建立後 · 警告 打開它。</li><li>Screen / New Task 和 · 選好專案 的建立任務接 · 建立後；· 沒有負責人 的建立任務接 · 建立後 · 警告，專案沒有連線。</li><li>原本那張和 · 沒有負責人 的負責人那一區，互相切換。</li><li>畫面清單是二十七張畫面，整段在 IA / 工作室 裡面；Issues 第 2 列的狀態是修好了。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Toast 主元件是一組，屬性 State，有成功、警告兩個變體；成功沒變，警告是 Warning Soft 的底、Text 的字、Warning 的鈴鐺；主元件的 Message 還是「已標記為完成，已通知小安」；第十二章 Overlay / Toast 裡的 Toast 是成功，字沒變；Screen / Tasks · 建立後：After delay 300ms，Open overlay，Overlay / Toast · 建立任務，Dissolve……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b97 EX1-L3#b98 EX1-L3#b99">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>右鍵選單裡找不到 Add variant</td><td>Add variant 收在 Main component 的子選單裡，滑鼠停在 Main component 上才會出現。子選單裡也沒有，就是選到的不是主元件，可能是第十二章 Overlay / Toast 裡的使用處。在 Layers 展開 Components，點 Toast，前面是四菱形圖示的那一個，再按右鍵。</td></tr><tr><td>改了警告的顏色，第十二章完成時的 Toast 也變了</td><td>改到的是成功那個變體。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 點 Toast 底下的警告，再改一次。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：右鍵選單裡找不到 Add variant；改了警告的顏色，第十二章完成時的 Toast 也變了。</p>
+    <p><b>對應講義</b>：常見問題（1／4）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b100 EX1-L3#b101">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按「建立任務」之後，Toast 一直沒出現</td><td>先看建立任務接到哪裡：在 Layers 點 Button / 建立任務，打開 Click 那一列，Destination 要是 Screen / Tasks · 建立後。接對了，就看建立後：點它的框名，Interactions 要有一列 Delay，點開是 Open overlay、Overlay / Toast · 建立任務。</td></tr><tr><td>Toast 收起之後，按「＋」再按「取消」，又跳一次</td><td>Overlay / Toast · 建立任務 的那一條還是 Close overlay。點它的框名，打開 Delay 那一列，照第 11 步把 Action 改成 Navigate to，Destination 選 Screen / Tasks。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按「建立任務」之後，Toast 一直沒出現；Toast 收起之後，按「＋」再按「取消」，又跳一次。</p>
+    <p><b>對應講義</b>：常見問題（2／4）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b102 EX1-L3#b103 EX1-L3#b104">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>沒勾負責人，跳出來的卻是成功</td><td>· 沒有負責人 的建立任務還接著 · 建立後。照第 22 步把 Destination 改成 Screen / Tasks · 建立後 · 警告。如果 Destination 是對的，看 · 建立後 · 警告 打開的是哪一層，照第 18 步改成 Overlay / Toast · 警告。</td></tr><tr><td>Interactions 多了一列 Click，後面寫 None</td><td>按了 ＋，還沒選 Action，小視窗就關掉了。點那一列重新打開，照步驟選 Action；不要了，就滑過那一列，點右邊的 − 刪掉。</td></tr><tr><td>播放時點了負責人，畫面沒有換</td><td>原型裡點負責人那一區哪裡都一樣，整張換成 · 沒有負責人，三個一起不勾。點了沒反應，選起原本那張的 Options，看 Interactions 有沒有 Click，後面是 Screen / New Task · 沒有負責人；沒有，照第 24 步接一次。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：沒勾負責人，跳出來的卻是成功；Interactions 多了一列 Click，後面寫 None；播放時點了負責人，畫面沒有換。</p>
+    <p><b>對應講義</b>：常見問題（3／4）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b105">
+  <div class="frame">
+    <div class="kicker">第 3 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（4／4）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L3#b106 EX1-L3#b107 EX1-L3#b108">
+  <div class="frame">
+    <div class="kicker">第 3 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>建立任務成功、建好了但沒有負責人、完成失敗，各用哪一種提示？為什麼完成失敗不用 Toast？</li><li>警告為什麼換成淡黃的底，不留第十二章的深色底？</li><li>建立任務和警告的字，為什麼在使用處改，不在主元件改？</li><li>為什麼要多做一張 Screen / Tasks · 建立後，不把 After delay 直接放在 Screen / Tasks 上？</li><li>這一節的 Toast 為什麼過 4 秒用 Navigate to，不像第十二章用 Close overlay？</li></ol><p class="next">第 4 節把確認和失敗兩種對話框，整理成同一個元件的兩個變體，再把蓋上來的層的規則寫進規則表，這一節的成功、警告也一起寫進去。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：五題自我檢查，請學員用自己的話回答。最後接到下一步：第 4 節把確認和失敗兩種對話框，整理成同一個元件的兩個變體，再把蓋上來的層的規則寫進規則表，這一節的成功、警告也一起寫進去。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：下一節：確認和失敗，做成對話框的兩個變體。</p>
+  </aside>
+</section>
+
+<!-- ===== EX1-L4 ===== -->
+<section class="slide dark hero divider" data-source="EX1-L4#b01 EX1-L4#b02 EX1-L4#b03">
+  <div class="frame center-v">
+    <div class="kicker">附加單元｜第 4 節</div>
+    <h1 class="h-hero">確認和失敗，做成對話框的兩個變體</h1>
+    <p class="lead">第十二章第 3 節做完成失敗的對話框時，是在使用處把勾換成 x、換成紅色、藏起「取消」。這一節把那個樣子收進主元件，Dialog 變成確認、失敗兩個變體，第十二章的失敗對話框改選失敗。最後把這個附加單元學的三種層，寫進規則表。</p>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章第 3 節做完成失敗的對話框時，是在使用處把勾換成 x、換成紅色、藏起「取消」。這一節把那個樣子收進主元件，Dialog 變成確認、失敗兩個變體，第十二章的失敗對話框改選失敗。最後把這個附加單元學的三種層，寫進規則表。</p>
+    <p><b>對應講義</b>：第 4 節的標題與導言。</p>
+    <p><b>接下一張</b>：學完第 4 節，你會。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b04">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">學完第 4 節，你會</h2>
+    <div class="body"><ul class="pts big"><li>說得出一種層有另一種樣子時，什麼時候收進主元件做成變體，什麼時候留在使用處改</li><li>在 Dialog 主元件加一個變體，分成確認、失敗兩種</li><li>讓第十二章的失敗對話框改用失敗那一個，播放時照樣接得上</li><li>在規則表寫下對話框、底部面板、Toast 各是哪一種層、點外面關不關、什麼時候用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：這一節的四個學習目標，逐項念過。</p>
+    <p><b>對應講義</b>：學完第 4 節，你會。</p>
+    <p><b>接下一張</b>：失敗的樣子，收進主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b05 EX1-L4#b06 EX1-L4#b07 EX1-L4#b08 EX1-L4#b09">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">失敗的樣子，收進主元件</h2>
+    <div class="body"><ul class="pts"><li>第五章做按鈕的時候，一般、滑過、按下、停用是同一個元件的幾個變體。第 3 節的 Toast 也照這樣分成成功、警告。對話框也有兩種樣子：確認的那一個是綠色的勾、兩顆按鈕；失敗的那一個是紅色的 x、一顆「關閉」。</li><li>第十二章第 3 節只有一個失敗的對話框，所以直接在使用處改。規則表「覆寫」那一行還特別補了一句，說它是例外。</li><li>很多 App 的「已送出」和「送出失敗」視窗，框的大小、位置都一樣，換的只是圖示、顏色和按鈕。這種會在好幾個地方用到的樣子，就收進主元件。只有一處不一樣的，例如每個對話框各自的字，留在使用處改。</li><li>收進主元件以後，下一個要做失敗對話框的地方，放一個 Dialog，在右側選失敗，圖示、顏色、按鈕就都對了。剩下兩件和第十二章一樣在使用處做：打失敗的字，把「關閉」接上 Close overlay。之後想調整失敗的樣子，只改主元件裡的失敗那一個。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第五章做按鈕的時候，一般、滑過、按下、停用是同一個元件的幾個變體。第十二章第 3 節只有一個失敗的對話框，所以直接在使用處改。很多 App 的「已送出」和「送出失敗」視窗，框的大小、位置都一樣，換的只是圖示、顏色和按鈕。</p>
+    <p><b>對應講義</b>：失敗的樣子，收進主元件（1／2）</p>
+    <p><b>接下一張</b>：失敗的樣子，收進主元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b10">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">失敗的樣子，收進主元件</h2>
+    <div class="body"><ul class="pts big"><li>加變體的做法和第 3 節第 1～4 步一樣，差在對話框比較高，新的變體會蓋到下面的元件。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：加變體的做法和第 3 節第 1～4 步一樣，差在對話框比較高，新的變體會蓋到下面的元件。</p>
+    <p><b>對應講義</b>：失敗的樣子，收進主元件（2／2）</p>
+    <p><b>接下一張</b>：字還是在使用處改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b11 EX1-L4#b12 EX1-L4#b13">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">字還是在使用處改</h2>
+    <div class="body"><ul class="pts big"><li>對話框的標題和說明，是第八章做的 Title、Description 兩個屬性。加了變體以後，這兩個屬性由整組共用，主元件裡只有一組字。所以 Components 裡的失敗那一個，寫的也是「把這件任務標記為完成？」。</li><li>這和第 3 節的 Toast 一樣，字在使用處改。第十二章的失敗對話框，標題「這件任務沒有標記成功」本來就是在使用處打的，這一節不用動。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對話框的標題和說明，是第八章做的 Title、Description 兩個屬性。這和第 3 節的 Toast 一樣，字在使用處改。</p>
+    <p><b>對應講義</b>：字還是在使用處改</p>
+    <p><b>接下一張</b>：新的變體會蓋到下面的元件。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b14 EX1-L4#b15 EX1-L4#b16 EX1-L4#b17">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">新的變體會蓋到下面的元件</h2>
+    <div class="body"><ul class="pts"><li>Add variant 加出來的變體，排在原本那一個的正下方。Dialog 高 360，下面緊接著 Tab item、Tab bar、Header 這些元件，新的那一個會整個蓋上去。</li><li>所以整組對話框要移到 Components 的最下面，放在最後一個元件 Nav item 的下面。Components 原本的高度放不下，先把它拉高，再移整組。</li></ul><div class="formula">Nav item 的下緣：2841<br>整組對話框的新位置：Y 2880（Nav item 下面空約 40）<br>整組對話框的高：780<br>Components 要的高：2880 ＋ 780 ＋ 40 ＝ 3700（原本是 2880）</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Add variant 加出來的變體，排在原本那一個的正下方。所以整組對話框要移到 Components 的最下面，放在最後一個元件 Nav item 的下面。</p>
+    <p><b>對應講義</b>：新的變體會蓋到下面的元件</p>
+    <p><b>接下一張</b>：使用處選失敗，看起來不會變。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b18 EX1-L4#b19 EX1-L4#b20 EX1-L4#b21">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">使用處選失敗，看起來不會變</h2>
+    <div class="body"><ul class="pts"><li>第十二章的失敗對話框，已經在使用處換過圖示、顏色，藏過「取消」。它改選失敗，畫面看起來一模一樣，因為失敗那一個本來就長這樣。</li><li>使用處換過的圖示、顏色、藏起的按鈕，和失敗那一個一樣，Figma 就不再記成使用處的改動，改成照主元件。哪天選回確認，Figma 會把它們補回來，樣子還是紅色的 x。</li><li>標題、說明的字，「關閉」接的 Close overlay，失敗那一個沒有，這些一直記在使用處。第二件確認對話框的「標記為完成」，連線也在使用處，照樣用 Swap overlay 換成失敗的對話框。改完播一次確認。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十二章的失敗對話框，已經在使用處換過圖示、顏色，藏過「取消」。使用處換過的圖示、顏色、藏起的按鈕，和失敗那一個一樣，Figma 就不再記成使用處的改動，改成照主元件。標題、說明的字，「關閉」接的 Close overlay，失敗那一個沒有，這些一直記在使用處。</p>
+    <p><b>對應講義</b>：使用處選失敗，看起來不會變</p>
+    <p><b>接下一張</b>：第十五章的規格表不用改。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b22 EX1-L4#b23">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">第十五章的規格表不用改</h2>
+    <div class="body"><ul class="pts big"><li>第十五章第 1 節量對話框，量的是 Overlay / 確認完成 裡的 Dialog：寬 354 固定，高跟著內容，360。改成變體以後，它還是確認，右側多一列 State，寬高的數字都一樣。規格表 Dialog 那一列不用改，開場說過，它只是沒有寫到失敗那一個。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：第十五章第 1 節量對話框，量的是 Overlay / 確認完成 裡的 Dialog：寬 354 固定，高跟著內容，360。</p>
+    <p><b>對應講義</b>：第十五章的規格表不用改</p>
+    <p><b>接下一張</b>：三種層，寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b24 EX1-L4#b25 EX1-L4#b26 EX1-L4#b27">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">三種層，寫進規則表</h2>
+    <div class="body"><ul class="pts"><li>原型裡接了三種蓋上來的層。底部面板是第 1 節，Toast 的成功、警告是第 3 節，對話框是第十二章做的，這一節整理成兩個變體。開場比的四種裡，選單在第 2 節只畫成比較畫面，原型沒有接，所以「原型」這裡只寫三種。第 2 節選了選單的人，理由已經寫在規則表第 9 行。</li><li>每一種寫三件事：是哪一種層、點外面關不關、什麼時候用。</li></ul><table class="tb small"><tr><th>哪一種層</th><th>點外面</th><th>什麼時候用</th></tr><tr><td>對話框：確認、失敗</td><td>不關</td><td>要先回答才能往下，或是沒做成，要讓人先知道</td></tr><tr><td>底部面板：選專案</td><td>關</td><td>從一格裡挑一個，挑錯了再點一次重挑</td></tr><tr><td>Toast：成功、警告</td><td>不關，過 4 秒自己收起</td><td>做完了，看一眼就好，不用回答</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：原型裡接了三種蓋上來的層。每一種寫三件事：是哪一種層、點外面關不關、什麼時候用。</p>
+    <p><b>對應講義</b>：三種層，寫進規則表（1／2）</p>
+    <p><b>接下一張</b>：三種層，寫進規則表。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b28 EX1-L4#b29 EX1-L4#b30">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">三種層，寫進規則表</h2>
+    <div class="body"><ul class="pts"><li>規則表改三個地方。「覆寫」那一行，失敗對話框的例外改成變體的寫法。「回饋方式」那一行，補上警告和失敗，這是第 3 節說好留到這一節的。「原型」底下那段字，最後加三行，每一行寫一種層。</li><li>三行裡也記下當初怎麼設，下次照著做：對話框的 Centered、Background 不勾是第十二章第 1 節；底部面板的 Bottom center、Move in ↑、勾 Background 是第 1 節；Toast 放在浮動按鈕上方 24、4 秒後用 Navigate to 換回清單是第 3 節。</li><li>字變多了，下面的小標「原型」和它底下那段字不會自己往下移。照第 2 節第 10 步的算法，重算一次位置和高度。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：規則表改三個地方。三行裡也記下當初怎麼設，下次照著做：對話框的 Centered、Background 不勾是第十二章第 1 節；底部面板的 Bottom center、Move in ↑、勾 Background 是第 1 節；Toast 放在浮動按鈕上方 24、4 秒後用 Navigate to 換回清單是第 3 節。</p>
+    <p><b>對應講義</b>：三種層，寫進規則表（2／2）</p>
+    <p><b>接下一張</b>：做錯了怎麼退。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b31 EX1-L4#b32 EX1-L4#b33 EX1-L4#b34 EX1-L4#b35 EX1-L4#b36">
+  <div class="frame">
+    <div class="kicker">第 4 節</div>
+    <h2 class="h-xl">做錯了怎麼退</h2>
+    <div class="body"><ul class="pts"><li><b>使用處換成失敗之後，播放斷了</b>：在 Layers 點 Overlay / 完成失敗 裡的 Dialog，State 選回確認。換回來，樣子、字、連線都和換之前一樣。再播一次，還是斷的，就是連線的問題，照第十二章第 3 節的常見問題查。</li><li><b>改到了確認那一個</b>：如果 Overlay / 確認完成、Overlay / 確認完成 · 第二件、第八章的 Screen / Confirm，這三個確認對話框也變紅、少了「取消」，就是改到確認那一個了。馬上按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 點 Dialog 底下的失敗，再改一次。</li><li><b>Add variant 加錯了</b>：按 Cmd+Z（Windows 是 Ctrl+Z），退回原本的單一主元件。</li><li><b>規則表的字換錯了</b>：按 Cmd+Z（Windows 是 Ctrl+Z）退回去，再換一次。</li><li><b>改了好幾下，想退回去</b>：按 Cmd+Z（Windows 是 Ctrl+Z），一下退一步。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：使用處換成失敗之後，播放斷了 ：在 Layers 點 Overlay / 完成失敗 裡的 Dialog，State 選回確認。改到了確認那一個 ：如果 Overlay / 確認完成、Overlay / 確認完成 · 第二件、第八章的 Screen / Confirm，這三個確認對話框也變紅、少了「取消」，就是改到確認那一個了。</p>
+    <p><b>對應講義</b>：做錯了怎麼退</p>
+    <p><b>接下一張</b>：第 1 步：Dialog 主元件加一個變體。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b37 EX1-L4#b38">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">1</span>Dialog 主元件加一個變體</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開主線、Components，點 Dialog，按 Shift+2（Windows 也是 Shift+2），畫布移到 Dialog。</li><li>在畫布的 Dialog 上按右鍵，點 Main component，再點 Add variant。</li></ul><p class="see">做完會看到：Dialog 外面多一圈紫色虛線，裡面上下兩個一樣的對話框。Layers 裡 Dialog 底下多了 Variant2、Default 兩列，新的 Variant2 是選著的。</p></div><figure class="shot"><img src="assets/ex1/L4-01-加一個變體.png" alt="畫布上 Dialog 按右鍵的選單，Main component 那一列亮起，標 ①；右邊冒出的子選單兩項 Publish selected components 和 Add variant，Add variant 標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Dialog 外面多一圈紫色虛線，裡面上下兩個一樣的對話框。Layers 裡 Dialog 底下多了 Variant2、Default 兩列，新的 Variant2 是選著的。</p>
+    <p><b>對應講義</b>：動手第 1 步：Dialog 主元件加一個變體</p>
+    <p><b>接下一張</b>：第 2 步：新的變體改名「失敗」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b39">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">2</span>新的變體改名「失敗」</h2>
+    <div class="body split img-r"><div><p class="body-zh">剛加好的變體是選著的。右側 Current variant 底下，Property 1 那一格的 Variant2 已經反白，可以直接打字。</p><ul class="pts"><li>打「失敗」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">失敗</div><p class="see">做完會看到：Layers 裡的 Variant2 變成失敗。畫布上新的那一個蓋著 Tab bar、Header，第 5、6 步移開。</p></div><figure class="shot"><img src="assets/ex1/L4-02-新變體蓋到下面.png" alt="Layers 裡 Dialog 底下 Variant2、Default 兩列，標 ①；右側 Current variant 的 Property 1 那一格，Variant2 反白，標 ②；畫布上新的對話框在原本那一個下面，蓋住 Tab bar、Header 等元件的名字，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：剛加好的變體是選著的。右側 Current variant 底下，Property 1 那一格的 Variant2 已經反白，可以直接打字。 做完會看到：Layers 裡的 Variant2 變成失敗。畫布上新的那一個蓋著 Tab bar、Header，第 5、6 步移開。</p>
+    <p><b>對應講義</b>：動手第 2 步：新的變體改名「失敗」</p>
+    <p><b>接下一張</b>：第 3 步：屬性改名 State。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b40">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">3</span>屬性改名 State</h2>
+    <div class="body"><ul class="pts"><li>點畫布上紫色虛線框上方的「Dialog」，要點在字上，選起整組。</li><li>右側 Properties 底下，點「Property 1」那一行，名字反白之後，打「State」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">State</div><p class="see">做完會看到：Properties 底下第一行是 State，下面還是 Title、Description 兩行。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Properties 底下第一行是 State，下面還是 Title、Description 兩行。</p>
+    <p><b>對應講義</b>：動手第 3 步：屬性改名 State</p>
+    <p><b>接下一張</b>：第 4 步：原本那個改名「確認」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b41">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">4</span>原本那個改名「確認」</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Dialog 底下的 Default。</li><li>右側 Current variant 底下，State 那一格寫著 Default，點一下，改成「確認」，按 Return（Windows 是 Enter）。</li></ul><div class="copy">確認</div><p class="see">做完會看到：Layers 裡 Dialog 底下兩列是失敗和確認。點畫布上方的「Dialog」選起整組，Properties 寫著 State · 確認, 失敗。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡 Dialog 底下兩列是失敗和確認。點畫布上方的「Dialog」選起整組，Properties 寫著 State · 確認, 失敗。</p>
+    <p><b>對應講義</b>：動手第 4 步：原本那個改名「確認」</p>
+    <p><b>接下一張</b>：第 5 步：Components 拉高到 3700。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b42">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">5</span>Components 拉高到 3700</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點主線底下的 Components。</li><li>右側 H 那一格，2880 改成 3700，按 Return（Windows 是 Enter）。</li></ul><div class="copy">3700</div><p class="see">做完會看到：Components 往下變長，最下面空出一大塊。它的下緣還在主線裡面。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Components 往下變長，最下面空出一大塊。它的下緣還在主線裡面。</p>
+    <p><b>對應講義</b>：動手第 5 步：Components 拉高到 3700</p>
+    <p><b>接下一張</b>：第 6 步：整組對話框移到 Components 最下面。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b43">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">6</span>整組對話框移到 Components 最下面</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點 Components 底下的 Dialog，前面是四個菱形的那一列，選起整組。</li><li>右側 Y 那一格，改成 2880，按 Return（Windows 是 Enter）。</li></ul><div class="copy">2880</div><p class="see">做完會看到：整組對話框在 Nav item 下面，X 20、W 394、H 780。Tab bar、Header 的名字又看得到了，沒有別的元件被蓋住。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：整組對話框在 Nav item 下面，X 20、W 394、H 780。Tab bar、Header 的名字又看得到了，沒有別的元件被蓋住。</p>
+    <p><b>對應講義</b>：動手第 6 步：整組對話框移到 Components 最下面</p>
+    <p><b>接下一張</b>：第 7 步：失敗的勾換成 x。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b44">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">7</span>失敗的勾換成 x</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開 Dialog 底下的失敗，再展開 Icon，點 Icon / check。</li><li>右側最上面寫著 check，點它右邊的小箭頭，打開 Swap instance。</li><li>在搜尋格打 x，點 Icon / x。清單裡也會出現 Checkbox，不要點它。</li></ul><p class="see">做完會看到：下面那個對話框的勾換成 x，圓底還是淡綠色。上面確認那一個還是勾。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：下面那個對話框的勾換成 x，圓底還是淡綠色。上面確認那一個還是勾。</p>
+    <p><b>對應講義</b>：動手第 7 步：失敗的勾換成 x</p>
+    <p><b>接下一張</b>：第 8 步：圓底和 x 換成 Error 色。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b45">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>圓底和 x 換成 Error 色</h2>
+    <div class="body"><p class="body-zh">Selection colors 會列出選起的那一層用到的顏色。圓底那一層選起來，會有兩列：寫著 Primary 的是 x 的線條，Primary Soft 是圓底。</p><ul class="pts"><li>在 Layers 點失敗底下的 Icon，Icon / x 上面那一層，就是那個圓底。</li><li>右側往下捲到 Selection colors。</li><li>點 Primary 那一列的色塊，在清單上方的搜尋格打 Error，點 Error。</li><li>點 Primary Soft 那一列的色塊，搜尋 Error，點 Error Soft。</li><li>如果清單裡有好幾組 Error，選最上面那一組，那是你這個檔的顏色。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：Selection colors 會列出選起的那一層用到的顏色。圓底那一層選起來，會有兩列：寫著 Primary 的是 x 的線條，Primary Soft 是圓底。 做完會看到：失敗的圓底是淡紅色，x 是紅色。Selection colors 兩列是 Error 和 Error Soft。上面確認那一個還是綠色。</p>
+    <p><b>對應講義</b>：動手第 8 步：圓底和 x 換成 Error 色</p>
+    <p><b>接下一張</b>：第 8 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b45">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">8</span>圓底和 x 換成 Error 色</h2>
+    <div class="body"><p class="see">做完會看到：失敗的圓底是淡紅色，x 是紅色。Selection colors 兩列是 Error 和 Error Soft。上面確認那一個還是綠色。</p><figure class="shot wide"><img src="assets/ex1/L4-03-換成Error色.png" alt="Layers 裡 Dialog、失敗底下的 Icon 選著，標 ①；右側 Selection colors 兩列 Error 和 Error Soft，標 ②；打開的顏色清單搜尋 Error，最上面一組 Error 和 Error Soft，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 8 步：圓底和 x 換成 Error 色的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 9 步：藏起失敗的「取消」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b46">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">9</span>藏起失敗的「取消」</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 展開失敗底下的 Actions，裡面有兩個 Button，第一個是「取消」。</li><li>滑鼠移到第一個 Button 那一列，點右邊出現的眼睛。</li></ul><p class="see">做完會看到：Layers 裡第一個 Button 變成淡灰色。失敗的對話框下方只剩一顆「標記為完成」，撐滿整排。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：Layers 裡第一個 Button 變成淡灰色。失敗的對話框下方只剩一顆「標記為完成」，撐滿整排。</p>
+    <p><b>對應講義</b>：動手第 9 步：藏起失敗的「取消」</p>
+    <p><b>接下一張</b>：第 10 步：剩下那顆改成「關閉」。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b47">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>剩下那顆改成「關閉」</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 點失敗底下 Actions 裡的第二個 Button。</li><li>點右側 Label 那一格，按 Cmd+A（Windows 是 Ctrl+A）全選，打「關閉」，按 Tab（Windows 也是 Tab）。</li></ul><div class="copy">關閉</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：失敗的按鈕寫著「關閉」，306 寬，對話框還是 354 × 360。兩個變體的標題都是「把這件任務標記為完成？」，字在使用處改，這樣是對的。</p>
+    <p><b>對應講義</b>：動手第 10 步：剩下那顆改成「關閉」</p>
+    <p><b>接下一張</b>：第 10 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide compact light" data-source="EX1-L4#b47">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">10</span>剩下那顆改成「關閉」</h2>
+    <div class="body"><p class="see">做完會看到：失敗的按鈕寫著「關閉」，306 寬，對話框還是 354 × 360。兩個變體的標題都是「把這件任務標記為完成？」，字在使用處改，這樣是對的。</p><p class="cap">圖是做完這一步、選起整組的樣子。</p><figure class="shot wide"><img src="assets/ex1/L4-04-確認失敗兩個變體.png" alt="選起整組 Dialog，右側 Properties 第一行 State · 確認, 失敗，標 ①；Layers 裡 Dialog 底下的失敗展開，有 Icon / x、Text、Summary、Actions，Actions 裡第一個 Button 藏起，標 ②；畫布上兩個對話框，上面綠色的勾兩顆按鈕，下面紅色的 x 一顆關閉，標題都是把這件任務標記為完成？，標 ③；右側 Y 2880，標 ④" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 10 步：剩下那顆改成「關閉」的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 11 步：第十二章的失敗對話框，選失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b48">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">11</span>第十二章的失敗對話框，選失敗</h2>
+    <div class="body split img-r"><div><ul class="pts"><li>在 Layers 展開主線底下的 Overlay / 完成失敗，點 Dialog。右側 State 寫著確認。</li><li>點 State 那一格，選失敗。</li></ul><p class="see">做完會看到：State 寫著失敗，畫布上的對話框看起來和換之前一樣：紅色的 x，標題「這件任務沒有標記成功」，一顆「關閉」。</p></div><figure class="shot"><img src="assets/ex1/L4-05-完成失敗選失敗.png" alt="Layers 裡 Overlay / 完成失敗 底下的 Dialog 選著，標 ①；右側 State 那一格寫著失敗，標 ②；畫布上的對話框是紅色的 x、這件任務沒有標記成功、一顆關閉，標 ③" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：State 寫著失敗，畫布上的對話框看起來和換之前一樣：紅色的 x，標題「這件任務沒有標記成功」，一顆「關閉」。</p>
+    <p><b>對應講義</b>：動手第 11 步：第十二章的失敗對話框，選失敗</p>
+    <p><b>接下一張</b>：第 12 步：播放：第二件的完成失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b49">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">12</span>播放：第二件的完成失敗</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 的主線底下點 Screen / Detail · 第二件，選起這張畫面。</li><li>按 Shift+Space（Windows 也是 Shift+Space），畫布旁開出播放的小視窗。</li><li>按下方的「標記為完成」，再按對話框裡的「標記為完成」，最後按「關閉」。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：確認對話框淡入。按「標記為完成」，對話框在原地換成紅色 x 的那一個，後面一樣暗。按「關閉」，回到第二件的詳情。和第十二章第 3 節播出來的一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：確認對話框淡入。按「標記為完成」，對話框在原地換成紅色 x 的那一個，後面一樣暗。按「關閉」，回到第二件的詳情。和第十二章第 3 節播出來的一樣。</p>
+    <p><b>對應講義</b>：動手第 12 步：播放：第二件的完成失敗</p>
+    <p><b>接下一張</b>：第 13 步：播放：第一件照樣完成。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b50">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">13</span>播放：第一件照樣完成</h2>
+    <div class="body"><ul class="pts"><li>在 Layers 的主線底下點 Screen / Detail，按 Shift+Space（Windows 也是 Shift+Space）。</li><li>按下方的「標記為完成」，再按對話框裡的「標記為完成」。</li><li>看完，點播放小視窗右上角的 ✕ 關掉。</li></ul><p class="see">做完會看到：對話框是綠色的勾和兩顆按鈕。按「標記為完成」，走到清單，第一張卡變成已完成，本週進度變成 6 / 8，和第十二章一樣。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：對話框是綠色的勾和兩顆按鈕。按「標記為完成」，走到清單，第一張卡變成已完成，本週進度變成 6 / 8，和第十二章一樣。</p>
+    <p><b>對應講義</b>：動手第 13 步：播放：第一件照樣完成</p>
+    <p><b>接下一張</b>：第 14 步：規則表「覆寫」那一行，換掉例外。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b51">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>規則表「覆寫」那一行，換掉例外</h2>
+    <div class="body"><ul class="pts"><li>在畫布空白處點一下，按 Cmd+F（Windows 是 Ctrl+F），左邊打開搜尋格。</li><li>在搜尋格貼上「｜失敗的對話框換圖示 x、Error 色」（「找：」下面那一段），按 Return（Windows 是 Enter）。</li><li>點搜尋格右邊的設定圖示，選 Replace。</li><li>複製「換成：」下面那一段，貼進 Replace with，點 Replace。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：畫面下方出現 Replaced 1 result on this page。「覆寫」那一行的最後一段換成「同一個元件的另一種樣子做成變體」，其他字沒變。搜尋格先不要關，下一步還要用。</p>
+    <p><b>對應講義</b>：動手第 14 步：規則表「覆寫」那一行，換掉例外（1／2）</p>
+    <p><b>接下一張</b>：第 14 步：規則表「覆寫」那一行，換掉例外（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b51">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">14</span>規則表「覆寫」那一行，換掉例外</h2>
+    <div class="body"><p class="body-zh">找：</p><div class="copy">｜失敗的對話框換圖示 x、Error 色</div><p class="body-zh">換成：</p><div class="copy">｜同一個元件的另一種樣子做成變體，在使用處選（Dialog 的確認、失敗）</div><p class="see">做完會看到：畫面下方出現 Replaced 1 result on this page。「覆寫」那一行的最後一段換成「同一個元件的另一種樣子做成變體」，其他字沒變。搜尋格先不要關，下一步還要用。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：畫面下方出現 Replaced 1 result on this page。「覆寫」那一行的最後一段換成「同一個元件的另一種樣子做成變體」，其他字沒變。搜尋格先不要關，下一步還要用。</p>
+    <p><b>對應講義</b>：動手第 14 步：規則表「覆寫」那一行，換掉例外（2／2）</p>
+    <p><b>接下一張</b>：第 15 步：「回饋方式」那一行，補上警告和失敗。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b52">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>「回饋方式」那一行，補上警告和失敗</h2>
+    <div class="body"><ul class="pts"><li>點搜尋格，按 Cmd+A（Windows 是 Ctrl+A）全選，貼上「幾秒後自己消失，不用按」（「找：」下面那一段），按 Return（Windows 是 Enter）。</li><li>點 Replace with，按 Cmd+A（Windows 是 Ctrl+A）全選，貼上「換成：」下面那一段，點 Replace。</li><li>做完點搜尋格右邊的 ×，關掉搜尋。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「回饋方式」那一行，「幾秒後自己消失，不用按」後面多了警告和失敗兩段，後面「會影響別人、不容易收回」開始的字都還在。這一大段變長了，最後幾行會蓋到小標「原型」，第 17 步再移開。</p>
+    <p><b>對應講義</b>：動手第 15 步：「回饋方式」那一行，補上警告和失敗（1／2）</p>
+    <p><b>接下一張</b>：第 15 步：「回饋方式」那一行，補上警告和失敗（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b52">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">15</span>「回饋方式」那一行，補上警告和失敗</h2>
+    <div class="body"><p class="body-zh">找：</p><div class="copy">幾秒後自己消失，不用按</div><p class="body-zh">換成：</p><div class="copy">幾秒後自己消失，不用按｜做完了但有一件要留意 → Toast 警告：Warning Soft 底、Text 的字、Warning 的鈴鐺｜沒做成 → 失敗的對話框擋在畫面上，按「關閉」才收</div><p class="see">做完會看到：「回饋方式」那一行，「幾秒後自己消失，不用按」後面多了警告和失敗兩段，後面「會影響別人、不容易收回」開始的字都還在。這一大段變長了，最後幾行會蓋到小標「原型」，第 17 步再移開。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：「回饋方式」那一行，「幾秒後自己消失，不用按」後面多了警告和失敗兩段，後面「會影響別人、不容易收回」開始的字都還在。這一大段變長了，最後幾行會蓋到小標「原型」，第 17 步再移開。</p>
+    <p><b>對應講義</b>：動手第 15 步：「回饋方式」那一行，補上警告和失敗（2／2）</p>
+    <p><b>接下一張</b>：第 16 步：「原型」底下補三行。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b53">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>「原型」底下補三行</h2>
+    <div class="body"><ul class="pts"><li>在畫布上捲到規則表最下面，找到小標題「原型」。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，按 Return（Windows 是 Enter）。</li><li>按 →，游標跳到整段字的最後面。</li><li>按 Return（Windows 是 Enter）換行，貼上下面三行，按 Esc。</li></ul><div class="copy">對話框　要先回答才收：確認、失敗是 Dialog 的兩個變體｜Centered，點外面不關，深色底畫在那一層裡，Background 不勾
+底部面板　從一格裡挑一個，選錯再點一次重挑｜Bottom center、Move in ↑，點外面就關，勾 Background
+Toast　不用回答，自己走：State 成功、警告｜點外面不關｜有浮動按鈕的畫面，放在它上方 24｜建立後的 Toast，4 秒後用 Navigate to 換回清單；用 Close overlay 的話，按「＋」再按「取消」回來會又跳一次</div></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：做完會看到：「原型」底下那段字，最後多了對話框、底部面板、Toast 三行，字的樣子和上面一樣。這段字變長，最後幾行可能被 Rules 的下緣切掉，下一步重算。</p>
+    <p><b>對應講義</b>：動手第 16 步：「原型」底下補三行</p>
+    <p><b>接下一張</b>：第 16 步的圖和做完會看到。</p>
+  </aside>
+</section>
+
+<section class="slide img-sm light" data-source="EX1-L4#b53">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">16</span>「原型」底下補三行</h2>
+    <div class="body"><p class="see">做完會看到：「原型」底下那段字，最後多了對話框、底部面板、Toast 三行，字的樣子和上面一樣。這段字變長，最後幾行可能被 Rules 的下緣切掉，下一步重算。</p><p class="cap">圖是做完第 17 步的樣子。做到這一步時，上面那一大段的最後幾行還蓋著小標「原型」。</p><figure class="shot wide"><img src="assets/ex1/L4-06-規則表原型三行.png" alt="規則表的小標原型，標 ①；原型底下那段字的最後三行，對話框、底部面板、Toast，標 ②" loading="lazy" decoding="async"></figure></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：對照截圖，確認做完的樣子。</p>
+    <p><b>對應講義</b>：動手第 16 步：「原型」底下補三行的截圖與做完會看到</p>
+    <p><b>接下一張</b>：第 17 步：「原型」兩段往下移，規則表跟著變高。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b54">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">17</span>「原型」兩段往下移，規則表跟著變高</h2>
+    <div class="body"><p class="body-zh">兩段一段一段改。一起選起來改 Y，兩段會跑到同一個位置。</p><ul class="pts"><li>按住 Cmd（Windows 是 Ctrl）點「覆寫」那一行，選起它所在的那一大段字，記下右側的 Y 和 H。</li><li>按住 Cmd（Windows 是 Ctrl）點小標「原型」，Y 改成剛才的 Y ＋ H ＋ 32。</li><li>按住 Cmd（Windows 是 Ctrl）點「原型」底下那段字，Y 改成小標的 Y ＋ 36，記下它的 H。</li><li>在 Layers 展開主線，點 Rules，H 改成這段字的 Y ＋ H ＋ 16。</li><li>在 Layers 點主線，H 改成 Rules 的 H ＋ 20。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：兩段一段一段改。一起選起來改 Y，兩段會跑到同一個位置。 做完會看到：小標「原型」、底下那段字、Rules、主線的數字，和你算的一樣。上面那一大段和小標「原型」中間空出一段，和其他段之間一樣寬。規則表的下緣沒有蓋到字，整張規則表都在主線裡。</p>
+    <p><b>對應講義</b>：動手第 17 步：「原型」兩段往下移，規則表跟著變高（1／2）</p>
+    <p><b>接下一張</b>：第 17 步：「原型」兩段往下移，規則表跟著變高（續）。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b54">
+  <div class="frame">
+    <div class="kicker">第 4 節｜動手</div>
+    <h2 class="h-xl"><span class="num">17</span>「原型」兩段往下移，規則表跟著變高</h2>
+    <div class="body"><div class="formula">「覆寫」所在的那一大段：Y 2072、H 2184<br>小標「原型」：2072 ＋ 2184 ＋ 32 ＝ 4288<br>「原型」底下那段字：4288 ＋ 36 ＝ 4324，H 576<br>Rules H：4324 ＋ 576 ＋ 16 ＝ 4916<br>主線 H：4916 ＋ 20 ＝ 4936</div><p class="body-zh">範例是照講義的字算的。你的規則表字數不一樣，數字也會不一樣，照你自己的數字算。</p><p class="see">做完會看到：小標「原型」、底下那段字、Rules、主線的數字，和你算的一樣。上面那一大段和小標「原型」中間空出一段，和其他段之間一樣寬。規則表的下緣沒有蓋到字，整張規則表都在主線裡。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：接著做完這一步的其他項目。做完會看到：小標「原型」、底下那段字、Rules、主線的數字，和你算的一樣。上面那一大段和小標「原型」中間空出一段，和其他段之間一樣寬。規則表的下緣沒有蓋到字，整張規則表都在主線裡。</p>
+    <p><b>對應講義</b>：動手第 17 步：「原型」兩段往下移，規則表跟著變高（2／2）</p>
+    <p><b>接下一張</b>：做完之後。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b55 EX1-L4#b56">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">做完之後</h2>
+    <div class="body"><ul class="pts big"><li>確認、失敗現在是同一個對話框的兩種樣子，下次要用，在右側選就好。對話框、底部面板、Toast 三種層的規則，也都寫進規則表，打開檔案的人看得到每一種怎麼用。</li></ul></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：確認、失敗現在是同一個對話框的兩種樣子，下次要用，在右側選就好。</p>
+    <p><b>對應講義</b>：做完之後</p>
+    <p><b>接下一張</b>：檢查自己做對了沒。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b57">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">檢查自己做對了沒</h2>
+    <div class="body"><ol class="pts"><li>Dialog 主元件是一組，屬性 State，有確認、失敗兩個變體，還有 Title、Description；整組在 Components 裡 X 20、Y 2880，沒有蓋到別的元件；Components 高 3700。</li><li>確認沒變：綠色的勾，「取消」和「標記為完成」兩顆。失敗：Error Soft 的圓底、Error 的 x，「取消」藏起，剩一顆「關閉」，對話框 354 × 360。</li><li>Overlay / 完成失敗 裡的 Dialog 是失敗；Overlay / 確認完成、Overlay / 確認完成 · 第二件、Screen / Confirm 裡的是確認。</li><li>播放第二件：確認對話框原地換成失敗的那一個，按「關閉」回到詳情。播放第一件：照樣走到清單。</li><li>規則表「覆寫」那一行最後是「同一個元件的另一種樣子做成變體」；「回饋方式」那一行有警告和失敗；「原型」底下最後三行是對話框、底部面板、Toast。</li><li>小標「原型」和底下那段字沒有蓋到上面的字；整張規則表都在主線裡。</li></ol></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：逐項檢查：Dialog 主元件是一組，屬性 State，有確認、失敗兩個變體，還有 Title、Description；整組在 Components 裡 X 20、Y 2880，沒有蓋到別的元件；Components 高 3700；確認沒變：綠色的勾，「取消」和「標記為完成」兩顆。失敗：Error Soft 的圓底、Error 的 x，「取消」藏起，剩一顆「關閉」，對話框 354 × 360；Overlay / 完成失敗 裡的 Dialog 是失敗；Overlay / 確認完成、Overlay / 確認完成 · 第二件、Screen / Confirm 裡的是確認……</p>
+    <p><b>對應講義</b>：做完之後／檢查自己做對了沒。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b58 EX1-L4#b59 EX1-L4#b60 EX1-L4#b61">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>右鍵選單裡找不到 Add variant</td><td>Add variant 收在 Main component 的子選單裡，滑鼠停在 Main component 上才會出現。子選單裡也沒有，就是選到的不是主元件，可能是 Overlay 裡的使用處。在 Layers 展開主線、Components，點 Dialog，前面是四菱形圖示的那一個，再按右鍵。</td></tr><tr><td>Components 裡的失敗那一個，標題寫的是「把這件任務標記為完成？」</td><td>這樣是對的。標題和說明由整組共用一組字，主元件裡寫的是確認的字。失敗的字在使用處打，第十二章的 Overlay / 完成失敗 已經打好了。</td></tr><tr><td>確認對話框也變成紅色，或少了「取消」</td><td>改到的是確認那一個。按 Cmd+Z（Windows 是 Ctrl+Z）退回去，在 Layers 點 Dialog 底下的失敗，展開它再改一次。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：右鍵選單裡找不到 Add variant；Components 裡的失敗那一個，標題寫的是「把這件任務標記為完成？」；確認對話框也變成紅色，或少了「取消」。</p>
+    <p><b>對應講義</b>：常見問題（1／2）。</p>
+    <p><b>接下一張</b>：常見問題。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b62 EX1-L4#b63 EX1-L4#b64">
+  <div class="frame">
+    <div class="kicker">第 4 節｜做完之後</div>
+    <h2 class="h-xl">常見問題</h2>
+    <div class="body"><table class="tb small"><tr><th>你遇到</th><th>怎麼做</th></tr><tr><td>搜尋格貼上「找：」那一段，什麼都沒找到</td><td>字要一個不差。直接從講義的複製框複製，中間的「｜」是全形的直線。第十二章第 3 節沒有補「覆寫」那一句的話，找不到第 14 步那一段是正常的：在搜尋格改找「改錯用 Reset instance」，Replace with 貼「改錯用 Reset instance｜同一個元件的另一種樣子做成變體，在使用處選（Dialog 的確認、失敗）」。</td></tr><tr><td>小標「原型」蓋到上面的字，或最後幾行被切掉</td><td>第 17 步還沒做，或算的時候用了改字以前的 H。照第 17 步，先重新看一次「覆寫」那一大段的 H，再往下算。</td></tr><tr><td>按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了</td><td>一下只退一步，選取也會跳回上一個選的圖層。退過頭了，按 Cmd+Shift+Z（Windows 是 Ctrl+Shift+Z）再做回來。</td></tr></table></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：常見問題：搜尋格貼上「找：」那一段，什麼都沒找到；小標「原型」蓋到上面的字，或最後幾行被切掉；按 Cmd+Z（Windows 是 Ctrl+Z），退到別的地方去了。</p>
+    <p><b>對應講義</b>：常見問題（2／2）。</p>
+    <p><b>接下一張</b>：不看講義，試著用自己的話回答。</p>
+  </aside>
+</section>
+
+<section class="slide light" data-source="EX1-L4#b65 EX1-L4#b66 EX1-L4#b67">
+  <div class="frame">
+    <div class="kicker">第 4 節｜讀完之後</div>
+    <h2 class="h-xl">不看講義，試著用自己的話回答</h2>
+    <div class="body"><ol class="pts big"><li>失敗做成 Dialog 的變體以後，下一個要做失敗對話框的地方，要做哪幾步？</li><li>Components 裡的失敗那一個，標題為什麼寫的是確認的字？</li><li>第十二章的失敗對話框選了失敗以後，為什麼畫面看起來沒有變？</li><li>對話框、底部面板、Toast，哪一種點外面會關？為什麼這樣決定？</li></ol><p class="next">附加單元四節到這裡做完。整個附加單元做完的範例檔，放在開場那一篇，可以打開來和你的檔案對照。</p></div>
+  </div>
+  <aside class="notes">
+    <p><b>講什麼</b>：四題自我檢查，請學員用自己的話回答。最後接到下一步：附加單元四節到這裡做完。</p>
+    <p><b>對應講義</b>：讀完之後與接下來。</p>
+    <p><b>接下一張</b>：附加單元結束。</p>
+  </aside>
+</section>
+
+</div>
+
+<script>
+(function(){
+if(matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)').matches)return;
+/* =============== WebGL 双背景 ===============
+   深色页：Holographic Dispersion（全息色散 · 钛金暗流）—— 彩虹微扰、鼠标径向涟漪
+   浅色页：Spiral Vortex（旋转涡流 · 银色珍珠）—— domain-warp 流动、无中心
+   修改风格请参考 references/webgl-backgrounds.md
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS_DARK = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+vec3 palette(float t,vec3 a,vec3 b,vec3 c,vec3 d){return a+b*cos(6.28318*(c*t+d));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv*2.0-1.0;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse*2.0-1.0;m.x*=u_resolution.x/u_resolution.y;
+  float md=length(p-m);
+  float mr=sin(md*15.0-u_time*4.0)*exp(-md*3.0);p+=mr*0.08;
+  vec2 p0=p;
+  for(float i=1.0;i<4.0;i++){
+    p.x+=0.1/i*sin(i*3.0*p.y+u_time*0.4)+0.05;
+    p.y+=0.1/i*cos(i*2.0*p.x+u_time*0.3)-0.05;
+  }
+  float r=length(p);float ang=atan(p.y,p.x);
+  vec3 a=vec3(0.12,0.12,0.13);
+  vec3 b=vec3(0.03,0.04,0.05);
+  vec3 c=vec3(1.0,1.0,1.0);
+  vec3 d=vec3(0.1,0.2,0.4);
+  vec3 col=palette(r*1.5+p0.x*0.5+u_time*0.1,a,b,c,d);
+  float disp=sin(r*25.0-u_time*1.5+ang*2.0)*0.5+0.5;
+  col+=vec3(disp*0.015,disp*0.01,disp*0.02);
+  float hi=pow(sin(p.x*4.0+p.y*3.0+u_time)*0.5+0.5,8.0);
+  col+=hi*0.08;
+  vec3 base=vec3(0.05,0.05,0.06);
+  col=mix(base,col,0.85);
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const FS_LIGHT = `precision highp float;
+uniform vec2 u_resolution;uniform float u_time;uniform vec2 u_mouse;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  float a=hash(i),b=hash(i+vec2(1,0));
+  float c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  mat2 m=mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<5;i++){v+=a*noise(p);p=m*p*2.02;a*=0.5;}
+  return v;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_resolution.xy;
+  vec2 p=uv;p.x*=u_resolution.x/u_resolution.y;
+  vec2 m=u_mouse;m.x*=u_resolution.x/u_resolution.y;
+  vec2 md=p-m;float dl=length(md);
+  p+=normalize(md+vec2(0.0001))*exp(-dl*5.0)*0.03;
+  vec2 q=vec2(fbm(p*1.8+u_time*0.07),fbm(p*1.8+vec2(5.2,1.3)+u_time*0.06));
+  vec2 r=vec2(fbm(p*2.0+q*1.3+vec2(1.7,9.2)+u_time*0.05),
+              fbm(p*2.0+q*1.3+vec2(8.3,2.8)+u_time*0.04));
+  float f=fbm(p*2.2+r*1.5);
+  vec3 silverDark=vec3(0.86,0.85,0.84);
+  vec3 paper=vec3(0.955,0.945,0.925);
+  vec3 col=mix(silverDark,paper,f);
+  float ph=r.x*2.2+u_time*0.35;
+  col+=vec3(0.78,0.62,0.92)*sin(ph)*0.055;
+  col+=vec3(0.55,0.72,0.95)*sin(ph*0.8+2.0)*0.05;
+  float hl=smoothstep(0.48,0.92,f);
+  col+=hl*0.06;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+  return (tSec)=>{
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,1-mouse.y);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+const drawDark=bootGL('bg-dark',FS_DARK);
+const drawLight=bootGL('bg-light',FS_LIGHT);
+const t0=Date.now();
+(function loop(){
+  const t=(Date.now()-t0)/1000;
+  drawDark(t);drawLight(t);
+  requestAnimationFrame(loop);
+})();
+})();
+
+// 導航：鍵盤 / 滾輪 / 觸控；頁碼與篇代號放在投影片外的固定框
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope > section')];
+const total=slides.length;
+const pager=document.getElementById('pager');
+const part=document.getElementById('part');
+let idx=0,lock=false;
+deck.style.width=(total*100)+'vw';
+// 圖片：<img> 都是 loading="lazy"，翻到哪張就把這張和前一張、後兩張改成立即載入
+function warm(n){for(let j=n-1;j<=n+2;j++){const s=slides[j];if(s)s.querySelectorAll('img[loading="lazy"]').forEach(im=>{im.loading='eager';});}}
+function partOf(s){const src=(s.dataset.source||'').split(/\s+/)[0]||'';return src.split('#')[0];}
+function go(n,instant){
+  idx=Math.max(0,Math.min(total-1,n));
+  if(instant){deck.style.transition='none';}
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  if(instant){void deck.offsetWidth;deck.style.transition='';}
+  warm(idx);
+  const s=slides[idx];
+  document.body.classList.toggle('light-bg',s.classList.contains('light'));
+  pager.textContent=(idx+1)+' / '+total;
+  part.textContent=partOf(s);
+  history.replaceState(null,'','#'+(idx+1));
+}
+function step(d){if(lock)return;go(idx+d);lock=true;setTimeout(()=>lock=false,350);}
+addEventListener('keydown',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(document.body.classList.contains('show-index')&&e.key!=='Escape')return;
+  if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();step(1);}
+  else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(total-1);}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('show-notes');}
+  else if(e.key==='Escape'){toggleIndex();}
+});
+let wheelAcc=0,wheelTO=null;
+addEventListener('wheel',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  if(e.target.closest&&e.target.closest('aside.notes'))return;
+  if(document.body.classList.contains('show-index'))return;
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>60){step(wheelAcc>0?1:-1);wheelAcc=0;}
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,160);
+},{passive:true});
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  if(document.documentElement.classList.contains('mobile-reader'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+},{passive:true});
+// 篇目：每篇第一張投影片
+const idxList=document.querySelector('#index ol');
+const starts=[];
+slides.forEach((s,i)=>{const p=partOf(s);if(!starts.length||starts[starts.length-1].p!==p)starts.push({p,i});});
+starts.forEach(({p,i})=>{
+  const s=(slides[i].classList.contains('cover')&&slides[i+1]&&partOf(slides[i+1])===p)?slides[i+1]:slides[i];
+  const li=document.createElement('li');const b=document.createElement('button');
+  const k=document.createElement('span');k.className='k';k.textContent=p;
+  const t=document.createElement('span');t.textContent=(s.querySelector('h1')||s.querySelector('h2')).textContent;
+  b.append(k,t);b.onclick=()=>{toggleIndex(false);go(i);};
+  li.append(b);idxList.append(li);
+});
+function toggleIndex(force){
+  const on=document.body.classList.toggle('show-index',force);
+  if(on){const cur=partOf(slides[idx]);idxList.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('cur',starts[j].p===cur));}
+}
+document.getElementById('notes-toggle').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+
+// 手機閱讀模式（窄螢幕直向捲動；網址加 ?deck=1 可強制翻頁模式）
+(function(){
+  const force=new URL(location.href).searchParams.get('deck')==='1';
+  const mq=matchMedia('(max-width: 768px), (max-width: 1100px) and (max-height: 520px)');
+  function apply(){document.documentElement.classList.toggle('mobile-reader',!force&&mq.matches);}
+  apply();
+  mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
+})();
+
+const start=parseInt((location.hash||'').slice(1),10);
+go(Number.isFinite(start)?start-1:0,true);
+</script>
+</body>
+</html>
